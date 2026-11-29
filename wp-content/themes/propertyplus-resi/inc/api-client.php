@@ -58,9 +58,18 @@ function pplus_asset_base_url(): string {
 /**
  * Ghep URL anh tuong doi (item.img) voi domain .NET, giong bien currentDomainAdmin
  * ma Angular dung o rat nhieu cho trong home.component.html.
+ *
+ * 29/11/2026: backend moi tra phan tu photoList cua chi tiet can ho / du an dang KHOI {name, url, alt, caption} thay vi chuoi URL (danh sach
+ * can ho van la chuoi) -> nhan CA HAI dang. Truoc ban sua nay og:image + du lieu anh cho Google thanh ".../Array", va neu API danh sach doi
+ * theo thi tham so kieu ?string se lam SAP trang (TypeError).
+ *
+ * @param string|array|null $relative_path
  */
-function pplus_admin_asset_url(?string $relative_path): string {
-    if (empty($relative_path)) {
+function pplus_admin_asset_url($relative_path): string {
+    if (is_array($relative_path)) {
+        $relative_path = $relative_path['url'] ?? $relative_path['Url'] ?? '';
+    }
+    if (!is_string($relative_path) || $relative_path === '') {
         return '';
     }
     // API .NET goc doi khi tra ve duong dan anh voi dau "\" (path Windows, vd photoList cua

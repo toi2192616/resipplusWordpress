@@ -363,7 +363,7 @@ add_action('wp_head', function () {
     // Anh dai dien: anh that cua trang neu co, khong thi banner trang chu.
     $image = get_template_directory_uri() . '/assets/Content/Img/home-1920x1080.png';
     if ($detail && !empty($detail['photoList'][0])) {
-        $image = pplus_seo_img(pplus_admin_asset_url((string) $detail['photoList'][0]));
+        $image = pplus_seo_img(pplus_admin_asset_url($detail['photoList'][0]));
     } elseif ($type === 'blog_detail') {
         $blog = pplus_get_blog_detail_from_query_vars();
         $bd   = $blog['result']['data'] ?? [];
@@ -476,7 +476,7 @@ add_action('wp_head', function () {
 
     if ($detail) {
         $photos = array_slice(array_values(array_filter(array_map(
-            static fn($p) => pplus_seo_img(pplus_admin_asset_url((string) $p)),
+            static fn($p) => pplus_seo_img(pplus_admin_asset_url($p)),
             $detail['photoList'] ?? []
         ))), 0, 8);
         $apt = [

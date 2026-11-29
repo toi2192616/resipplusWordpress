@@ -1,0 +1,21 @@
+BAN CAP NHAT WEB RESI - 29/11/2026 (ban 29b - 3 file)  nhanh main tren GitHub
+=============================================================================
+
+Server dang chay ban 28e. Goi nay THAY THE goi 29a (29a chua chep thi BO, chi chep goi nay). NEN CHEP SOM.
+
+1) DANG LOI TREN WEB THAT (kiem 29/11)
+   Backend moi tra anh cua trang CHI TIET CAN HO dang khoi {name, url, alt, caption} thay vi chuoi link. Theme cu bien thanh chu
+   "Array": the anh chia se (og:image) = https://admin.propertyplus.com.vn/Array va anh trong du lieu cho Google cung hong.
+   (Anh khach nhin thay tren trang van binh thuong.) Neu API DANH SACH can ho doi theo cung dang ma theme chua sua thi trang
+   danh sach se SAP. Ban sua nhan ca hai dang. -> inc/api-client.php, inc/seo-head.php
+2) ANH WEBP: backend moi doi anh tai len sang WebP nhung khong thu nho; theme cu khong tao ban 400px tu anh .webp
+   -> dien thoai tai anh to. Nay tao ban 400/800px tu ca .webp; nhan ten ban nho _400x300 va -400x300. -> inc/image-webp.php
+
+CACH LAM: sao luu 3 file dang chay, giai nen DE vao thu muc goc web. Chep du 3 file 1 lan. Khong can xoa cache.
+3 FILE - dung luong sau khi chep phai khop:
+  wp-content/themes/propertyplus-resi/inc/api-client.php   107.112 byte
+  wp-content/themes/propertyplus-resi/inc/seo-head.php     34.582 byte
+  wp-content/themes/propertyplus-resi/inc/image-webp.php   14.571 byte
+KIEM TRA: mo https://propertyplus.com.vn/en/rental-apartment/ha-noi/ba-dinh-district/the-five-residences-hanoi/3222
+  -> trang binh thuong; xem nguon trang, dong og:image phai la link anh (khong ket thuc bang /Array).
+QUAY LAI: chep lai 3 file da sao luu.

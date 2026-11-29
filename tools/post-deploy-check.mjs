@@ -434,12 +434,18 @@ async function checkSearch() {
   const listed = await http('/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh');
   const links = [...new Set([...listed.text.matchAll(/class="item-office[^"]*" href="([^"]+)"/g)].map((m) => m[1]))].filter((u) => /\/\d+$/.test(u));
   const badApts = [];
+  const badImages = []; // 29/11/2026: backend đổi photoList thành khối {url,...} -> og:image và ảnh JSON-LD thành ".../Array" mà trang vẫn 200
   for (const u of links.slice(-3)) { // 3 căn cuối danh sách: ít người xem nhất nên dễ không có cache
     const r = await http(pathOf(u), { retry503: false });
     if (r.status !== 200) badApts.push(`${r.status} ${pathOf(u)}`);
+    else {
+      const og = (r.text.match(/<meta property="og:image" content="([^"]*)"/) || [])[1] || '';
+      if (!og || og.endsWith('/Array') || r.text.includes('/Array"') || r.text.includes('\\/Array"')) badImages.push(`${pathOf(u)} → ${og || 'không có og:image'}`);
+    }
     await sleep(1000);
   }
   check(links.length > 0 && badApts.length === 0, 'Căn hộ đang hiện trong danh sách mở được (3 căn)', links.length ? badApts.join(' | ') : 'không lấy được link căn hộ nào');
+  check(badImages.length === 0, 'Ảnh chia sẻ và ảnh dữ liệu cấu trúc của trang căn hộ là link ảnh thật', badImages.join(' | '));
 
   section('5. Tìm kiếm (gợi ý dự án qua REST)');
   for (const [lang, q] of [['vi', 'kim ma'], ['en', 'somerset'], ['ja', 'lotte']]) {
