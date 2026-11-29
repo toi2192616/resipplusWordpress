@@ -55,8 +55,18 @@ $photos_small   = $pplus_variants['small'];
 foreach (array_slice($photos, 0, 5) as $pplus_warm_i => $pplus_warm_photo) {
     pplus_photo_sources($pplus_warm_photo, '', $photos_small[$pplus_warm_i] ?? '');
 }
-// Lightbox: ban WebP 800 neu da cache (xem inc/image-webp.php), khong thi anh goc.
-$fotorama_photos = array_map(static fn(string $url): array => ['img' => pplus_webp_url($url, 800)], $photos);
+// 29/11/2026: alt + caption tung anh theo ngon ngu trang (inc/image-webp.php, pplus_apartment_photo_texts).
+// function_exists: chep thieu inc/image-webp.php thi trang van chay (chi chua co alt moi).
+$pplus_texts = function_exists('pplus_apartment_photo_texts') ? pplus_apartment_photo_texts($detail, $photos, pplus_current_lang()) : [];
+// Lightbox: ban WebP 800 neu da cache (xem inc/image-webp.php), khong thi anh goc. Caption hien duoi anh trong lightbox.
+$fotorama_photos = [];
+foreach ($photos as $pplus_i => $pplus_url) {
+    $pplus_slide = ['img' => pplus_webp_url($pplus_url, 800)];
+    if (($pplus_texts[$pplus_i]['caption'] ?? '') !== '') {
+        $pplus_slide['caption'] = $pplus_texts[$pplus_i]['caption'];
+    }
+    $fotorama_photos[] = $pplus_slide;
+}
 $pplus_hero_sizes  = '(max-width: 1024px) 100vw, 55vw';
 $pplus_thumb_sizes = '(max-width: 1024px) 50vw, 25vw';
 
@@ -135,7 +145,7 @@ get_header();
 
     <div class="col-md-12">
         <div class="_info basic">
-            <div class="photoContainer" data-photos="<?php echo esc_attr(wp_json_encode($fotorama_photos)); ?>">
+            <div class="photoContainer" data-photos="<?php echo esc_attr(wp_json_encode($fotorama_photos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)); ?>">
                 <?php if (!empty($detail['videoUrl'])) : ?>
                     <div class="c1">
                         <div class="photo1-ctn">
@@ -171,7 +181,7 @@ get_header();
                     <div class="c1">
                         <div class="photo1-ctn">
                             <a class="photoLink" href="<?php echo esc_url($photos[0]); ?>" data-photo-index="0" target="_blank" rel="noopener">
-                                <img <?php echo pplus_photo_img_attrs($photos[0], $pplus_hero_sizes, $photos_small[0] ?? ''); ?> alt="<?php echo esc_attr($detail['projectName'] ?? ''); ?>" fetchpriority="high" />
+                                <img <?php echo pplus_photo_img_attrs($photos[0], $pplus_hero_sizes, $photos_small[0] ?? ''); ?> alt="<?php echo esc_attr($pplus_texts[0]['alt'] ?? ($detail['projectName'] ?? '')); ?>" fetchpriority="high" />
                             </a>
                         </div>
                     </div>
@@ -190,7 +200,7 @@ get_header();
                     <?php for ($i = $thumb_offset; $i < $thumb_offset + 2; $i++) : if (empty($photos[$i])) continue; ?>
                         <div class="photo<?php echo ($i - $thumb_offset + 2); ?>-ctn">
                             <a class="photoLink" href="<?php echo esc_url($photos[$i]); ?>" data-photo-index="<?php echo (int) $i; ?>" target="_blank" rel="noopener">
-                                <img <?php echo pplus_photo_img_attrs($photos[$i], $pplus_thumb_sizes, $photos_small[$i] ?? ''); ?> alt="" loading="lazy" />
+                                <img <?php echo pplus_photo_img_attrs($photos[$i], $pplus_thumb_sizes, $photos_small[$i] ?? ''); ?> alt="<?php echo esc_attr($pplus_texts[$i]['alt'] ?? ''); ?>" loading="lazy" />
                             </a>
                         </div>
                     <?php endfor; ?>
@@ -199,7 +209,7 @@ get_header();
                     <?php for ($i = $thumb_offset + 2; $i < $thumb_offset + 4; $i++) : if (empty($photos[$i])) continue; ?>
                         <div class="photo<?php echo ($i - $thumb_offset + 2); ?>-ctn">
                             <a class="photoLink" href="<?php echo esc_url($photos[$i]); ?>" data-photo-index="<?php echo (int) $i; ?>" target="_blank" rel="noopener">
-                                <img <?php echo pplus_photo_img_attrs($photos[$i], $pplus_thumb_sizes, $photos_small[$i] ?? ''); ?> alt="" loading="lazy" />
+                                <img <?php echo pplus_photo_img_attrs($photos[$i], $pplus_thumb_sizes, $photos_small[$i] ?? ''); ?> alt="<?php echo esc_attr($pplus_texts[$i]['alt'] ?? ''); ?>" loading="lazy" />
                             </a>
                         </div>
                     <?php endfor; ?>

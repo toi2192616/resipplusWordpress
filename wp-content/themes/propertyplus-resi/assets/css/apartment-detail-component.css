@@ -1120,6 +1120,17 @@
 .fotorama--fullscreen .fotorama__nav--thumbs .fotorama__thumb {
   border-radius: 5px !important;
 }
+/* 29/11/2026: dai anh nho duoi khung xem anh (giong ben Van phong). fotorama.css (ban vendor) mat dau "*" o 2 dong danh rieng
+   cho IE7 (*display:inline; *zoom:1) nen MOI trinh duyet deu nhan display:inline -> khung anh nho khong co kich thuoc, dai cao 0px. */
+.fotorama__nav__frame,
+.fotorama__nav__shaft,
+.fotorama__caption__wrap {
+  display: inline-block;
+}
+/* dai anh nho duoc keo len 30px (quy tac phia tren) -> nang caption len 30px de khong bi dai che */
+.fotorama--fullscreen .fotorama__caption {
+  bottom: 30px;
+}
 .text-title {
   font-weight: 500;
   font-size: 18px;

@@ -1295,6 +1295,16 @@
 }
 
 
+// 29/11/2026: dai anh nho + caption trong khung xem anh (fotorama.css mat dau "*" cua 2 dong rieng cho IE7)
+.fotorama__nav__frame,
+.fotorama__nav__shaft,
+.fotorama__caption__wrap {
+    display: inline-block;
+}
+.fotorama--fullscreen .fotorama__caption {
+    bottom: 30px;
+}
+
 ::ng-deep .fotorama--fullscreen {
     .fotorama__loaded--img {
     }

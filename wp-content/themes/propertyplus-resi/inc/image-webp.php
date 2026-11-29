@@ -302,6 +302,120 @@ function pplus_photo_variants(array $detail): array {
 }
 
 /**
+ * 29/11/2026 - Chữ cho ảnh căn hộ (alt + caption trong khung xem ảnh) theo đúng ngôn ngữ trang.
+ * API chỉ có 1 alt + 1 caption cho mỗi ảnh (công cụ đăng ảnh đang gửi tiếng Anh, mô tả chi tiết).
+ *  1) Chữ của API đúng ngôn ngữ trang  -> dùng nguyên (chi tiết nhất).
+ *  2) Khác ngôn ngữ                    -> ghép từ loại phòng ghi trong tên file "...-{loai-phong}-id{ma}_800x600.webp".
+ *  3) Ảnh cũ (không có 2 thứ trên)     -> tên dự án + số thứ tự (trước đây ảnh nhỏ để alt rỗng).
+ */
+function pplus_photo_room_names(): array {
+    // mã trong tên file => [vi, en, ja] - khớp công cụ xử lý ảnh (chung.py ROOM_SLUG)
+    return [
+        'living-room-kitchen' => ['Phòng khách và bếp', 'Living room and kitchen', 'リビング・キッチン'],
+        'living-room'         => ['Phòng khách', 'Living room', 'リビングルーム'],
+        'dining-area'         => ['Phòng ăn', 'Dining area', 'ダイニング'],
+        'kitchen'             => ['Bếp', 'Kitchen', 'キッチン'],
+        'bedroom'             => ['Phòng ngủ', 'Bedroom', 'ベッドルーム'],
+        'work-corner'         => ['Góc làm việc', 'Work corner', 'ワークスペース'],
+        'bathroom'            => ['Phòng tắm, vệ sinh', 'Bathroom', 'バスルーム'],
+        'balcony-view'        => ['Ban công và tầm nhìn', 'Balcony and view', 'バルコニーと眺望'],
+        'laundry-area'        => ['Khu giặt', 'Laundry area', 'ランドリースペース'],
+        'building-facilities' => ['Tiện ích tòa nhà', 'Building facilities', '共用施設'],
+        'building-exterior'   => ['Mặt ngoài tòa nhà', 'Building exterior', '建物の外観'],
+        'entrance-lobby'      => ['Sảnh và lối vào', 'Entrance and lobby', '玄関・ロビー'],
+        'floor-plan'          => ['Mặt bằng căn hộ', 'Floor plan', '間取り図'],
+        'apartment-interior'  => ['Không gian căn hộ', 'Apartment interior', '室内'],
+    ];
+}
+
+/**
+ * Làm sạch chữ từ API. Khung xem ảnh (fotorama) chèn caption vào trang dưới dạng HTML, nên chuỗi KHÔNG được còn ký tự < > thật,
+ * kể cả khi nó nằm dưới dạng &lt; (giải mã trước rồi mới lọc).
+ */
+function pplus_clean_photo_text($value): string {
+    if (!is_string($value) || $value === '') {
+        return '';
+    }
+    $text = $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $text) {
+            break;
+        }
+        $text = $decoded;
+    }
+    $text = str_replace(['<', '>'], ['‹', '›'], wp_strip_all_tags($text));
+    $text = trim((string) preg_replace('~\s+~u', ' ', $text));
+    return function_exists('mb_substr') ? mb_substr($text, 0, 300) : $text;
+}
+
+function pplus_photo_room_from_url(string $url): string {
+    $name = pathinfo(rawurldecode(str_replace('\\', '/', (string) wp_parse_url($url, PHP_URL_PATH))), PATHINFO_FILENAME);
+    $codes = implode('|', array_keys(pplus_photo_room_names())); // mã dài đứng trước mã ngắn
+    return preg_match('~-(' . $codes . ')-id\d+(?:[-_]\d+x\d+)?$~i', $name, $m) === 1 ? strtolower($m[1]) : '';
+}
+
+/** Ngôn ngữ của 1 câu alt/caption. Bỏ tên dự án trước khi xét vì tên có thể có dấu tiếng Việt. */
+function pplus_photo_text_language(string $text, string $project = ''): string {
+    if (preg_match('~[\x{3040}-\x{30ff}\x{4e00}-\x{9fff}]~u', str_replace($project, '', $text)) === 1) {
+        return 'ja';
+    }
+    $rest = $project !== '' ? str_ireplace($project, '', $text) : $text;
+    return preg_match('~[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]~iu', $rest) === 1 ? 'vi' : 'en';
+}
+
+/**
+ * @param array<string,mixed> $detail    apartmentDetail từ API (theo ngôn ngữ trang)
+ * @param array<int,string>   $photos    URL ảnh theo đúng thứ tự hiển thị (pplus_photo_variants)
+ * @return array<int,array{alt:string,caption:string}>
+ */
+function pplus_apartment_photo_texts(array $detail, array $photos, string $lang): array {
+    $lang    = in_array($lang, ['vi', 'en', 'ja'], true) ? $lang : 'en';
+    $column  = ['vi' => 0, 'en' => 1, 'ja' => 2][$lang];
+    $project = pplus_clean_photo_text($detail['projectName'] ?? '');
+
+    $from_api = [];
+    foreach ((array) ($detail['photoList'] ?? []) as $item) {
+        if (!is_array($item)) {
+            continue; // bản backend cũ: chỉ có chuỗi URL
+        }
+        $url = pplus_admin_asset_url((string) ($item['url'] ?? $item['Url'] ?? ''));
+        if ($url !== '') {
+            $from_api[$url] = [pplus_clean_photo_text($item['alt'] ?? ''), pplus_clean_photo_text($item['caption'] ?? '')];
+        }
+    }
+
+    $rooms = array_map('pplus_photo_room_from_url', $photos);
+    $total = array_count_values(array_filter($rooms));
+    $seen  = [];
+    $out   = [];
+    foreach (array_values($photos) as $i => $url) {
+        $room = $rooms[$i] ?? '';
+        if ($room !== '') {
+            $seen[$room] = ($seen[$room] ?? 0) + 1;
+        }
+        [$alt, $caption] = $from_api[$url] ?? ['', ''];
+        if ($alt !== '' && pplus_photo_text_language($alt, $project) === $lang) {
+            $caption = ($caption !== '' && pplus_photo_text_language($caption, $project) === $lang) ? $caption : '';
+        } elseif ($room !== '') {
+            $name   = pplus_photo_room_names()[$room][$column];
+            $number = ($total[$room] ?? 0) > 1 ? ($lang === 'ja' ? '（' . $seen[$room] . '）' : ' (' . $seen[$room] . ')') : '';
+            if ($lang === 'ja') {
+                $alt = ($project !== '' ? $project . 'の' : '') . $name . $number;
+            } else {
+                $alt = $name . $number . ($project !== '' ? ($lang === 'vi' ? ' tại ' : ' at ') . $project : '');
+            }
+            $caption = $name . $number;
+        } else {
+            $alt     = $i === 0 ? $project : trim($project . ($lang === 'ja' ? '（' . ($i + 1) . '）' : ' (' . ($i + 1) . ')'));
+            $caption = '';
+        }
+        $out[$i] = ['alt' => $alt, 'caption' => $caption];
+    }
+    return $out;
+}
+
+/**
  * Doi src cua cac <img> trong 1 doan HTML (noi dung bai SEO tu CMS) sang WebP cache. Chi dong vao img co src host duoc phep + .jpg/.png.
  */
 function pplus_webp_content(string $html, int $max_w = 800): string {
