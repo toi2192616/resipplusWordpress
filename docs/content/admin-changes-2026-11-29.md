@@ -1,6 +1,6 @@
 # Thay đổi dữ liệu trong Admin — 29/11/2026 (Dev B)
 
-Bản gốc đầy đủ (JSON từ API, trước khi sửa) lưu ngoài kho mã: `D:\SoureceCode\PropertyOfficeWordPree\deliverablesdmin-backup-2026-11-29\` (không đưa lên GitHub vì có ảnh nhúng vài MB). Cách lưu: hộp thoại ngôn ngữ của bài blog, chỉ lưu khi SHA-1 nội dung đang có = bản đã sao lưu; sau khi lưu đọc lại API, chỉ các trường dự định thay đổi.
+Bản gốc đầy đủ (JSON từ API, trước khi sửa) lưu ngoài kho mã: `D:/SoureceCode/PropertyOfficeWordPree/deliverables/admin-backup-2026-11-29/` (không đưa lên GitHub vì có ảnh nhúng vài MB). Cách lưu: hộp thoại ngôn ngữ của bài blog, chỉ lưu khi SHA-1 nội dung đang có = bản đã sao lưu; sau khi lưu đọc lại API, chỉ các trường dự định thay đổi.
 
 ## 1. Nâng cấp bài hướng dẫn tiếng Nhật / tiếng Anh (kế hoạch tuần 25–30/11)
 
