@@ -1,0 +1,20 @@
+BAN CAP NHAT WEB RESI - 29/11/2026 (ban 29a - 1 file)  nhanh main tren GitHub
+=============================================================================
+
+Server dang chay ban 28e. Ban nay CHI co 1 file. Khong gap, nhung NEN CHEP TRUOC khi dang anh moi dang WebP.
+
+VI SAO
+------
+Backend moi doi anh tai len sang WebP nhung KHONG thu nho. Theme cu chi thu nho anh JPG/PNG, gap .webp thi de nguyen
+-> dien thoai phai tai anh 800px (hoac to hon) o cho truoc day chi tai 400px.
+
+NOI DUNG SUA (inc/image-webp.php)
+---------------------------------
+ 1) Anh nguon .webp cung duoc tao ban 400px va 800px nhu JPG.
+ 2) Anh nguon da du nho (khong tao duoc ban 800px nhe hon) thi dien thoai van nhan ban 400px.
+ 3) Nhan ca ten ban nho "_400x300" lan "-400x300".
+
+CACH LAM: sao luu file cu, giai nen DE vao thu muc goc web. Khong can xoa cache.
+  wp-content/themes/propertyplus-resi/inc/image-webp.php   14.571 byte
+KIEM TRA: mo 1 trang can ho va 1 trang quan -> anh hien binh thuong.
+QUAY LAI: chep lai file da sao luu.

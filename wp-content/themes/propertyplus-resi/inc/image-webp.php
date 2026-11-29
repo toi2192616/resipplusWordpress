@@ -1,10 +1,11 @@
 <?php
 /**
- * Anh tu CMS/API (admin./app.propertyplus.com.vn - JPG/PNG) -> WebP cache tren chinh server WordPress (2/11/2026).
+ * Anh tu CMS/API (admin./app.propertyplus.com.vn - JPG/PNG/WebP) -> WebP cache tren chinh server WordPress (2/11/2026).
+ * 29/11/2026: backend moi doi anh tai len sang WebP nhung KHONG thu nho -> theme xu ly ca nguon .webp (van tao ban 400w/800w).
  *
  * Vi sao: PageSpeed ("Cai thien viec phan phoi hinh anh" 1.160 KiB, "Tranh cac tai nguyen lon" 2.825 KiB) - anh bai SEO (800x600 JPG
  * ~100-160KB/anh x 6), anh the can ho (376x300 JPG 30-55KB x 18+) deu chua phai WebP. Nguoi dung noi viec doi kich co/WebP phia upload se
- * ban voi Dev A; day la lop BO SUNG phia theme, khong dong vao backend va tu het tac dung khi nguon da la WebP (chi xu ly .jpg/.jpeg/.png).
+ * ban voi Dev A; day la lop BO SUNG phia theme, khong dong vao backend. Ban tao ra chi dung khi nho hon nguon it nhat 10%.
  *
  * Cach lam (KHONG lam cham request nao):
  *  - pplus_webp_url($url, $max_w): da co ban WebP trong uploads/pplus-img/ -> tra URL ban do; chua co -> tra NGUYEN URL goc va xep hang doi tao.
@@ -86,7 +87,7 @@ function pplus_webp_cached(string $url, int $max_w = 0): string {
     $parts = wp_parse_url($url);
     $host  = $parts['host'] ?? '';
     $path  = $parts['path'] ?? '';
-    if ($host === '' || !pplus_webp_allowed_host($host) || !preg_match('#\.(jpe?g|png)$#i', $path)) {
+    if ($host === '' || !pplus_webp_allowed_host($host) || !preg_match('#\.(jpe?g|png|webp)$#i', $path)) {
         return '';
     }
     $dirs = pplus_webp_dir();
@@ -124,8 +125,11 @@ function pplus_photo_sources(string $url, string $sizes, string $small = ''): ar
     }
     $w400 = pplus_webp_cached($url, 400);
     $w800 = pplus_webp_cached($url, 800);
-    if ($w400 !== '' && $w800 !== '') {
-        return ['src' => $w800, 'srcset' => $w400 . ' 400w, ' . $w800 . ' 800w', 'sizes' => $sizes];
+    if ($w400 !== '') {
+        // 29/11/2026: nguon WebP 800x600 da nen tot thi KHONG co ban 800w rieng (khong nho hon 10%) -> dung chinh nguon lam ung vien 800w,
+        // dien thoai van nhan ban 400w.
+        $big = $w800 !== '' ? $w800 : $url;
+        return ['src' => $big, 'srcset' => $w400 . ' 400w, ' . $big . ' 800w', 'sizes' => $sizes];
     }
     return ['src' => $w800 !== '' ? $w800 : $url, 'srcset' => '', 'sizes' => ''];
 }
@@ -258,7 +262,7 @@ function pplus_webp_convert(string $url, string $file, int $max_w): bool {
 
 /**
  * Tach anh trang chi tiet thanh danh sach "chinh" (800x600) + ban 400x300 THAT neu backend co: quet photoList va moi khoa photoList2/photoList3/...
- * (phan tu la URL hoac {url}); URL co hau to "_400x300" la ban nho, ghep voi anh chinh cung TEN (bo duoi file, bo hau to _NxM/_type1..3, khong
+ * (phan tu la URL hoac {url}); URL co hau to "_400x300" / "-400x300" la ban nho, ghep voi anh chinh cung TEN (bo duoi file, bo hau to _NxM/_type1..3, khong
  * phan biet hoa/thuong); moi anh khac (ke ca "_800x600") la anh chinh. API Resi hien chi co photoList (800x600) nen "small" rong -> theme tu tao
  * ban 400 tu anh 800. Khi bo sung anh 400x300 (dat ten file "<ten>_400x300.<duoi>", tra ve trong photoList hoac photoList2/3) tu dung ban that.
  *
@@ -280,7 +284,8 @@ function pplus_photo_variants(array $detail): array {
             if ($u === '') {
                 continue;
             }
-            if (preg_match('~_400x300\.[a-z0-9]+$~i', (string) wp_parse_url($u, PHP_URL_PATH))) {
+            // "_400x300" (cong cu dang anh) hoac "-400x300" (API tai anh du an cua backend moi, 29/11/2026).
+            if (preg_match('~[_-]400x300\.[a-z0-9]+$~i', (string) wp_parse_url($u, PHP_URL_PATH))) {
                 $smalls[$key_of($u)] = $u;
             } elseif (strcasecmp((string) $field, 'photoList') === 0) {
                 $masters[] = $u; // photoList2/3... chi dong gop ban "_400x300"; anh chinh khac o do khong dung lam anh hien thi
