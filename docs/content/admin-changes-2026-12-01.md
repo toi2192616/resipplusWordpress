@@ -78,7 +78,59 @@ Tên tiếng Anh của dự án trong dữ liệu là `Granda Trung Hoa Apartmen
 - Crawler: thêm quy tắc M003 (URL trong sitemap có ký tự trắng/điều khiển).
 - Vẫn nên sửa tại nguồn: bỏ ký tự TAB ở cuối tên tiếng Anh của dự án 782 (màn quản lý dự án của backend; tên tiếng Anh chỉ thay đổi phần đuôi trắng, URL sạch không đổi).
 
-## 6. Còn lại
+## 6. Ảnh blog: sửa HÀNG LOẠT mọi bài (tối 1/12)
 
-- Ảnh của #106 (cả 3 ngôn ngữ) vẫn nằm trên máy chủ Google (lh*.googleusercontent.com) → nên chuyển về `Files/` của Admin.
+Thay cho việc sửa ảnh từng bài. Rà soát bằng `tools/blog-image-audit.mjs` (63 bài × vi/en/ja = 189, 1.099 ảnh):
+- **136 ảnh đang hỏng trên web**:
+  - 114 là ảnh Google (`lh*.googleusercontent.com`) đã hết hạn, trả 403/404, ở bản EN/JA của #103–113 và #107, cùng ảnh condominium.vn (web đã chết) ở #220.
+  - 22 là đường dẫn tương đối `/Files/x.jpg`, trên web thành `propertyplus.com.vn/Files/x.jpg` = 404.
+- 509 ảnh base64 (31 MB trong 44,7 MB dữ liệu bài).
+- 612 ảnh không có alt.
+
+Phát hiện chính: bản VI vẫn giữ **đúng những ảnh đó** dưới dạng base64, cùng vị trí, cùng tiêu đề mục. Đã kiểm bằng so khớp hình (dHash ≤ 4). Ngoại lệ:
+- #113: bản VI lặp ảnh 1.
+- #236: bản EN/JA có thêm 1 ảnh ở vị trí 39.
+- #220: ảnh condominium.vn mất ở cả 3 ngôn ngữ.
+
+Đã làm:
+1. **Tải 148 ảnh lên Admin** (`Files/KhamPha/blog{id}-{số}-{tên mục}.jpg`, 10,8 MB, qua trình quản lý file elFinder của Admin). Từng file được so SHA-256 với bản gốc: 148/148 khớp.
+   - Lưu ý: connector bỏ qua thư mục con và luôn ghi vào `Files/KhamPha/`.
+   - Thư mục trống `blog-2026-12` tạo nhầm được để nguyên, không dùng lệnh xóa của connector.
+2. **Dùng lại file đã có sẵn trên Admin**, không tải trùng:
+   - #99: VI/EN lấy file của bản JA.
+   - #107: VI/JA lấy file của bản EN.
+   - #236: EN/JA lấy file của bản VI.
+3. **Sửa 70 bài-ngôn ngữ**, gồm 25 bài: 8, 11, 17, 99, 103–108, 110–113, 130, 131, 139, 217, 218, 220, 221 (EN), 222, 224, 225, 236.
+   - Mỗi `<img>` trỏ sang file Admin. Đường dẫn tương đối và `192.168.20.100:8064` được đổi thành `https://admin.propertyplus.com.vn/...`.
+   - Ảnh thiếu alt được điền tiêu đề mục gần nhất, đúng ngôn ngữ; không có tiêu đề mục thì lấy tiêu đề bài.
+   - #220: bỏ 2–3 thẻ ảnh condominium.vn (không còn nguồn).
+   - Cách lưu: kiểm SHA-1 nội dung gốc → lưu bằng form Admin (ghi đè `getData` của CKEditor) → đọc lại API. **70/70 khớp từng byte**; ngoài `content` không trường nào đổi (tiêu đề, mô tả, alias, hiển thị, index giữ nguyên).
+4. Dữ liệu bài giảm từ ~44,7 MB xuống ~1,7 MB ở các bài đã sửa. Ví dụ API VI #107 3,4 MB → 46 KB, #131 3,5 MB → 63 KB.
+5. Kiểm trên web: JA #110 12/12 ảnh hiện, EN #104 8/8, JA #107 26/26 trỏ Admin, không ảnh lỗi.
+6. Rà soát lại toàn bộ lúc 23:33 (trước → sau):
+
+   | Chỉ số | Trước | Sau |
+   |---|---:|---:|
+   | Ảnh hỏng | 114 | **0** |
+   | Đường dẫn tương đối | 22 | **0** |
+   | Địa chỉ 192.168 | 1 | **0** |
+   | Ảnh base64 | 509 | **0** |
+   | Tổng dữ liệu bài | 44,7 MB | **3,3 MB** |
+   | Ảnh thiếu alt | 612 | **11** |
+   | Alt sai ngôn ngữ | 28 | **1** |
+   | Ảnh ở host ngoài | 135 | 9 (đều là #221) |
+
+Bản gốc đầy đủ của mọi bài (JSON API, gồm base64), kế hoạch và 148 file ảnh: `PropertyOfficeWordPree/deliverables/admin-backup-2026-12-01/blog-images-bulk/` (không đưa lên git).
+
+Theme 076d323 (chờ Dev A đưa lên) là lưới an toàn cho bài sau này:
+- Tự sửa đường dẫn `/Files/`, `192.168`, `http://admin`.
+- Điền alt dự phòng.
+- Thêm width/height.
+
+## 7. Còn lại
+
+- #221: 3 ảnh lấy từ báo/web khác (sohanews, baodautu, vietfuntravel), còn chạy nhưng có rủi ro bản quyền → nên thay bằng ảnh của công ty.
+- #220: chỗ 2 ảnh condominium.vn đã bỏ → nên bổ sung ảnh của công ty (nội dung: trường mầm non Nhật Bản Hà Đông, lưới an toàn ban công).
+- Alt hiện là tiêu đề mục (đúng ngôn ngữ). Alt mô tả riêng từng ảnh sẽ làm dần theo bài ưu tiên.
+- 6 bài không có nội dung ở cả 3 ngôn ngữ (81, 84, 89, 92, 96, 226) → kiểm xem có đang được index không.
 - Các dự án tiếng Nhật có URL `--{id}` (làm từng trang, tạo chuyển hướng trước).
