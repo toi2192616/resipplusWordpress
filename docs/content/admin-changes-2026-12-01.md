@@ -41,8 +41,44 @@ Lưu qua form chính (tiếng Việt) của bài. Chỉ bấm Ghi khi: SHA-1 n�
 - **Sửa ảnh hỏng ở #109 bản tiếng Việt:** ảnh đầu bài (Đại sứ quán Nhật) trỏ tới `http://192.168.20.100:8064/Files/dai-su-quan-nhat-ban.jpg`, là địa chỉ mạng nội bộ nên mọi khách đều thấy ảnh hỏng. Cùng file có trên máy chủ công khai → đổi thành `https://admin.propertyplus.com.vn/Files/dai-su-quan-nhat-ban.jpg` (cùng ảnh, chỉ đổi máy chủ).
 - Theme lưu đệm bài blog 5 phút (`pplus_get_blog_detail`, 300 giây), nên trang thật đổi chậm vài phút sau khi lưu.
 
-## 3. Còn lại
+## 3. #106, #109 bản tiếng Việt: viết lại chữ + mô tả tìm kiếm (17:40)
 
-- Bản tiếng Việt #106/#109: MetaDescription còn trống, chữ vẫn là bài cũ (Hai Bà Trưng trong top 3 người Nhật; mục Đại sứ quán Hàn ở Bắc Từ Liêm). Nên viết lại theo bản JA/EN mới.
+Nội dung mới: `docs/content/blog-guides-2026-12-01/109_vi.html`, `106_vi.html` (cùng nguồn, cùng số liệu ngày 1/12 như bản JA/EN). Dữ liệu gửi lên: `admin-input-vi.json` (có SHA-1 cũ/mới). Bản tiếng Việt ngay trước lúc lưu (đã đổi ảnh ở mục 2) sao lưu thêm ở `deliverables/admin-backup-2026-12-01/{109,106}_vi_after-image-swap.json`.
+
+Cách lưu như mục 2 (form chính, chỉ bấm Ghi khi SHA-1 nội dung API trùng bản sáng nay, Id và Tiêu đề cũ đúng, "Hiển thị" và "Index" đã tích). Sau khi lưu: API trả đúng Title, SubTitle, MetaDescription và SHA-1 nội dung; Alias không đổi; bản EN/JA giữ nguyên tiêu đề mới. Trang thật (17:48, sau 5 phút đệm): 200, `<title>` = H1 = tiêu đề mới, đúng 1 thẻ description mới, canonical là chính trang, `index, follow`; ảnh trong trang tải đủ (20/20 mỗi bài). Đã xin Google lập chỉ mục lại 2 URL (1/12).
+
+- Truy vấn nhắm tới (Search Console 3 tháng): phố nhật ở hà nội 263, phố người nhật ở hà nội 236, phố nhật bản ở hà nội 209; khu người hàn ở hà nội 133, khu người hàn ở mỹ đình 104.
+- Bỏ thông tin cũ không còn nguồn: Hai Bà Trưng trong "top 3" người Nhật; mục Bắc Từ Liêm / Đại sứ quán Hàn Quốc; danh sách nhà hàng, bệnh viện, trường học không kiểm được (giữ link sang bài "nhà hàng Nhật Bản ở Hà Nội" #229).
+- Link nội bộ đã kiểm trên web thật: 200 và canonical là chính trang. Trang quận Nam Từ Liêm tiếng Việt là `/vi/cho-thue-can-ho/ha-noi/quan-nam-tu-liem` (dạng `nam-tu-liem` không có `quan-` là 404, dù trang dự án dùng `nam-tu-liem/`).
+- Dung lượng nội dung: 109 vi 199.807 → 10.958 byte; 106 vi 56.314 → 9.747 byte. Ảnh Nhà hát Lớn (base64) và ảnh `lh4` của bài 109 cũ không còn dùng.
+
+| Bài | Trường | Cũ | Mới |
+|---|---|---|---|
+| 109 | Title | Top 3 Khu vực Có Cộng Đồng Người Nhật Sinh Sống Tại Hà Nội | Phố Nhật ở Hà Nội: Kim Mã – Linh Lang và 3 khu người Nhật sinh sống |
+| 109 | SubTitle | Dưới đây là một vài nơi tại Hà Nội có cộng đồng người Nhật sinh sống. Bạn hãy tham khảo và chọn nơi sống phù hợp với nhu cầu của mình nhất nhé! | Phố Nhật ở Hà Nội nằm quanh Đại sứ quán Nhật Bản, trên các phố Kim Mã, Linh Lang và Đào Tấn. Bài viết so sánh thêm Tây Hồ, Mỹ Đình và giá thuê căn hộ từng khu. |
+| 109 | MetaDescription | (trống) | Phố Nhật ở Hà Nội nằm quanh Đại sứ quán Nhật Bản (Kim Mã, Linh Lang, Đào Tấn). Nhà hàng, siêu thị Nhật, khu Tây Hồ, Mỹ Đình và giá thuê căn hộ tham khảo. |
+| 106 | Title | Top 3 Khu Vực Có Đông Cộng Đồng Người Hàn Tại Hà Nội | Khu người Hàn ở Hà Nội: Mỹ Đình, Keangnam và Trung Hòa – Nhân Chính |
+| 106 | SubTitle | Cộng đồng người Hàn tại Hà Nội sinh sống chủ yếu ở khu vực nào? Những khu vực đó có những tiện ích gì dành cho người Hàn? Cùng tìm hiểu nhé! | Khu người Hàn ở Hà Nội tập trung ở Mỹ Đình – quanh tòa Keangnam và ở Trung Hòa – Nhân Chính. Bài viết giới thiệu đặc điểm từng khu và giá thuê căn hộ tham khảo. |
+| 106 | MetaDescription | (trống) | Khu người Hàn ở Hà Nội: Mỹ Đình – Keangnam (phố Trần Văn Lai nhiều nhà hàng Hàn) và Trung Hòa – Nhân Chính. Đặc điểm từng khu và giá thuê căn hộ tham khảo. |
+
+## 4. Trang đích tiếng Nhật Vinhomes Skylake (`/ja/rental-apartment/ha-noi/-`): bước 1 — thêm chuyển hướng
+
+Bản ghi #1228 (dòng tiếng Nhật id 1230) có alias tiếng Nhật là `-`, nên URL trang là `/ja/rental-apartment/ha-noi/-`. Theo quy tắc 21/11: alias tiếng Nhật mới = alias tiếng Anh, làm từng trang, tạo chuyển hướng trước.
+
+- 17:43: thêm dòng #423 trong "Danh sách UrlRedirect": `/ja/rental-apartment/ha-noi/-` → `/ja/rental-apartment/ha-noi/apartment-for-rent-in-vinhomes-skylake-pham-hung-nam-tu-liem` (Sử dụng, tiếng Nhật). Đã đọc lại `Home/GetLogUrlSite`: có dòng, đang bật.
+- Theme chỉ làm mới bảng chuyển hướng 1 lần/ngày (WP-Cron `pplus_legacy_redirect_refresh`). **Bước 2:** khi URL cũ bắt đầu trả 301, đổi ngay "Đường dẫn Url" của dòng tiếng Nhật 1230 từ `-` sang alias mới (chỉ đổi ô này; nội dung gửi lại đúng bản API). Sau đó kiểm 301 + URL mới 200.
+- Authentic Haseko (#1264, alias tiếng Nhật `--`) làm sau khi Skylake xong.
+- Phát hiện thêm: nội dung tiếng Nhật của #1228 nặng khoảng 1,4 MB (có ảnh nhúng base64), nên đổi sang file ảnh như các bài blog.
+
+## 5. Granda (dự án 782): URL tiếng Anh trong sitemap có ký tự TAB
+
+Tên tiếng Anh của dự án trong dữ liệu là `Granda Trung Hoa Apartment` + TAB, nên sitemap của Admin xuất `…/granda-trung-hoa-apartment<TAB>-782` (URL không hợp lệ; server trả 400). Trang thật, canonical, hreflang và trang /en/buildings đều đã là URL sạch `…/granda-trung-hoa-apartment-782`.
+
+- Theme: `pplus_sitemap_clean_urls()` (inc/landing-hygiene.php) bỏ TAB/xuống dòng giữa URL khi phục vụ sitemap. Đã thử với sitemap products của Admin: 2.538 URL vào = 2.538 ra, chỉ đúng URL Granda đổi, XML hợp lệ. Có hiệu lực khi Dev A đưa bản theme mới lên.
+- Crawler: thêm quy tắc M003 (URL trong sitemap có ký tự trắng/điều khiển).
+- Vẫn nên sửa tại nguồn: bỏ ký tự TAB ở cuối tên tiếng Anh của dự án 782 (màn quản lý dự án của backend; tên tiếng Anh chỉ thay đổi phần đuôi trắng, URL sạch không đổi).
+
+## 6. Còn lại
+
 - Ảnh của #106 (cả 3 ngôn ngữ) vẫn nằm trên máy chủ Google (lh*.googleusercontent.com) → nên chuyển về `Files/` của Admin.
-- Dữ liệu Admin cần sửa riêng (chưa làm): đường dẫn trang đích tiếng Nhật `-` và `--`; alias tiếng Anh của Granda có ký tự TAB (`granda-trung-hoa-apartment\t-782`); các dự án tiếng Nhật có URL `--{id}` (làm từng trang, tạo chuyển hướng trước).
+- Các dự án tiếng Nhật có URL `--{id}` (làm từng trang, tạo chuyển hướng trước).
