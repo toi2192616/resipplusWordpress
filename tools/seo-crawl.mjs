@@ -109,7 +109,7 @@ function attrs(tag) {
   return o;
 }
 function parsePage(html, pageUrl) {
-  const p = { title: '', description: null, robots: [], canonical: null, h1: [], htmlLang: '', hreflang: [], jsonld: [], jsonldErrors: 0, links: [], text: '', imgNoAlt: 0, noscriptOnly: false, og: {}, viewport: false, mixed: [] };
+  const p = { title: '', description: null, robots: [], canonical: null, h1: [], htmlLang: '', hreflang: [], jsonld: [], jsonldErrors: 0, links: [], text: '', imgNoAlt: 0, noscriptOnly: false, og: {}, viewport: false, mixed: [], privateNet: [] };
   const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   p.title = t ? squash(t[1].replace(/<[^>]*>/g, '')) : '';
   for (const m of html.matchAll(/<meta\s[^>]*>/gi)) {
@@ -122,6 +122,8 @@ function parsePage(html, pageUrl) {
   }
   // mixed content: tài nguyên con (ảnh/script/css/iframe) tải qua http:// trên trang https
   if (/^https:/i.test(pageUrl)) for (const m of html.matchAll(/<(?:img|script|iframe|source|link)\s[^>]*?(?:src|href)=["'](http:\/\/[^"']+)["']/gi)) if (!/rel=["'](?:canonical|alternate|dns-prefetch|preconnect)/i.test(m[0])) p.mixed.push(m[1]);
+  // ảnh/link trỏ địa chỉ mạng nội bộ (vd http://192.168.20.100:8064/Files/... trong bài Admin): hỏng với mọi khách
+  for (const m of html.matchAll(/(?:src|href|srcset)=["']([^"']*?\/\/(?:192\.168\.|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.)[^"']*)["']/gi)) p.privateNet.push(m[1]);
   for (const m of html.matchAll(/<link\s[^>]*>/gi)) {
     const a = attrs(m[0]);
     const rel = (a.rel || '').toLowerCase();
@@ -264,6 +266,7 @@ function checkPage(rec) {
   if (!p.viewport) add('V001', 'error', url, 'thiếu meta viewport (trang không thân thiện di động)', { sitemap });
   if (p.imgNoAlt >= 3) add('A001', 'warn', url, `${p.imgNoAlt} ảnh không có thuộc tính alt`, { sitemap });
   if (p.mixed.length) add('X001', 'error', url, `mixed content: ${p.mixed.length} tài nguyên http:// trên trang https (vd ${p.mixed[0].slice(0, 70)})`, { sitemap });
+  if (p.privateNet.length) add('X002', 'error', url, `${p.privateNet.length} ảnh/link trỏ địa chỉ mạng nội bộ, khách không mở được (vd ${p.privateNet[0].slice(0, 80)}) → sửa trong Admin thành https://admin.propertyplus.com.vn/...`, { sitemap });
   if (!LOCAL && f.html.length > 20000 && !f.headers.get('content-encoding')) add('H010', 'warn', url, `HTML ${Math.round(f.html.length / 1024)} KB không được nén (gzip/br)`, { sitemap });
   // --- dữ liệu có cấu trúc
   if (p.jsonldErrors) add('S001', 'error', url, `${p.jsonldErrors} khối JSON-LD không đọc được`, { sitemap });

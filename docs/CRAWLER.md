@@ -43,6 +43,7 @@ Kết quả nằm ở `crawl-reports/<host>-<ngày-giờ>/` (thư mục này đ�
 | V001 | error | thiếu meta viewport (không thân thiện di động) | theme |
 | A001 | warn | từ 3 ảnh trở lên thiếu `alt` | Admin / theme |
 | X001 | error | mixed content (tài nguyên `http://` trên trang https) | theme / Admin |
+| X002 | error | ảnh/link trỏ địa chỉ mạng nội bộ (`192.168.x`, `10.x`, `172.16–31.x`), vd `http://192.168.20.100:8064/Files/...` trong bài Admin: khách không mở được | Admin (đổi sang `https://admin.propertyplus.com.vn/...`) |
 | H010 | warn | HTML > 20 KB không được nén gzip/br (domain thật) | hạ tầng (Cloudflare/IIS) |
 | S001 / S002 | error / warn | JSON-LD hỏng / thiếu BreadcrumbList | theme |
 | L001 / L004 / L005 | warn | thiếu hreflang / thiếu x-default / hreflang không trỏ về chính trang | theme |

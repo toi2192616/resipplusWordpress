@@ -1,6 +1,6 @@
 # Thay đổi dữ liệu trong Admin — 1/12/2026 (Dev B)
 
-Bản gốc đầy đủ (JSON từ API, trước khi sửa, cả 3 ngôn ngữ) lưu ngoài kho mã: `D:/SoureceCode/PropertyOfficeWordPree/deliverables/admin-backup-2026-12-01/` (không đưa lên GitHub). Cách lưu như 29/11: hộp thoại ngôn ngữ của bài blog. Chỉ lưu khi tiêu đề, mô tả và SHA-1 nội dung đang có trùng bản đã sao lưu (đã kiểm cả 4: trùng). Sau khi lưu, đọc lại API: Title, SubTitle, MetaDescription và nội dung trùng từng ký tự với bản nháp (khác duy nhất xuống dòng `\r\n`). Không sửa Alias, MetaTitle, HtmlHeader (theme Resi không dùng HtmlHeader). Bản tiếng Việt không đụng tới (đã đối chiếu lại API với bản sao lưu).
+Bản gốc đầy đủ (JSON từ API, trước khi sửa, cả 3 ngôn ngữ) lưu ngoài kho mã: `D:/SoureceCode/PropertyOfficeWordPree/deliverables/admin-backup-2026-12-01/` (không đưa lên GitHub). Cách lưu như 29/11: hộp thoại ngôn ngữ của bài blog. Chỉ lưu khi tiêu đề, mô tả và SHA-1 nội dung đang có trùng bản đã sao lưu (đã kiểm cả 4: trùng). Sau khi lưu, đọc lại API: Title, SubTitle, MetaDescription và nội dung trùng từng ký tự với bản nháp (khác duy nhất xuống dòng `\r\n`). Không sửa Alias, MetaTitle, HtmlHeader (theme Resi không dùng HtmlHeader). Lúc lưu 4 bản JA/EN, bản tiếng Việt không bị ảnh hưởng (đã đối chiếu lại API với bản sao lưu). Bản tiếng Việt được sửa riêng ở mục 2.
 
 ## 1. Viết lại #109 (khu người Nhật) và #106 (khu người Hàn), bản tiếng Nhật và tiếng Anh
 
@@ -32,8 +32,17 @@ Lý do: đây là 2 bài blog mạnh nhất trên Search Console (3 tháng: #106
 
 Ghi chú: Title cũ của 109 en có 2 dấu cách ở đầu.
 
-## 2. Còn lại
+## 2. #106, #109 bản tiếng Việt: thay ảnh nhúng (base64) bằng file ảnh — không đổi chữ
 
-- Bản tiếng Việt #106 (1,8 MB) và #109 (3,1 MB) vẫn còn ảnh nhúng base64 → sẽ thay bằng file ảnh như đã làm với bản tiếng Nhật ngày 29/11.
-- Ảnh của #106 vẫn nằm trên máy chủ Google (lh*.googleusercontent.com) → nên chuyển về `Files/` của Admin.
+Lưu qua form chính (tiếng Việt) của bài. Chỉ bấm Ghi khi: SHA-1 nội dung API trùng bản sao lưu; textarea trùng API; ô "Hiển thị" và "Index" đều đã tích; Tiêu đề, Alias, SubTitle, Meta, Ảnh đại diện trùng API. Nội dung gửi lên được tạo bằng cách chỉ thay giá trị `src` của ảnh; phần chữ đã kiểm bằng máy là không đổi. Sau khi lưu, SHA-1 nội dung API trùng đúng bản đã tạo.
+
+- **#106 (khu người Hàn):** 22/22 ảnh. 21 ảnh trùng byte với ảnh bản tiếng Anh cũ, 1 ảnh trùng hình, cùng kích thước, cùng thứ tự. Nội dung 1,81 MB → 52 KB.
+- **#109 (khu người Nhật):** bản tiếng Việt là ảnh đã nén lại (rộng 600 px), nên không trùng byte. Đã so bằng mắt từng cặp (ảnh ghép đối chiếu): 20 ảnh là cùng ảnh với file `Files/Service/*.png` mà bản Anh/Nhật đang dùng → thay. Ảnh Nhà hát Lớn không có file ở đâu → giữ base64 (giống bản tiếng Nhật ngày 29/11). Ảnh trên `lh4.googleusercontent.com` → giữ nguyên. Nội dung 3,06 MB → 196 KB. API: khoảng 3 giây → 0,3 giây.
+- **Sửa ảnh hỏng ở #109 bản tiếng Việt:** ảnh đầu bài (Đại sứ quán Nhật) trỏ tới `http://192.168.20.100:8064/Files/dai-su-quan-nhat-ban.jpg`, là địa chỉ mạng nội bộ nên mọi khách đều thấy ảnh hỏng. Cùng file có trên máy chủ công khai → đổi thành `https://admin.propertyplus.com.vn/Files/dai-su-quan-nhat-ban.jpg` (cùng ảnh, chỉ đổi máy chủ).
+- Theme lưu đệm bài blog 5 phút (`pplus_get_blog_detail`, 300 giây), nên trang thật đổi chậm vài phút sau khi lưu.
+
+## 3. Còn lại
+
+- Bản tiếng Việt #106/#109: MetaDescription còn trống, chữ vẫn là bài cũ (Hai Bà Trưng trong top 3 người Nhật; mục Đại sứ quán Hàn ở Bắc Từ Liêm). Nên viết lại theo bản JA/EN mới.
+- Ảnh của #106 (cả 3 ngôn ngữ) vẫn nằm trên máy chủ Google (lh*.googleusercontent.com) → nên chuyển về `Files/` của Admin.
 - Dữ liệu Admin cần sửa riêng (chưa làm): đường dẫn trang đích tiếng Nhật `-` và `--`; alias tiếng Anh của Granda có ký tự TAB (`granda-trung-hoa-apartment\t-782`); các dự án tiếng Nhật có URL `--{id}` (làm từng trang, tạo chuyển hướng trước).
