@@ -45,14 +45,143 @@ function pplus_render_api_error(): void {
  * Thay vao do goi thang wp_kses() (ham loi cua wp_kses_post()) voi danh sach protocol tu tay bo
  * sung, khong dung filter/cache gi ca.
  */
-function pplus_kses_content(string $html): string {
+function pplus_kses_content(string $html, string $alt_fallback = ''): string {
     $protocols   = wp_allowed_protocols();
     $protocols[] = 'data';
     $html = wp_kses($html, 'post', $protocols);
     $html = pplus_rewrite_content_links($html);
+    $html = pplus_fix_content_image_urls($html);
     $html = pplus_externalize_inline_images($html);
     $html = pplus_webp_content($html); // anh CMS (admin./app. JPG/PNG) -> WebP cache neu da co, xem inc/image-webp.php
+    $html = pplus_content_img_alts($html, $alt_fallback);
     return pplus_add_lazy_loading_to_images($html);
+}
+
+/**
+ * 1/12/2026 - Sửa ảnh trong nội dung CMS cho MỌI bài cùng lúc (trước đây sửa tay từng bài trong Admin, xem tools/blog-image-audit.mjs):
+ *  - src/href trỏ địa chỉ mạng nội bộ "http://192.168.20.100:8064/Files/..." (biên tập viên chèn ảnh từ máy trong công ty): khách và Google
+ *    không mở được -> cùng file công khai "https://admin.propertyplus.com.vn/Files/..." (đã kiểm: file có ở cả 2 nơi);
+ *  - "http://admin.propertyplus.com.vn/..." -> https (mixed content, trình duyệt chặn/cảnh báo);
+ *  - đường dẫn tương đối "/Files/1.jpg" (Admin tự chèn khi chọn ảnh từ thư viện): trên web nó thành propertyplus.com.vn/Files/1.jpg = 404,
+ *    file thật ở admin.propertyplus.com.vn/Files/ (rà soát 1/12: 22 ảnh / 16 bài-ngôn ngữ đang hỏng vì lỗi này).
+ */
+function pplus_fix_content_image_urls(string $html): string {
+    if ($html === '') {
+        return $html;
+    }
+    if (stripos($html, '/Files/') !== false) {
+        $html = (string) (preg_replace('#(\s(?:src|href)=)(["\'])(/Files/[^"\']*)\2#i', '$1$2https://admin.propertyplus.com.vn$3$2', $html) ?? $html);
+    }
+    if (stripos($html, 'http://') === false) {
+        return $html;
+    }
+    $html = (string) (preg_replace(
+        '#(\s(?:src|href)=)(["\'])http://(?:10\.\d{1,3}|127\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?::\d+)?(/Files/[^"\']*)\2#i',
+        '$1$2https://admin.propertyplus.com.vn$3$2',
+        $html
+    ) ?? $html);
+    return (string) (preg_replace('#(\s(?:src|href)=)(["\'])http://admin\.propertyplus\.com\.vn/#i', '$1$2https://admin.propertyplus.com.vn/', $html) ?? $html);
+}
+
+/** Chữ $text dùng được làm alt cho trang ngôn ngữ $lang? (ja phải có chữ Nhật; en không có dấu tiếng Việt/chữ Nhật; vi không có chữ Nhật; không phải tên file.) */
+function pplus_alt_fits_lang(string $text, string $lang): bool {
+    $text = trim($text);
+    if ($text === '' || preg_match('/\.(jpe?g|png|webp|gif)$|^(img|image|photo|anh|ảnh|untitled)[\s_-]*\d*$|^[\w-]+-min$/iu', $text)) {
+        return false;
+    }
+    $ja = (bool) preg_match('/[\x{3040}-\x{30ff}\x{4e00}-\x{9fff}]/u', $text);
+    if ($lang === 'ja') {
+        return $ja;
+    }
+    if ($lang === 'en') {
+        return !$ja && !preg_match('/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/iu', $text);
+    }
+    return !$ja;
+}
+
+/**
+ * 1/12/2026 - alt cho ảnh trong nội dung CMS khi Admin để trống / ghi tên file / sai ngôn ngữ (bài EN/JA chép nguyên ảnh của bản tiếng Việt):
+ * lấy tiêu đề mục (h1-h4) gần nhất PHÍA TRÊN ảnh, không có thì $fallback (tiêu đề bài). Chỉ thay khi chữ mới đúng ngôn ngữ trang; alt tốt
+ * có sẵn giữ nguyên. Đây là lưới an toàn cho cả 189 bài-ngôn ngữ; alt mô tả đúng từng ảnh vẫn nên viết trong Admin (đang làm dần).
+ */
+function pplus_content_img_alts(string $html, string $fallback = '', string $lang = ''): string {
+    if (stripos($html, '<img') === false) {
+        return $html;
+    }
+    $lang     = $lang !== '' ? $lang : (function_exists('pplus_current_lang') ? pplus_current_lang() : 'vi');
+    $clean    = static function (string $s): string {
+        $s = html_entity_decode(wp_strip_all_tags($s), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $s = trim((string) preg_replace('/\s+/u', ' ', $s));
+        return trim((string) preg_replace('/^(?:\d+(?:\.\d+)*[.)]?|[IVX]+\.)\s+/u', '', $s)); // bỏ số mục "1." "2.3" "II."
+    };
+    $fallback = $clean($fallback);
+    $heading  = '';
+    return (string) (preg_replace_callback(
+        '#<h([1-4])\b[^>]*>(.*?)</h\1>|<img\b[^>]*>#is',
+        static function (array $m) use (&$heading, $fallback, $lang, $clean): string {
+            if (!empty($m[1])) {
+                $t = $clean($m[2]);
+                if ($t !== '') {
+                    $heading = $t;
+                }
+                return $m[0];
+            }
+            $tag = $m[0];
+            $has = preg_match('/\salt\s*=\s*(["\'])(.*?)\1/is', $tag, $a);
+            if ($has && pplus_alt_fits_lang(html_entity_decode($a[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $lang)) {
+                return $tag;
+            }
+            $new = pplus_alt_fits_lang($heading, $lang) ? $heading : (pplus_alt_fits_lang($fallback, $lang) ? $fallback : '');
+            if ($new === '') {
+                return $tag;
+            }
+            $attr = ' alt="' . esc_attr(mb_substr($new, 0, 125)) . '"';
+            return $has ? str_replace($a[0], $attr, $tag) : substr($tag, 0, 4) . $attr . substr($tag, 4);
+        },
+        $html
+    ) ?? $html);
+}
+
+/**
+ * 1/12/2026 - width/height cho ảnh nội dung đã nằm trên chính server (bản WebP cache uploads/pplus-img, ảnh base64 đã tách file
+ * uploads/pplus-inline-img): trình duyệt giữ chỗ đúng tỉ lệ trước khi ảnh tải -> hết nhảy chữ (CLS; ảnh hoãn tải trước đây cao 0px).
+ * CHỈ gọi ở nơi CSS có "height:auto" cho ảnh (blog: .datalist .data-content img trong blog-detail-component.css) - nơi khác thuộc tính
+ * height sẽ kéo méo ảnh. Ảnh chưa có bản cache (lượt xem đầu) giữ nguyên, lượt sau có.
+ */
+function pplus_content_img_dims(string $html): string {
+    if (stripos($html, '<img') === false) {
+        return $html;
+    }
+    $up = wp_upload_dir(null, false);
+    if (!empty($up['error'])) {
+        return $html;
+    }
+    $bases = array_unique([$up['baseurl'], set_url_scheme($up['baseurl'], 'https'), set_url_scheme($up['baseurl'], 'http')]);
+    return (string) (preg_replace_callback(
+        '/<img\b[^>]*>/i',
+        static function (array $m) use ($bases, $up): string {
+            $tag = $m[0];
+            if (preg_match('/\s(?:width|height)\s*=/i', $tag) || !preg_match('/\ssrc=(["\'])([^"\']+)\1/i', $tag, $s)) {
+                return $tag;
+            }
+            $src = html_entity_decode($s[2], ENT_QUOTES);
+            foreach ($bases as $b) {
+                if (strpos($src, $b . '/') === 0) {
+                    $rel = rawurldecode((string) strtok(substr($src, strlen($b)), '?#'));
+                    if (strpos($rel, '..') !== false || !preg_match('#^/pplus-(?:inline-)?img/[^/]+$#', $rel)) {
+                        return $tag;
+                    }
+                    $size = @getimagesize($up['basedir'] . $rel);
+                    if (!$size || $size[0] < 1 || $size[1] < 1) {
+                        return $tag;
+                    }
+                    return substr($tag, 0, 4) . sprintf(' width="%d" height="%d"', $size[0], $size[1]) . substr($tag, 4);
+                }
+            }
+            return $tag;
+        },
+        $html
+    ) ?? $html);
 }
 
 /**

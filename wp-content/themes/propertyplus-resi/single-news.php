@@ -102,7 +102,8 @@ $toc = pplus_generate_toc($content);
                         <?php pplus_render_toc_nested($toc['items']); ?>
                         <div class="data-content" id="content-ckedit">
                             <div class="content-1 table-mg blog-p-no-margin">
-                                <?php echo pplus_kses_content($toc['html']); ?>
+                                <?php // 1/12/2026: alt dự phòng = tiêu đề bài; width/height cho ảnh đã cache (CSS blog có height:auto) - xem render-helpers.php
+                                echo pplus_content_img_dims(pplus_kses_content($toc['html'], (string) ($selected['title'] ?? ''))); ?>
                             </div>
                         </div>
                     </div>

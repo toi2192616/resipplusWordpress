@@ -58,6 +58,30 @@ Kết quả nằm ở `crawl-reports/<host>-<ngày-giờ>/` (thư mục này đ�
 
 Thêm quy tắc: sửa `checkPage()` (theo trang), `checkSet()` (theo tập trang), `checkLinks()` (link nội bộ) trong `tools/seo-crawl.mjs`.
 
+## Rà soát ảnh blog — `tools/blog-image-audit.mjs` (1/12/2026)
+
+Quét ẢNH của **mọi** bài blog ở cả 3 ngôn ngữ một lượt (API Admin `Blogs/GetIndex` + `Blogs/GetDetail`, chỉ đọc; tải tối đa 256 KB đầu mỗi file ảnh để đo định dạng/kích thước). Thay cho việc phát hiện và sửa ảnh từng bài.
+
+```bash
+node tools/blog-image-audit.mjs                        # 63 bài x vi/en/ja, ~1 request/giây
+node tools/blog-image-audit.mjs --lang=ja --ids=106,109
+```
+
+Kết quả `crawl-reports/blog-images-<giờ>/`: `report.md`, `images.csv` (mỗi ảnh 1 dòng), `posts.csv`, `data.json` (đầu vào cho bước sửa hàng loạt).
+
+| Mã | Ý nghĩa | Sửa ở đâu |
+|---|---|---|
+| B001 | ảnh không tải được (file mất trên server Admin trả **200 + trang HTML "Manager"**, nên kiểm theo chữ ký file, không theo mã HTTP) | Admin (thay ảnh) |
+| B002 | địa chỉ mạng nội bộ `192.168.x` | theme tự đổi sang `https://admin…/Files/` (từ 1/12); vẫn nên sửa dữ liệu |
+| B003 | ảnh base64 nhúng trong bài (API nặng, trang chậm khi hết cache) | Admin: đổi sang file |
+| B004 | `http://` | theme tự đổi với admin.propertyplus.com.vn |
+| B005 | ảnh ở host ngoài (Google `lh*.googleusercontent.com`, web khác) | Admin: đưa ảnh về Files |
+| B006 / B007 / B008 | thiếu alt / alt sai ngôn ngữ / alt là tên file | theme điền alt dự phòng = tiêu đề mục gần nhất (từ 1/12); alt mô tả thật viết trong Admin |
+| B009 | ảnh > 300 KB | theme đổi WebP 800px; file gốc vẫn nặng |
+| B010 | không có width/height | theme tự thêm cho ảnh đã cache (trang blog) |
+| B014 | đường dẫn tương đối | Admin |
+| T0xx | cùng các mã trên cho **ảnh đại diện** bài (danh sách blog, og:image); T010 = không có ảnh đại diện | Admin |
+
 ## Lưu ý đã rút ra khi viết
 
 - `sitemap.xml` gốc liệt kê các sitemap con ngay trong khối `<urlset>` (không dùng `<sitemapindex>`); công cụ nhận cả hai dạng.
