@@ -109,6 +109,14 @@ function pplus_sitemap_clean_urls(string $xml, string $which = ''): string {
         if (!preg_match('#<loc>\s*([^<]+?)\s*</loc>#', $m[0], $l)) {
             return $m[0];
         }
+        // 1/12/2026: ten du an tieng Anh trong du lieu dinh ky tu TAB ("Granda Trung Hoa Apartment\t") -> Admin xuat
+        // ".../granda-trung-hoa-apartment<TAB>-782": URL khong hop le (server tra 400), khac canonical ".../granda-trung-hoa-apartment-782".
+        // Bo TAB/xuong dong GIUA URL (khong dong vao dau cach). Van nen sua ten o nguon.
+        if (strpbrk($l[1], "\t\r\n") !== false) {
+            $fixed = (string) preg_replace('/[\t\r\n]+/', '', $l[1]);
+            $m[0]  = str_replace($l[0], '<loc>' . $fixed . '</loc>', $m[0]);
+            $l[1]  = $fixed;
+        }
         $loc = mb_strtolower(rawurldecode(html_entity_decode($l[1], ENT_QUOTES | ENT_XML1)));
         if (isset($seen[$loc])) {
             return '';

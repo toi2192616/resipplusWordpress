@@ -183,6 +183,8 @@ async function readSitemap(url, depth = 0) {
     return out;
   }
   const seen = new Set();
+  // M003 (1/12/2026): ký tự trắng/điều khiển GIỮA URL (vd TAB từ tên dự án "Granda Trung Hoa Apartment\t" -> ".../granda-trung-hoa-apartment\t-782"): URL không hợp lệ, server trả 400.
+  for (const u of locs) if (/[\s\x00-\x1f]/.test(u)) add('M003', 'error', u, `<loc> trong ${url.replace(/^.*\//, '')} chứa ký tự trắng/điều khiển (${JSON.stringify(u.match(/[\s\x00-\x1f]/)[0])}) → sửa tên/alias ở nguồn (Admin/Backend)`);
   return locs.map((u) => { if (seen.has(u)) add('M002', 'warn', u, `lặp <loc> trong ${url.replace(/^.*\//, '')}`); seen.add(u); return { url: u, sitemap: url.replace(/^.*\//, '') }; });
 }
 function sample(entries, limit) {

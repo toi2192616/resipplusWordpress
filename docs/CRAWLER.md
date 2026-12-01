@@ -54,6 +54,7 @@ Kết quả nằm ở `crawl-reports/<host>-<ngày-giờ>/` (thư mục này đ�
 | F001 / F002 | warn | TTFB > 1,5 s (domain thật) / HTML > 700 KB | hạ tầng / theme |
 | K001 / K002 / K003 / K005 | error / warn | link nội bộ hỏng / bị chuyển hướng / trỏ trang noindex / trỏ localhost (cần `--links`) | theme / Admin |
 | M001 / M002 | error / warn | sitemap con không tải được / lặp `<loc>` | Backend |
+| M003 | error | `<loc>` chứa ký tự trắng/điều khiển giữa URL (vd TAB cuối tên dự án tiếng Anh → `…apartment\t-782`, server trả 400) | dữ liệu Backend (theme đã tự bỏ khi phục vụ sitemap) |
 
 Thêm quy tắc: sửa `checkPage()` (theo trang), `checkSet()` (theo tập trang), `checkLinks()` (link nội bộ) trong `tools/seo-crawl.mjs`.
 
