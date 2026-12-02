@@ -5,23 +5,43 @@
 //   node tools/blog-image-audit.mjs                       # cả 3 ngôn ngữ, mọi bài
 //   node tools/blog-image-audit.mjs --lang=ja --ids=106,109
 //   node tools/blog-image-audit.mjs --delay=1000          # nghỉ giữa 2 lần gọi API (mặc định 800 ms)
+//   node tools/blog-image-audit.mjs --site=office --sample=80   # web Văn phòng (propertyplus.vn): 80 bài rải đều
+//   node tools/blog-image-audit.mjs --site=office          # web Văn phòng: MỌI bài (~1.300 bài vi -> vài giờ, chạy nền)
 //
-// Kết quả: crawl-reports/blog-images-<ngày-giờ>/ (đã ignore trong git): report.md, images.csv, posts.csv, data.json.
+// --sample=N: N bài rải đều trong danh sách (mỗi ngôn ngữ). --max=N: N bài MỚI nhất. --probe-delay=ms: nghỉ giữa 2 lần
+// tải thử ảnh (mặc định 250 ms; ảnh trùng URL chỉ tải 1 lần).
+// Kết quả: crawl-reports/blog-images-[office-]<ngày-giờ>/ (đã ignore trong git): report.md, images.csv, posts.csv, data.json.
 // data.json là đầu vào cho bước sửa hàng loạt (đổi base64 -> file, điền alt...).
 
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const API = 'https://admin.propertyplus.com.vn';
-const UA = 'Mozilla/5.0 (compatible; pplus-seocrawl/1.0; +internal-audit)';
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const m = a.match(/^--([^=]+)(?:=(.*))?$/);
   return m ? [m[1], m[2] ?? true] : [a, true];
 }));
-const LANGS = String(args.lang || 'vi,en,ja').split(',');
+// Khác nhau giữa 2 web (2/12/2026):
+//  - Resi render bài qua pplus_kses_content(): cho phép data:, sửa /Files/ tương đối, đổi base64 -> file (076d323).
+//  - Office render bài bằng wp_kses_post() THÔ (single-news.php): src="data:..." bị cắt mất giao thức -> ảnh base64 KHÔNG HIỆN;
+//    "/Files/..." trỏ về propertyplus.vn/Files/... = 404. Office không có tiếng Nhật (API ja trả lại danh sách vi).
+const SITES = {
+  resi: { api: 'https://admin.propertyplus.com.vn', web: 'https://propertyplus.com.vn', langs: 'vi,en,ja', rawKses: false,
+    url: (lang, a, id) => `/${lang}/blog/${a}-${id}` },
+  office: { api: 'https://admin.propertyplus.vn', web: 'https://propertyplus.vn', langs: 'vi,en', rawKses: true,
+    url: (lang, a, id) => `${lang === 'vi' ? '' : '/' + lang}/blogs/${a}-${id}` },
+};
+const SITE_KEY = String(args.site || 'resi');
+const SITE = SITES[SITE_KEY];
+if (!SITE) { console.error(`--site phải là: ${Object.keys(SITES).join(', ')}`); process.exit(1); }
+const API = SITE.api;
+const UA = 'Mozilla/5.0 (compatible; pplus-seocrawl/1.0; +internal-audit)';
+const LANGS = String(args.lang || SITE.langs).split(',');
 const ONLY = args.ids ? new Set(String(args.ids).split(',').map(Number)) : null;
 const DELAY = Number(args.delay ?? 800);
+const PROBE_DELAY = Number(args['probe-delay'] ?? 250);
+const SAMPLE = Number(args.sample || 0);
+const MAX = Number(args.max || 0);
 const BIG = 300 * 1024; // ảnh > 300 KB: nặng cho bài viết (theme có đổi sang WebP 800px nếu tạo được, nhưng API vẫn nặng / Google Ảnh vẫn thấy file gốc)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -29,9 +49,12 @@ async function getJson(path) {
   for (let i = 0; i < 3; i++) {
     try {
       const t0 = Date.now();
-      const res = await fetch(API + path, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+      // redirect: 'manual' - API trả 302 (về trang đăng nhập) khi id/alias sai -> ghi nhận 302, không parse trang HTML.
+      const res = await fetch(API + path, { headers: { 'User-Agent': UA, Accept: 'application/json' }, redirect: 'manual' });
       const text = await res.text();
-      return { status: res.status, ms: Date.now() - t0, bytes: Buffer.byteLength(text), json: res.ok ? JSON.parse(text) : null };
+      let json = null;
+      if (res.ok) { try { json = JSON.parse(text); } catch { json = null; } }
+      return { status: res.status, ms: Date.now() - t0, bytes: Buffer.byteLength(text), json };
     } catch (e) {
       if (i === 2) return { status: 0, ms: 0, bytes: 0, json: null, error: String(e) };
       await sleep(2000);
@@ -72,13 +95,19 @@ const urlCache = new Map();
 async function probe(url) {
   if (urlCache.has(url)) return urlCache.get(url);
   const p = (async () => {
+    await sleep(PROBE_DELAY);
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 20000);
     try {
       const res = await fetch(url, { headers: { 'User-Agent': UA, Range: 'bytes=0-262143' }, redirect: 'follow', signal: ctl.signal });
       const chunks = []; let got = 0;
       if (res.body) {
-        for await (const c of res.body) { chunks.push(c); got += c.length; if (got >= 262144) break; }
+        // Dừng ngay khi đọc được kích thước (thường trong vài KB đầu) - đỡ tải cho server khi quét hàng nghìn ảnh.
+        for await (const c of res.body) {
+          chunks.push(c); got += c.length;
+          if (got >= 262144) break;
+          if (got >= 2048) { const d0 = dims(Buffer.concat(chunks)); if (d0 && (d0.w > 0 || d0.type === 'svg')) break; }
+        }
       }
       ctl.abort();
       const buf = Buffer.concat(chunks);
@@ -95,7 +124,7 @@ async function probe(url) {
 }
 
 const PRIVATE = /^https?:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|127\.|localhost)/i;
-const OWN = /^https?:\/\/(?:www\.|admin\.|app\.)?propertyplus\.com\.vn\//i;
+const OWN = /^https?:\/\/(?:www\.|admin\.|app\.)?propertyplus\.(?:com\.)?vn\//i; // cả 2 web của công ty
 const JA_CHARS = /[぀-ヿ一-鿿]/;
 const VI_CHARS = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 
@@ -130,12 +159,18 @@ async function auditImageSrc(src, lang) {
     const d = dims(buf); Object.assign(info, d ? { w: d.w, h: d.h, type: d.type } : {});
     issues.push(['B003', `ảnh base64 nhúng trong bài (${Math.round(buf.length / 1024)} KB) -> API nặng, trang tải chậm khi hết cache`]);
     if (!d) issues.push(['B001', 'base64 hỏng (không giải mã được ảnh)']);
+    else if (SITE.rawKses) issues.push(['B001', 'web hiển thị bài bằng wp_kses_post -> src data: bị cắt, ảnh KHÔNG hiện']);
     if (buf.length > BIG) issues.push(['B009', `ảnh nặng ${Math.round(buf.length / 1024)} KB`]);
     return { info, issues };
   }
   let url = src.trim();
   if (url.startsWith('//')) url = 'https:' + url;
-  if (/^\/(?!\/)/.test(url)) { info.kind = 'relative'; issues.push(['B014', `đường dẫn tương đối "${url.slice(0, 80)}" (trên web sẽ trỏ về propertyplus.com.vn, không phải admin)`]); url = API + url; }
+  if (/^\/(?!\/)/.test(url)) {
+    info.kind = 'relative';
+    issues.push(['B014', `đường dẫn tương đối "${url.slice(0, 80)}" (trên web sẽ trỏ về ${SITE.web.replace(/^https:\/\//, '')}, không phải admin)`]);
+    if (SITE.rawKses && /^\/Files\//i.test(url)) issues.push(['B001', `trên web = ${SITE.web.replace(/^https:\/\//, '')}${url.slice(0, 60)} -> 404, ảnh KHÔNG hiện`]);
+    url = API + url;
+  }
   else if (!/^https?:\/\//i.test(url)) { info.kind = 'other'; issues.push(['B001', `src không hợp lệ: "${url.slice(0, 80)}"`]); return { info, issues }; }
   info.host = (url.match(/^https?:\/\/([^/]+)/i) || [])[1] || '';
   if (PRIVATE.test(url)) { info.kind = 'private'; issues.push(['B002', `địa chỉ mạng nội bộ ${info.host} - khách không mở được`]); url = url.replace(/^https?:\/\/[^/]+/i, API); }
@@ -151,13 +186,15 @@ async function auditImageSrc(src, lang) {
 
 async function main() {
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
-  const outDir = join('crawl-reports', `blog-images-${stamp}`);
+  const outDir = join('crawl-reports', `blog-images-${SITE_KEY === 'resi' ? '' : SITE_KEY + '-'}${stamp}`);
   mkdirSync(outDir, { recursive: true });
   const posts = []; const images = [];
+  const listTotals = {};
 
   for (const lang of LANGS) {
-    const list = [];
-    for (let page = 1; page < 50; page++) {
+    let list = [];
+    for (let page = 1; page < 500; page++) {
+      if (MAX && list.length >= MAX && !SAMPLE) break;
       const r = await getJson(`/${lang}/Blogs/GetIndex?catalogid=&page=${page}`);
       const rows = r.json?.result?.listBlog || [];
       list.push(...rows);
@@ -165,24 +202,31 @@ async function main() {
       await sleep(DELAY);
       if (!rows.length || list.length >= total) break;
     }
-    console.log(`${lang}: ${list.length} bài`);
+    listTotals[lang] = list.length;
+    if (MAX) list = list.slice(0, MAX);
+    if (SAMPLE && list.length > SAMPLE) { const step = list.length / SAMPLE; list = Array.from({ length: SAMPLE }, (_, i) => list[Math.floor(i * step)]); }
+    console.log(`${lang}: ${listTotals[lang]} bài, rà ${ONLY ? 'theo --ids' : list.length}`);
     for (const row of list) {
       if (ONLY && !ONLY.has(row.id)) continue;
       const r = await getJson(`/${lang}/Blogs/GetDetail?id=${row.id}&alias=${encodeURIComponent(row.alias || '')}`);
       await sleep(DELAY);
-      const d = r.json?.result?.data;
-      const post = { lang, id: row.id, alias: row.alias, title: d?.title || row.title, apiStatus: r.status, apiMs: r.ms, apiBytes: r.bytes,
-        contentBytes: Buffer.byteLength(d?.content || ''), nImg: 0, issues: {} };
+      const d = r.json?.result?.data || r.json?.result?.dataSelected; // Resi: result.data, Office: result.dataSelected
+      const post = { lang, id: row.id, alias: row.alias, url: SITE.web + SITE.url(lang, row.alias, row.id), title: d?.title || row.title,
+        apiStatus: r.status, apiMs: r.ms, apiBytes: r.bytes, contentBytes: Buffer.byteLength(d?.content || ''), nImg: 0, issues: {} };
       const bump = (code) => { post.issues[code] = (post.issues[code] || 0) + 1; };
+      const bumpAll = (issues, map = (c) => c) => [...new Set(issues.map(([c]) => map(c)))].forEach(bump); // mỗi ảnh tính 1 lần / mã
       if (!d) { bump('B000'); posts.push(post); console.log(`  ${lang} #${row.id} API ${r.status}`); continue; }
       // Ảnh đại diện (danh sách blog, og:image, bài liên quan)
       if (row.img) {
         const { info, issues } = await auditImageSrc(row.img.startsWith('http') || row.img.startsWith('data:') ? row.img : `${API}/${row.img.replace(/^\/+/, '')}`, lang);
         images.push({ lang, id: row.id, idx: 'thumb', src: row.img.slice(0, 300), alt: '(ảnh đại diện)', ...info, codes: issues.map((x) => x[0]).join(' '), notes: issues.map((x) => x[1]).join(' | ') });
-        issues.forEach(([c]) => bump('T' + c.slice(1)));
+        bumpAll(issues, (c) => 'T' + c.slice(1));
       } else bump('T010');
       const tags = (d.content || '').match(/<img\b[^>]*>/gi) || [];
       post.nImg = tags.length;
+      // B011: cùng 1 alt dùng cho nhiều ảnh trong bài (thường là nhồi từ khóa) -> Google Ảnh không phân biệt được ảnh nào là gì.
+      const altCount = {};
+      for (const tag of tags) { const a = (attr(tag, 'alt') || '').trim().toLowerCase(); if (a) altCount[a] = (altCount[a] || 0) + 1; }
       let idx = 0;
       for (const tag of tags) {
         idx++;
@@ -190,8 +234,10 @@ async function main() {
         const alt = attr(tag, 'alt');
         const { info, issues } = await auditImageSrc(src, lang);
         issues.push(...altProblems(alt, lang));
+        const altKey = (alt || '').trim().toLowerCase();
+        if (altKey && altCount[altKey] > 1) issues.push(['B011', `alt "${alt.trim().slice(0, 50)}" dùng cho ${altCount[altKey]} ảnh trong bài`]);
         if (!attr(tag, 'width') && !/width\s*:/i.test(attr(tag, 'style') || '')) issues.push(['B010', 'không có width/height']);
-        issues.forEach(([c]) => bump(c));
+        bumpAll(issues);
         images.push({ lang, id: row.id, idx, src: src.startsWith('data:') ? src.slice(0, 40) + '…' : src.slice(0, 300), alt: alt ?? '(không có)', ...info,
           codes: issues.map((x) => x[0]).join(' '), notes: issues.map((x) => x[1]).join(' | ') });
       }
@@ -204,13 +250,13 @@ async function main() {
   const csv = (rows, cols) => [cols.join(','), ...rows.map((r) => cols.map((c) => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
   writeFileSync(join(outDir, 'images.csv'), '﻿' + csv(images, ['lang', 'id', 'idx', 'kind', 'host', 'status', 'type', 'w', 'h', 'bytes', 'md5', 'alt', 'codes', 'notes', 'src']));
   const postRows = posts.map((p) => ({ ...p, issues: Object.entries(p.issues).map(([k, v]) => `${k}:${v}`).join(' ') }));
-  writeFileSync(join(outDir, 'posts.csv'), '﻿' + csv(postRows, ['lang', 'id', 'alias', 'title', 'apiStatus', 'apiMs', 'apiBytes', 'contentBytes', 'nImg', 'issues']));
-  writeFileSync(join(outDir, 'data.json'), JSON.stringify({ when: new Date().toISOString(), posts, images }, null, 1));
+  writeFileSync(join(outDir, 'posts.csv'), '﻿' + csv(postRows, ['lang', 'id', 'alias', 'title', 'apiStatus', 'apiMs', 'apiBytes', 'contentBytes', 'nImg', 'issues', 'url']));
+  writeFileSync(join(outDir, 'data.json'), JSON.stringify({ when: new Date().toISOString(), site: SITE_KEY, listTotals, sample: SAMPLE, max: MAX, posts, images }, null, 1));
 
   // Tóm tắt
   const codes = {
     B001: 'ảnh hỏng / không tải được', B002: 'địa chỉ mạng nội bộ (192.168…)', B003: 'ảnh base64 nhúng trong bài', B004: 'ảnh http://',
-    B005: 'ảnh ở host ngoài', B006: 'thiếu alt', B007: 'alt sai ngôn ngữ', B008: 'alt vô nghĩa', B009: 'ảnh > 300 KB', B010: 'không có width/height',
+    B005: 'ảnh ở host ngoài', B006: 'thiếu alt', B007: 'alt sai ngôn ngữ', B008: 'alt vô nghĩa', B009: 'ảnh > 300 KB', B010: 'không có width/height', B011: 'alt trùng nhau trong bài',
     B014: 'đường dẫn tương đối', T001: 'ảnh đại diện hỏng', T003: 'ảnh đại diện base64', T009: 'ảnh đại diện > 300 KB', T010: 'không có ảnh đại diện', B000: 'API lỗi',
   };
   const tally = {}; const postsWith = {};
@@ -218,8 +264,9 @@ async function main() {
   const b64 = images.filter((i) => i.kind === 'base64');
   const b64Unique = new Set(b64.map((i) => i.md5));
   const lines = [
-    `# Rà soát ảnh blog - ${new Date().toLocaleString('vi-VN')}`, '',
-    `Bài (theo ngôn ngữ): ${posts.length} · ảnh trong bài: ${images.filter((i) => i.idx !== 'thumb').length} · ảnh đại diện: ${images.filter((i) => i.idx === 'thumb').length}`,
+    `# Rà soát ảnh blog ${SITE.web.replace(/^https:\/\//, '')} - ${new Date().toLocaleString('vi-VN')}`, '',
+    `Tổng bài trên API: ${Object.entries(listTotals).map(([l, n]) => `${l} ${n}`).join(', ')}${SAMPLE ? ` · MẪU ${SAMPLE} bài rải đều / ngôn ngữ` : ''}${MAX ? ` · ${MAX} bài mới nhất / ngôn ngữ` : ''}`,
+    `Bài (theo ngôn ngữ) đã rà: ${posts.length} · ảnh trong bài: ${images.filter((i) => i.idx !== 'thumb').length} · ảnh đại diện: ${images.filter((i) => i.idx === 'thumb').length}`,
     `Ảnh base64: ${b64.length} (khác nhau: ${b64Unique.size}), tổng ${(b64.reduce((s, i) => s + i.bytes, 0) / 1048576).toFixed(1)} MB nằm trong dữ liệu bài.`,
     `Dữ liệu bài (content) tổng: ${(posts.reduce((s, p) => s + p.contentBytes, 0) / 1048576).toFixed(1)} MB; nặng nhất: ${posts.slice().sort((a, b) => b.contentBytes - a.contentBytes).slice(0, 8).map((p) => `${p.lang} #${p.id} ${(p.contentBytes / 1048576).toFixed(2)} MB`).join(', ')}`, '',
     '| Mã | Ý nghĩa | Số ảnh | Số bài |', '|---|---|---:|---:|',
