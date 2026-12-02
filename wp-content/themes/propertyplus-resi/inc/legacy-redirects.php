@@ -8,7 +8,7 @@
  *
  * Cach lam o ban WP (khong phu thuoc plugin ppplus-seo-sync, khong goi API luc co request that):
  *  - Du lieu MAC DINH nam san trong inc/legacy-redirects-data.php (snapshot 24/10/2026) -> co hieu luc ngay tu request dau tien.
- *  - WP-Cron lam moi tu API 1 lan/ngay vao option `pplus_legacy_redirect_map` (uu tien hon file). API loi/rong -> giu nguyen ban cu.
+ *  - WP-Cron lam moi tu API 1 lan/ngay vao option `pplus_legacy_redirect_map` (GOP voi file, trung khoa thi option thang). API loi/rong -> giu nguyen ban cu.
  *  - Tra cuu chay RAT SOM (pplus_redirect_to_canonical_request() trong inc/url-canonical.php, truoc khi WP parse request).
  *
  * Luu y da xac nhan bang test that: endpoint `Home/GetLogUrlSite` KHONG co tien to "{lang}/" khi goi tu theme (goi voi tien to
@@ -33,18 +33,22 @@ function pplus_legacy_redirect_key(string $path): string {
     return '/' . trim($path, '/');
 }
 
-/** Bang chuyen huong hien hanh: option (do cron cap nhat) neu co, khong thi snapshot di kem theme. */
+/**
+ * Bang chuyen huong hien hanh = snapshot di kem theme + ban cron (option). Trung khoa thi ban cron (moi hon) thang.
+ * 2/12/2026: truoc day co option thi BO QUA file -> dong moi them vao file khong co hieu luc cho toi khi cron chay
+ * (tren prod WP-Cron khong dang tin: dong #423 them 1/12 17:43, 14 tieng sau van chua 301). Gop lai de dong trong file
+ * co hieu luc ngay khi deploy. Muon TAT 1 chuyen huong: bo dong do o ca Admin (LogUrlSite) LAN file nay.
+ */
 function pplus_legacy_redirect_map(): array {
     static $map = null;
     if ($map !== null) {
         return $map;
     }
-    $stored = get_option(PPLUS_LEGACY_REDIRECT_OPTION, []);
+    $bundled = include __DIR__ . '/legacy-redirects-data.php';
+    $map     = is_array($bundled) ? $bundled : [];
+    $stored  = get_option(PPLUS_LEGACY_REDIRECT_OPTION, []);
     if (is_array($stored) && $stored) {
-        $map = $stored;
-    } else {
-        $bundled = include __DIR__ . '/legacy-redirects-data.php';
-        $map     = is_array($bundled) ? $bundled : [];
+        $map = array_merge($map, $stored); // khoa la duong dan "/..." (khong phai so) -> array_merge giu khoa
     }
     // Sua tay nhung dich SAI trong bang cua web chinh (de nguyen thi 301 -> 404): ap dung ca cho ban cron lan snapshot.
     return $map = array_merge($map, array_intersect_key(PPLUS_LEGACY_REDIRECT_OVERRIDES, $map));

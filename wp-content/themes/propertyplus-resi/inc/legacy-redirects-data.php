@@ -2,8 +2,9 @@
 /**
  * Snapshot bang chuyen huong URL cu -> URL moi cua web chinh (API Home/GetLogUrlSite, lay 24/10/2026, 138 dong dang bat).
  * Dung lam du lieu MAC DINH cho inc/legacy-redirects.php: co hieu luc ngay tu request dau tien, truoc khi cron lam moi tu API.
- * Khoa = duong dan cu (giai ma %-encoding, chu thuong, bo "/" cuoi), gia tri = duong dan moi. Khong sua tay - cron tu cap nhat
- * option pplus_legacy_redirect_map (uu tien hon file nay).
+ * Khoa = duong dan cu (giai ma %-encoding, chu thuong, bo "/" cuoi), gia tri = duong dan moi. Cron cap nhat option
+ * pplus_legacy_redirect_map; tu 2/12/2026 option GOP voi file nay (trung khoa thi option thang), nen dong them vao day co hieu
+ * luc ngay khi deploy. Them dong o day thi cung them o Admin LogUrlSite (nguon chung voi web chinh).
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -171,4 +172,8 @@ return [
     '/san-pham/255/apartment-for-rent-in-royal-city-complex.html' => '/en/rental-apartment/ha-noi/-Overview-of-Vinhomes-Royal-City-apartments',
     '/chi-tiet-san-pham/686/nice-furnishings-2-bedrooms-apartment-in-r2-royal-city.html' => '/en/rental-apartment/ha-noi/-Overview-of-Vinhomes-Royal-City-apartments',
     '/can-hos/ベトナムのハノイのサービス付きアパート-38' => '/ja/rental-apartment/ha-noi/serviced-apartment',
+    // 2/12/2026: landing JA co alias rac "-" / "--" (ten JA cho slug rong) -> doi alias JA = alias EN trong Admin ngay sau deploy.
+    // Truoc khi doi alias, URL dich tra 404 -> deploy xong bao Dev B doi alias ngay. Dong #423 da co trong Admin LogUrlSite.
+    '/ja/rental-apartment/ha-noi/-' => '/ja/rental-apartment/ha-noi/apartment-for-rent-in-vinhomes-skylake-pham-hung-nam-tu-liem',
+    '/ja/rental-apartment/ha-noi/--' => '/ja/rental-apartment/ha-noi/apartment-for-rent-in-the-authentic-haseko-lane-17-co-linh-long-bien',
 ];
