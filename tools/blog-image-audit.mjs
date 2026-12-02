@@ -5,12 +5,12 @@
 //   node tools/blog-image-audit.mjs                       # cả 3 ngôn ngữ, mọi bài
 //   node tools/blog-image-audit.mjs --lang=ja --ids=106,109
 //   node tools/blog-image-audit.mjs --delay=1000          # nghỉ giữa 2 lần gọi API (mặc định 800 ms)
-//   node tools/blog-image-audit.mjs --site=office --sample=80   # web Văn phòng (propertyplus.vn): 80 bài rải đều
-//   node tools/blog-image-audit.mjs --site=office          # web Văn phòng: MỌI bài (~1.300 bài vi -> vài giờ, chạy nền)
+//   node tools/blog-image-audit.mjs --sample=20            # 20 bài rải đều / ngôn ngữ
+// Web Văn phòng (propertyplus.vn) có bản riêng trong repo Office: tools/blog-image-audit/ (từ 2/12/2026).
 //
 // --sample=N: N bài rải đều trong danh sách (mỗi ngôn ngữ). --max=N: N bài MỚI nhất. --probe-delay=ms: nghỉ giữa 2 lần
 // tải thử ảnh (mặc định 250 ms; ảnh trùng URL chỉ tải 1 lần).
-// Kết quả: crawl-reports/blog-images-[office-]<ngày-giờ>/ (đã ignore trong git): report.md, images.csv, posts.csv, data.json.
+// Kết quả: crawl-reports/blog-images-<ngày-giờ>/ (đã ignore trong git): report.md, images.csv, posts.csv, data.json.
 // data.json là đầu vào cho bước sửa hàng loạt (đổi base64 -> file, điền alt...).
 
 import { createHash } from 'node:crypto';
@@ -21,19 +21,9 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const m = a.match(/^--([^=]+)(?:=(.*))?$/);
   return m ? [m[1], m[2] ?? true] : [a, true];
 }));
-// Khác nhau giữa 2 web (2/12/2026):
-//  - Resi render bài qua pplus_kses_content(): cho phép data:, sửa /Files/ tương đối, đổi base64 -> file (076d323).
-//  - Office render bài bằng wp_kses_post() THÔ (single-news.php): src="data:..." bị cắt mất giao thức -> ảnh base64 KHÔNG HIỆN;
-//    "/Files/..." trỏ về propertyplus.vn/Files/... = 404. Office không có tiếng Nhật (API ja trả lại danh sách vi).
-const SITES = {
-  resi: { api: 'https://admin.propertyplus.com.vn', web: 'https://propertyplus.com.vn', langs: 'vi,en,ja', rawKses: false,
-    url: (lang, a, id) => `/${lang}/blog/${a}-${id}` },
-  office: { api: 'https://admin.propertyplus.vn', web: 'https://propertyplus.vn', langs: 'vi,en', rawKses: true,
-    url: (lang, a, id) => `${lang === 'vi' ? '' : '/' + lang}/blogs/${a}-${id}` },
-};
-const SITE_KEY = String(args.site || 'resi');
-const SITE = SITES[SITE_KEY];
-if (!SITE) { console.error(`--site phải là: ${Object.keys(SITES).join(', ')}`); process.exit(1); }
+const SITE_KEY = 'resi';
+const SITE = { api: 'https://admin.propertyplus.com.vn', web: 'https://propertyplus.com.vn', langs: 'vi,en,ja',
+  url: (lang, a, id) => `/${lang}/blog/${a}-${id}` };
 const API = SITE.api;
 const UA = 'Mozilla/5.0 (compatible; pplus-seocrawl/1.0; +internal-audit)';
 const LANGS = String(args.lang || SITE.langs).split(',');
@@ -159,7 +149,6 @@ async function auditImageSrc(src, lang) {
     const d = dims(buf); Object.assign(info, d ? { w: d.w, h: d.h, type: d.type } : {});
     issues.push(['B003', `ảnh base64 nhúng trong bài (${Math.round(buf.length / 1024)} KB) -> API nặng, trang tải chậm khi hết cache`]);
     if (!d) issues.push(['B001', 'base64 hỏng (không giải mã được ảnh)']);
-    else if (SITE.rawKses) issues.push(['B001', 'web hiển thị bài bằng wp_kses_post -> src data: bị cắt, ảnh KHÔNG hiện']);
     if (buf.length > BIG) issues.push(['B009', `ảnh nặng ${Math.round(buf.length / 1024)} KB`]);
     return { info, issues };
   }
@@ -168,7 +157,6 @@ async function auditImageSrc(src, lang) {
   if (/^\/(?!\/)/.test(url)) {
     info.kind = 'relative';
     issues.push(['B014', `đường dẫn tương đối "${url.slice(0, 80)}" (trên web sẽ trỏ về ${SITE.web.replace(/^https:\/\//, '')}, không phải admin)`]);
-    if (SITE.rawKses && /^\/Files\//i.test(url)) issues.push(['B001', `trên web = ${SITE.web.replace(/^https:\/\//, '')}${url.slice(0, 60)} -> 404, ảnh KHÔNG hiện`]);
     url = API + url;
   }
   else if (!/^https?:\/\//i.test(url)) { info.kind = 'other'; issues.push(['B001', `src không hợp lệ: "${url.slice(0, 80)}"`]); return { info, issues }; }
@@ -186,7 +174,7 @@ async function auditImageSrc(src, lang) {
 
 async function main() {
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
-  const outDir = join('crawl-reports', `blog-images-${SITE_KEY === 'resi' ? '' : SITE_KEY + '-'}${stamp}`);
+  const outDir = join('crawl-reports', `blog-images-${stamp}`);
   mkdirSync(outDir, { recursive: true });
   const posts = []; const images = [];
   const listTotals = {};

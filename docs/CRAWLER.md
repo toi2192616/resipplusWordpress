@@ -65,15 +65,14 @@ Quét ẢNH của **mọi** bài blog ở cả 3 ngôn ngữ một lượt (API 
 ```bash
 node tools/blog-image-audit.mjs                        # 63 bài x vi/en/ja, ~1 request/giây
 node tools/blog-image-audit.mjs --lang=ja --ids=106,109
-node tools/blog-image-audit.mjs --site=office --sample=80   # web Văn phòng propertyplus.vn: 80 bài rải đều (+ 4 bài en)
-node tools/blog-image-audit.mjs --site=office               # web Văn phòng: mọi bài (~1.300 bài vi, chạy nền vài giờ)
+node tools/blog-image-audit.mjs --sample=20             # 20 bài rải đều / ngôn ngữ
 ```
 
 Tuỳ chọn: `--sample=N` (N bài rải đều / ngôn ngữ), `--max=N` (N bài mới nhất), `--delay=ms` (giữa 2 lần gọi API, mặc định 800), `--probe-delay=ms` (giữa 2 lần tải thử ảnh, mặc định 250; ảnh trùng URL chỉ tải 1 lần).
 
-Kết quả `crawl-reports/blog-images-[office-]<giờ>/`: `report.md`, `images.csv` (mỗi ảnh 1 dòng), `posts.csv` (có cột `url` trên web), `data.json` (đầu vào cho bước sửa hàng loạt).
+Kết quả `crawl-reports/blog-images-<giờ>/`: `report.md`, `images.csv` (mỗi ảnh 1 dòng), `posts.csv` (có cột `url` trên web), `data.json` (đầu vào cho bước sửa hàng loạt).
 
-**Web Văn phòng (`--site=office`, từ 2/12/2026):** API `admin.propertyplus.vn`, chỉ vi/en (API `ja` trả lại danh sách vi). Theme Office in nội dung bài bằng `wp_kses_post()` thô (`single-news.php`), nên ở Office: ảnh base64 bị cắt `data:` → **không hiện**; `/Files/...` tương đối trỏ về `propertyplus.vn/Files/...` → **404**. Hai trường hợp này được tính thêm mã B001. File mất trên `admin.propertyplus.vn` trả **302** (về trang đăng nhập).
+Web Văn phòng (propertyplus.vn) có bản riêng trong repo Office (`tools/blog-image-audit/`, nhánh Mobi, từ 2/12/2026) - mỗi repo chỉ quét web của chính nó.
 
 | Mã | Ý nghĩa | Sửa ở đâu |
 |---|---|---|
