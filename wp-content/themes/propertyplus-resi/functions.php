@@ -73,6 +73,7 @@ require_once PPLUS_THEME_DIR . '/inc/search-group-route.php';      // REST goi y
 require_once PPLUS_THEME_DIR . '/inc/easyliving-route.php';       // C3 - trang tien ich /{lang}/easy-living/{id} (35 URL co backlink, xem docblock file)
 require_once PPLUS_THEME_DIR . '/inc/building-directory.php';     // trang "Tat ca toa nha" /{lang}/buildings: moi du an co can cho thue, theo quan (21/11/2026, link o menu)
 require_once PPLUS_THEME_DIR . '/inc/asset-bundle.php';            // Gop CSS/JS lien ke cung nhom thanh 1 file (tu sinh lai khi file nguon doi)
+require_once PPLUS_THEME_DIR . '/inc/rewrite-self-heal.php';       // 3/12/2026: bang rewrite_rules mat rule cua theme (moi trang can ho/blog 404) -> tu flush lai
 
 /*
  * TODO Phase 1+: A1/A2 da xong (29/9, xem 2 dong require o tren) - bat dan tiep khi convert:
