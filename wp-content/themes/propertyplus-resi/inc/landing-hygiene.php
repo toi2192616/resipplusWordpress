@@ -117,6 +117,18 @@ function pplus_sitemap_clean_urls(string $xml, string $which = ''): string {
             $m[0]  = str_replace($l[0], '<loc>' . $fixed . '</loc>', $m[0]);
             $l[1]  = $fixed;
         }
+        // 4/12/2026: URL ma theme dang 301 theo bang chuyen huong (LogUrlSite + inc/legacy-redirects-data.php) -> ghi thang URL dich.
+        // Vd JA "/ja/rental-apartment/ha-noi/-" va "/--" da doi alias 4/12 nhung sitemap Admin van liet ke URL cu (crawler H005).
+        if (function_exists('pplus_legacy_redirect_target')) {
+            $path = (string) parse_url(html_entity_decode($l[1], ENT_QUOTES | ENT_XML1), PHP_URL_PATH);
+            $to   = $path !== '' ? pplus_legacy_redirect_target($path) : null;
+            if ($to !== null && $to !== '') {
+                $origin = preg_match('#^https?://[^/]+#i', $l[1], $o) ? $o[0] : untrailingslashit(home_url());
+                $l[1]   = preg_match('#^https?://#i', $to) ? $to : $origin . '/' . ltrim($to, '/');
+                $new    = '<loc>' . htmlspecialchars($l[1], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>';
+                $m[0]   = (string) preg_replace_callback('#<loc>\s*[^<]+?\s*</loc>#', static fn(): string => $new, $m[0], 1);
+            }
+        }
         $loc = mb_strtolower(rawurldecode(html_entity_decode($l[1], ENT_QUOTES | ENT_XML1)));
         if (isset($seen[$loc])) {
             return '';
