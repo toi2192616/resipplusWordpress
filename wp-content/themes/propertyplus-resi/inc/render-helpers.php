@@ -156,7 +156,20 @@ function pplus_fix_content_image_urls(string $html): string {
         '$1$2https://admin.propertyplus.com.vn$3$2',
         $html
     ) ?? $html);
-    return (string) (preg_replace('#(\s(?:src|href)=)(["\'])http://admin\.propertyplus\.com\.vn/#i', '$1$2https://admin.propertyplus.com.vn/', $html) ?? $html);
+    $html = (string) (preg_replace('#(\s(?:src|href)=)(["\'])http://admin\.propertyplus\.com\.vn/#i', '$1$2https://admin.propertyplus.com.vn/', $html) ?? $html);
+    // 4/12/2026: anh <img> o host ngoai con http:// (vd blog #221: sohanews.sohacdn.com, vietfuntravel.com.vn - ca 2 deu co ban https).
+    // Trinh duyet hien nay tu nang anh http len https (mixed content autoupgrade), nen nang san o server ket qua hien thi y nhu cu
+    // nhung het canh bao "mixed content" (crawler X001, Lighthouse). CHI src/srcset/data-src cua <img>; link <a href> giu nguyen.
+    return (string) (preg_replace_callback('#<img\b[^>]*>#i', static function (array $m): string {
+        if (stripos($m[0], 'http://') === false) {
+            return $m[0];
+        }
+        return (string) (preg_replace_callback(
+            '#(\s(?:src|srcset|data-src)=)(["\'])(.*?)\2#is',
+            static fn(array $a): string => $a[1] . $a[2] . str_ireplace('http://', 'https://', $a[3]) . $a[2],
+            $m[0]
+        ) ?? $m[0]);
+    }, $html) ?? $html);
 }
 
 /** Chữ $text dùng được làm alt cho trang ngôn ngữ $lang? (ja phải có chữ Nhật; en không có dấu tiếng Việt/chữ Nhật; vi không có chữ Nhật; không phải tên file.) */
