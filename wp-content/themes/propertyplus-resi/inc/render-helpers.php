@@ -48,13 +48,89 @@ function pplus_render_api_error(): void {
 function pplus_kses_content(string $html, string $alt_fallback = ''): string {
     $protocols   = wp_allowed_protocols();
     $protocols[] = 'data';
+    $html = pplus_content_video_placeholders($html); // 2/12/2026: iframe YouTube -> the giu cho (wp_kses xoa iframe)
     $html = wp_kses($html, 'post', $protocols);
     $html = pplus_rewrite_content_links($html);
     $html = pplus_fix_content_image_urls($html);
     $html = pplus_externalize_inline_images($html);
     $html = pplus_webp_content($html); // anh CMS (admin./app. JPG/PNG) -> WebP cache neu da co, xem inc/image-webp.php
     $html = pplus_content_img_alts($html, $alt_fallback);
-    return pplus_add_lazy_loading_to_images($html);
+    $html = pplus_add_lazy_loading_to_images($html);
+    return pplus_content_video_facades($html, $alt_fallback);
+}
+
+/**
+ * 2/12/2026 - Video YouTube trong noi dung CMS bi wp_kses('post') XOA (iframe khong nam trong danh sach the cho phep): 8 bai blog
+ * x 3 ngon ngu (#81 84 89 92 96 226 CHI co video -> trang gan nhu trang, chi con dong chu "Link: ..."; #10 #11 mat video) - Google
+ * van index ca 24 trang. Cach lam:
+ *  - TRUOC wp_kses: iframe YouTube -> <span class="pplus-yt" data-yt-id data-yt-start> (span + data-* duoc kses giu).
+ *  - CUOI pipeline: the giu cho -> "facade" (anh thumbnail + nut phat; bam moi tao iframe YouTube autoplay, giong o video trang chi
+ *    tiet can ho) -> khong tai ~860KB JS/cookie YouTube khi khach khong bam.
+ * Nhan src: youtube(-nocookie).com/embed/ID, youtube.com/watch?v=ID, youtu.be/ID (#11 ja dung dang nay - khong nhung duoc nguyen
+ * ban), "&t=1s" / "?start=1" -> giay bat dau (#226 viet "embed/ID&t=1s" - sai cu phap, ban goc cung khong phat dung).
+ * iframe KHAC (khong phai YouTube) van bi loc nhu truoc.
+ *
+ * @return array{0:string,1:int}|null [id, giay bat dau] hoac null neu khong phai link YouTube.
+ */
+function pplus_content_youtube_ref(string $src): ?array {
+    $src = html_entity_decode(trim($src), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    if (!preg_match('~(?:youtube(?:-nocookie)?\.com/(?:embed/|shorts/|watch\?(?:[^#]*&)?v=)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i', $src, $m)) {
+        return null;
+    }
+    $start = preg_match('~[?&#](?:t|start)=(\d+)s?(?:&|#|$)~i', $src, $t) ? (int) $t[1] : 0;
+    return [$m[1], $start];
+}
+
+function pplus_content_video_placeholders(string $html): string {
+    if (stripos($html, '<iframe') === false) {
+        return $html;
+    }
+    return (string) (preg_replace_callback(
+        '~<iframe\b([^>]*)>(?:\s*</iframe\s*>)?~i',
+        static function (array $m): string {
+            if (!preg_match('~\ssrc\s*=\s*(["\'])(.*?)\1~is', $m[1], $s) || ($ref = pplus_content_youtube_ref($s[2])) === null) {
+                return $m[0]; // khong phai YouTube: de nguyen cho wp_kses loc nhu cu
+            }
+            return '<span class="pplus-yt" data-yt-id="' . $ref[0] . '" data-yt-start="' . $ref[1] . '"></span>';
+        },
+        $html
+    ) ?? $html);
+}
+
+function pplus_content_video_facades(string $html, string $title = ''): string {
+    if (strpos($html, 'pplus-yt') === false) {
+        return $html;
+    }
+    static $assets_printed = false;
+    return (string) (preg_replace_callback(
+        '~<span class="pplus-yt" data-yt-id="([A-Za-z0-9_-]{11})" data-yt-start="(\d+)"></span>~',
+        static function (array $m) use ($title, &$assets_printed): string {
+            $id    = $m[1];
+            $start = (int) $m[2];
+            $embed = 'https://www.youtube.com/embed/' . $id . '?autoplay=1&rel=0' . ($start > 0 ? '&start=' . $start : '');
+            $label = $title !== '' ? $title : 'YouTube video';
+            $out   = '';
+            if (!$assets_printed) {
+                $assets_printed = true;
+                $out .= '<style>.pplus-yt-wrap{display:block;max-width:640px;margin:12px 0}'
+                    . '.pplus-yt-wrap .pplus-yt-facade,.pplus-yt-wrap iframe{position:relative;display:block;width:100%;height:auto;aspect-ratio:16/9;padding:0;border:0;background:#000;cursor:pointer;overflow:hidden}'
+                    . '.pplus-yt-wrap .pplus-yt-facade img{display:block;width:100%;height:100%!important;object-fit:cover}'
+                    . '.pplus-yt-play{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;border-radius:12px;background:#e00;opacity:.85}'
+                    . '.pplus-yt-play:after{content:"";position:absolute;left:27px;top:14px;border-style:solid;border-width:10px 0 10px 18px;border-color:transparent transparent transparent #fff}'
+                    . '.pplus-yt-facade:hover .pplus-yt-play,.pplus-yt-facade:focus .pplus-yt-play{opacity:1}</style>'
+                    . '<script>document.addEventListener("click",function(e){var b=e.target.closest?e.target.closest(".pplus-yt-facade"):null;'
+                    . 'if(!b||!b.parentNode){return;}var f=document.createElement("iframe");f.src=b.getAttribute("data-yt-embed");'
+                    . 'f.title="YouTube video player";f.setAttribute("frameborder","0");'
+                    . 'f.setAttribute("allow","accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");'
+                    . 'f.setAttribute("allowfullscreen","");b.parentNode.replaceChild(f,b);});</script>';
+            }
+            return $out . '<span class="pplus-yt-wrap"><button type="button" class="pplus-yt-facade" data-yt-embed="' . esc_url($embed) . '" aria-label="'
+                . esc_attr('▶ ' . $label) . '"><img src="' . esc_url('https://i.ytimg.com/vi/' . $id . '/hqdefault.jpg') . '" alt="' . esc_attr($label)
+                . '" width="480" height="360" loading="lazy" decoding="async" /><span class="pplus-yt-play" aria-hidden="true"></span></button>'
+                . '<noscript><a href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '">YouTube</a></noscript></span>';
+        },
+        $html
+    ) ?? $html);
 }
 
 /**
