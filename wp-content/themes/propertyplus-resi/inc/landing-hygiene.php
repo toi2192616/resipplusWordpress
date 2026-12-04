@@ -117,6 +117,13 @@ function pplus_sitemap_clean_urls(string $xml, string $which = ''): string {
             $m[0]  = str_replace($l[0], '<loc>' . $fixed . '</loc>', $m[0]);
             $l[1]  = $fixed;
         }
+        // 4/12/2026: alias JA Fraser Suites chua DAU CACH TIENG NHAT (U+3000) ngay trong <loc> (crawler M003). URL do van 200 +
+        // canonical (dang %E3%80%80) nen KHONG doi alias (URL da index); chi ma hoa cac ky tu "trang" Unicode trong <loc> cho khop canonical.
+        if (preg_match('/[\x{00A0}\x{1680}\x{2000}-\x{200B}\x{202F}\x{205F}\x{3000}]/u', $l[1])) {
+            $enc  = (string) preg_replace_callback('/[\x{00A0}\x{1680}\x{2000}-\x{200B}\x{202F}\x{205F}\x{3000}]/u', static fn(array $c): string => rawurlencode($c[0]), $l[1]);
+            $m[0] = (string) preg_replace_callback('#<loc>\s*[^<]+?\s*</loc>#', static fn(): string => '<loc>' . $enc . '</loc>', $m[0], 1);
+            $l[1] = $enc;
+        }
         // 4/12/2026: URL ma theme dang 301 theo bang chuyen huong (LogUrlSite + inc/legacy-redirects-data.php) -> ghi thang URL dich.
         // Vd JA "/ja/rental-apartment/ha-noi/-" va "/--" da doi alias 4/12 nhung sitemap Admin van liet ke URL cu (crawler H005).
         if (function_exists('pplus_legacy_redirect_target')) {
