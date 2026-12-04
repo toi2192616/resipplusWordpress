@@ -56,6 +56,10 @@ get_header();
                     <div class="url-content">
                         <div class="url-content-list">
                             <a href="<?php echo esc_url(pplus_home_url()); ?>"><?php echo esc_html(pplus_localize('Trang chủ')); ?></a>
+                            <?php // 4/12/2026: them muc trang hien tai - chi co "Trang chủ" thi khong sinh duoc BreadcrumbList (can >= 2 muc, inc/seo-head.php). ?>
+                            <?php if (!empty($titles[$type_site])) : ?>
+                                <span aria-current="page"><?php echo pplus_breadcrumb_arrow(); ?><?php echo esc_html(pplus_localize($titles[$type_site])); ?></span>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>

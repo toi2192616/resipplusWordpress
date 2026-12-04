@@ -597,7 +597,9 @@ add_action('template_redirect', function () {
             }
             $pos_n++;
             $node = ['@type' => 'ListItem', 'position' => $pos_n, 'name' => $name];
-            if ($it[1] === 'a' && preg_match('#href="([^"]+)"#', $it[2], $h)) {
+            // 4/12/2026: muc cuoi trang du an la <a href="#"> -> truoc day ra "https://propertyplus.com.vn/#" (trang chu) trong
+            // BreadcrumbList cua MOI trang du an. href "#..." / "javascript:" = trang hien tai -> dung canonical.
+            if ($it[1] === 'a' && preg_match('#href="([^"]+)"#', $it[2], $h) && !preg_match('~^\s*(?:#|javascript:)~i', $h[1])) {
                 $href = html_entity_decode($h[1], ENT_QUOTES, 'UTF-8');
                 $node['item'] = (strpos($href, 'http') === 0) ? $href : home_url($href);
             } else {
