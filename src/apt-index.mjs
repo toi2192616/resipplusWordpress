@@ -1,0 +1,226 @@
+// Chi muc toan bo can ho dang cho thue (Ha Noi) de ban do hien DU moi toa nha va loc tuc thi.
+// Ly do: Apartment/_GetApartments chi tra 12 can/lan (take/page_count bi bo qua) va "markers" chi la 12 can cua trang do,
+// nen ban do theo tung trang chi co 24 ghim. Chi muc duoc dung 1 lan (~180 lan goi EN, 3 luong song song, khong qua cache
+// cua api.mjs de khong giu ~23 MB JSON tho), luu ra data/apt-index.json, lam moi moi PP_INDEX_TTL phut (mac dinh 60).
+// Tat bang PP_INDEX=0 -> cac trang tu dung API tung trang (it ghim hon, van dung).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ADMIN, img, imgSmall, districtShort } from './util.mjs';
+
+const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+const FILE = path.join(DATA, 'apt-index.json');
+const TTL = Number(process.env.PP_INDEX_TTL || 60) * 60_000;
+const ENABLED = process.env.PP_INDEX !== '0';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
+
+let state = null;      // { built, items[] }
+let building = null;   // Promise dang dung
+
+// ---------- Danh ba toa nha (data/building-directory.json cua theme WP): ten quan + duong dan VI theo projectId ----------
+let dir = null;
+function directory() {
+  if (dir) return dir;
+  dir = { viPath: new Map(), district: new Map(), viSlug: new Map(), enSlug: new Map() };
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(DATA, 'building-directory.json'), 'utf8'));
+    const by = (lang) => new Map((j[lang] || []).map((r) => [Number(r[0]), r]));
+    const vi = by('vi'), en = by('en'), ja = by('ja');
+    for (const [id, r] of en) {
+      const enSlug = String(r[3]).split('/')[2];
+      const v = vi.get(id), jr = ja.get(id);
+      if (v) dir.viPath.set(id, String(v[3]));
+      if (!enSlug) continue;
+      const viSlug = v ? String(v[3]).split('/')[2] : '';
+      if (!dir.district.has(enSlug)) dir.district.set(enSlug, { en: String(r[2]), vi: v ? String(v[2]) : '', ja: jr ? String(jr[2]) : '', viSlug });
+      if (viSlug) { dir.viSlug.set(viSlug, enSlug); dir.enSlug.set(enSlug, viSlug); }
+    }
+  } catch (e) { console.warn('[index] building-directory.json:', e.message); }
+  return dir;
+}
+/** Ten quan theo ngon ngu tu slug EN (vd "tay-ho-district"). */
+export function districtName(enSlug, lang, fallback = '') {
+  const d = directory().district.get(enSlug);
+  const v = d?.[lang] || d?.en || fallback;
+  return lang === 'vi' ? v : districtShort(v) || v;
+}
+/** Slug quan cua ngon ngu kia: "quan-tay-ho" <-> "tay-ho-district". */
+export const enSlugOf = (slug) => directory().viSlug.get(slug) || slug;
+export const viSlugOf = (enSlug) => directory().enSlug.get(enSlug) || '';
+export const allDistricts = () => [...directory().district.entries()].map(([slug, d]) => ({ slug, ...d }));
+
+// ---------- Duong dan theo ngon ngu ----------
+const viFallback = new Map(); // projectId -> duong dan VI cua 1 can bat ky (du an moi chua co trong danh ba)
+/** Duong dan can ho. en/ja dung alias EN (ban JA cua API tra alias rac; JA _GetDetail chap nhan alias EN). */
+export function aptPath(it, lang) {
+  if (lang !== 'vi') return `/${lang}/${it.href}`;
+  const p = directory().viPath.get(it.pid);
+  if (p) return `/vi/${p.replace(/-\d+$/, '')}/${it.id}`;
+  const f = viFallback.get(it.pid);
+  return f ? `/vi/${f.split('/').slice(0, 4).join('/')}/${it.id}` : `/en/${it.href}`;
+}
+/** Duong dan toa nha (du an). */
+export function projectPath(it, lang) {
+  if (lang === 'vi') {
+    const p = directory().viPath.get(it.pid);
+    if (p) return `/vi/${p}`;
+    const f = viFallback.get(it.pid);
+    if (f) return `/vi/${f.split('/').slice(0, 4).join('/')}-${it.pid}`;
+    return '';
+  }
+  const s = it.href.split('/');
+  return s.length >= 5 ? `/${lang}/${s.slice(0, 4).join('/')}-${it.pid}` : '';
+}
+
+// ---------- Dung chi muc ----------
+async function post(lang, body, timeout = 25000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const r = await fetch(`${ADMIN}/${lang}/Apartment/_GetApartments`, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json', 'User-Agent': UA }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return (await r.json())?.result;
+  } finally { clearTimeout(timer); }
+}
+
+const compact = (o, order) => {
+  const href = String(o.urlHerf || '').trim().replace(/^\/+|\/+$/g, '');
+  const photo = img((o.photoList || [])[0]);
+  return {
+    id: Number(o.apartmentId), pid: Number(o.projectId) || 0, order,
+    project: String(o.projectName || '').trim(), building: String(o.buildingName || '').trim(), floor: String(o.floorNo || '').trim(),
+    dslug: href.split('/')[2] || '', dname: String(o.districtNameEn || o.districtName || '').trim(),
+    price: Number(o.price) || 0, area: Number(o.area) || 0, beds: Number(o.bedRoomQty) || 0, baths: Number(o.bathRoomQty) || 0,
+    tub: !!o.hasBathtub, type: Number(o.apartmentType) || 0,
+    lat: Number(o.lat) || 0, lng: Number(o.lng) || 0,
+    photo, photoSmall: imgSmall(photo), addr: String(o.address || '').trim(), href,
+  };
+};
+
+async function build() {
+  const t0 = Date.now();
+  const base = { province: 'Hà Nội', apartmentTypeList: '1,2', price_sort_type: 3 };
+  const first = await post('en', { ...base, skip: 0 });
+  const total = Number(first?.total_count) || 0;
+  if (!total) throw new Error('total 0');
+  const pages = [first.listApartments || []];
+  const skips = [];
+  for (let s = 12; s < total; s += 12) skips.push(s);
+  let next = 0;
+  const worker = async () => {
+    while (next < skips.length) {
+      const i = next++;
+      let res = null;
+      for (let a = 0; a < 3 && !res; a++) { try { res = await post('en', { ...base, skip: skips[i] }); } catch { await new Promise((r) => setTimeout(r, 800)); } }
+      pages[i + 1] = res?.listApartments || [];
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  const seen = new Set(); const items = [];
+  let order = 0;
+  for (const pg of pages) for (const o of pg || []) {
+    const id = Number(o.apartmentId);
+    if (!id || seen.has(id) || Number(o.apartmentType) === 3) continue;
+    seen.add(id); items.push(compact(o, order++));
+  }
+  // Du an moi chua co trong danh ba -> lay duong dan VI that (1 lan goi / du an)
+  const missing = [...new Set(items.filter((x) => !directory().viPath.has(x.pid)).map((x) => x.pid))].slice(0, 40);
+  for (const pid of missing) {
+    try { const r = await post('vi', { apartmentTypeList: '1,2', project_id: pid, skip: 0 }); const h = String(r?.listApartments?.[0]?.urlHerf || '').replace(/^\/+|\/+$/g, ''); if (h) viFallback.set(pid, h); } catch { /* bo qua */ }
+  }
+  const out = { built: Date.now(), total, items, viFallback: Object.fromEntries(viFallback) };
+  try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(out)); } catch (e) { console.warn('[index] save', e.message); }
+  console.log(`[index] ${items.length}/${total} can, ${pages.length} lan goi, ${Math.round((Date.now() - t0) / 1000)}s`);
+  return out;
+}
+
+function load() {
+  try {
+    const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+    for (const [k, v] of Object.entries(j.viFallback || {})) viFallback.set(Number(k), v);
+    return j.items?.length ? j : null;
+  } catch { return null; }
+}
+
+/** Chi muc hien co (co the hoi cu) hoac null neu chua tung dung xong. Tu kich hoat lam moi nen khi het han. */
+export function index() {
+  if (!ENABLED) return null;
+  if (!state) state = load();
+  if ((!state || Date.now() - state.built > TTL) && !building) {
+    building = build().then((s) => { state = s; }).catch((e) => console.warn('[index] build fail', e.message)).finally(() => { building = null; });
+  }
+  return state;
+}
+/** Cho chi muc san sang (toi da ms), dung khi khoi dong hoac trang can ban do day du. */
+export async function indexReady(ms = 0) {
+  const s = index();
+  if (s || !building || !ms) return s;
+  await Promise.race([building, new Promise((r) => setTimeout(r, ms))]);
+  return state;
+}
+
+// ---------- Tra cuu nhanh (dung lai Map khi chi muc khong doi) ----------
+let lookup = { built: 0, byId: new Map(), byPid: new Map() };
+function lookups() {
+  const s = index();
+  if (!s) return null;
+  if (lookup.built !== s.built) {
+    const byId = new Map(), byPid = new Map();
+    for (const x of s.items) {
+      byId.set(x.id, x);
+      if (!byPid.has(x.pid)) byPid.set(x.pid, []);
+      byPid.get(x.pid).push(x);
+    }
+    lookup = { built: s.built, byId, byPid };
+  }
+  return lookup;
+}
+/** 1 can theo id (null neu khong co / chi muc chua co). */
+export const unitById = (id) => lookups()?.byId.get(Number(id)) || null;
+/** Cac can cua 1 du an (mang rong neu khong co). */
+export const unitsOfProject = (pid) => lookups()?.byPid.get(Number(pid)) || [];
+
+// ---------- Truy van ----------
+/**
+ * f: { districts:Set<enSlug>|null, box:{ne_lat,ne_lng,sw_lat,sw_lng}|null, beds, baths, priceFrom, priceTo, areaFrom, areaTo,
+ *      type (1|2|0), tub, pids:Set|null }
+ * beds: so chinh xac (API cung loc chinh xac); 4 = "4 tro len" chi tren bo loc cua trang tim kiem (bedsPlus).
+ */
+export function filterItems(items, f) {
+  return items.filter((x) => {
+    if (f.pids && !f.pids.has(x.pid)) return false;
+    if (f.districts && !f.districts.has(x.dslug)) return false;
+    if (f.box && !(x.lat <= f.box.ne_lat && x.lat >= f.box.sw_lat && x.lng <= f.box.ne_lng && x.lng >= f.box.sw_lng)) return false;
+    if (f.beds) { if (f.bedsPlus ? x.beds < f.beds : x.beds !== f.beds) return false; }
+    if (f.baths && x.baths !== f.baths) return false;
+    if (f.priceFrom && x.price < f.priceFrom) return false;
+    if (f.priceTo && x.price > f.priceTo) return false;
+    if (f.areaFrom && x.area < f.areaFrom) return false;
+    if (f.areaTo && f.areaTo < 1000 && x.area > f.areaTo) return false;
+    if (f.type && x.type !== f.type) return false;
+    if (f.tub && !x.tub) return false;
+    return true;
+  });
+}
+
+/** sort: 1 gia tang, 2 gia giam (mac dinh nhu site goc), 3 moi nhat. */
+export function sortItems(items, sort) {
+  const a = items.slice();
+  if (sort === 1) a.sort((p, q) => p.price - q.price || p.order - q.order);
+  else if (sort === 3) a.sort((p, q) => p.order - q.order);
+  else a.sort((p, q) => q.price - p.price || p.order - q.order);
+  return a;
+}
+
+/** Gom theo toa nha (1 ghim / toa). Thu tu toa = thu tu can dau tien cua toa trong danh sach da sap xep. */
+export function groupByBuilding(sorted) {
+  const map = new Map();
+  for (const x of sorted) {
+    let g = map.get(x.pid);
+    if (!g) { g = { pid: x.pid, project: x.project, dslug: x.dslug, dname: x.dname, lat: x.lat, lng: x.lng, photo: x.photo, photoSmall: x.photoSmall, units: [], min: Infinity, max: 0 }; map.set(x.pid, g); }
+    g.units.push(x);
+    if (x.price) { g.min = Math.min(g.min, x.price); g.max = Math.max(g.max, x.price); }
+  }
+  for (const g of map.values()) if (g.min === Infinity) g.min = 0;
+  return [...map.values()];
+}

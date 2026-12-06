@@ -1,0 +1,116 @@
+// Trang toa nha / can ho: hop xem anh (dialog, phim mui ten, vuot), ban do quanh nha (toa nha + tien ich, danh sach <-> diem),
+// thu gon bai viet dai.
+(function () {
+  'use strict';
+  var lang = document.body.getAttribute('data-lang') || 'en';
+  var T = function (vi, en, ja) { return lang === 'vi' ? vi : lang === 'ja' ? ja : en; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var ICON = {
+    close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
+    next: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+  };
+
+  /* ---------------- Hop xem anh */
+  var gal = document.querySelector('[data-gallery]');
+  if (gal && typeof HTMLDialogElement === 'function') {
+    var photos = JSON.parse((gal.querySelector('[data-gal-data]') || {}).textContent || '[]');
+    var dlg = null, cur = 0, img, cap, n, opener = null;
+    function build() {
+      dlg = document.createElement('dialog');
+      dlg.className = 'lbx';
+      dlg.setAttribute('aria-label', T('Ảnh', 'Photos', '写真'));
+      dlg.innerHTML = '<figure class="lbx__fig"><img alt=""></figure><div class="lbx__cap"><span class="lbx__t"></span><span class="lbx__n"></span></div>' +
+        '<button type="button" class="lbx__btn lbx__close" aria-label="' + T('Đóng', 'Close', '閉じる') + '">' + ICON.close + '</button>' +
+        '<button type="button" class="lbx__btn lbx__prev" aria-label="' + T('Ảnh trước', 'Previous photo', '前の写真') + '">' + ICON.prev + '</button>' +
+        '<button type="button" class="lbx__btn lbx__next" aria-label="' + T('Ảnh sau', 'Next photo', '次の写真') + '">' + ICON.next + '</button>';
+      document.body.appendChild(dlg);
+      img = dlg.querySelector('img'); cap = dlg.querySelector('.lbx__t'); n = dlg.querySelector('.lbx__n');
+      dlg.querySelector('.lbx__close').addEventListener('click', function () { dlg.close(); });
+      dlg.querySelector('.lbx__prev').addEventListener('click', function () { show(cur - 1); });
+      dlg.querySelector('.lbx__next').addEventListener('click', function () { show(cur + 1); });
+      dlg.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
+      dlg.addEventListener('close', function () { document.body.style.overflow = ''; if (opener) opener.focus(); });
+      dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.classList.contains('lbx__fig')) dlg.close(); });
+      var x0 = null;
+      dlg.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      dlg.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); x0 = null; });
+    }
+    function show(i) {
+      cur = (i + photos.length) % photos.length;
+      var p = photos[cur];
+      img.src = p.s; img.alt = p.a || '';
+      cap.textContent = p.c || p.a || '';
+      n.textContent = (cur + 1) + ' / ' + photos.length;
+      [-1, 1].forEach(function (d) { var q = photos[(cur + d + photos.length) % photos.length]; if (q) { var im = new Image(); im.src = q.s; } });
+    }
+    function open(i, from) {
+      if (!photos.length) return;
+      if (!dlg) build();
+      opener = from || null;
+      show(i || 0);
+      dlg.showModal();
+      document.body.style.overflow = 'hidden';
+    }
+    gal.addEventListener('click', function (e) {
+      var a = e.target.closest('.gal__a');
+      if (a) { e.preventDefault(); open(Number(a.getAttribute('data-i')) || 0, a); return; }
+      var b = e.target.closest('[data-gal-open]');
+      if (b) open(0, b);
+    });
+  }
+
+  /* ---------------- Ban do quanh toa nha */
+  var nd = document.getElementById('near-data');
+  var el = document.getElementById('nmap');
+  if (nd && el && window.L && window.PPMap) {
+    var D = JSON.parse(nd.textContent || '{}');
+    var me = D.me, list = D.near || [];
+    var coarse = window.matchMedia('(pointer: coarse)').matches;
+    var map = PPMap.create(el, { center: [me.lat, me.lng], zoom: 16, scrollWheelZoom: false, dragging: !coarse, zoomPosition: 'topright' });
+    L.marker([me.lat, me.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(me.name) + '</div>', iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 5000 }).addTo(map);
+    var marks = [], btns = document.querySelectorAll('[data-near]');
+    var tip = L.popup({ className: 'fac-tip', closeButton: false, offset: [0, -8], autoPanPadding: [30, 30] });
+    function on(i, pan) {
+      var f = list[i]; if (!f) return;
+      marks.forEach(function (m, j) { var e = m.getElement && m.getElement(); if (e) { var b = e.querySelector('.fac'); if (b) b.classList.toggle('is-on', j === i); } });
+      btns.forEach(function (b) { b.classList.toggle('is-on', Number(b.getAttribute('data-near')) === i); });
+      tip.setLatLng([f.lat, f.lng]).setContent('<b>' + esc(f.n) + '</b>' + esc(f.l) + ' · ' + esc(f.w) + (f.a ? '<br>' + esc(f.a) : '')).openOn(map);
+      if (pan) map.panTo([f.lat, f.lng], { animate: true });
+    }
+    list.forEach(function (f, i) {
+      var m = L.marker([f.lat, f.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<button type="button" class="fac" aria-label="' + esc(f.n + ', ' + f.l + ', ' + f.w) + '"></button>', iconSize: [0, 0] }), keyboard: false });
+      m.on('click', function () { on(i, false); });
+      m.addTo(map); marks.push(m);
+    });
+    var pts = list.slice(0, 18).map(function (f) { return [f.lat, f.lng]; }); pts.push([me.lat, me.lng]);
+    map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16, animate: false });
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = Number(b.getAttribute('data-near'));
+        if (window.matchMedia('(max-width: 1024px)').matches) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        on(i, true);
+      });
+      b.addEventListener('mouseenter', function () {
+        var i = Number(b.getAttribute('data-near'));
+        marks.forEach(function (m, j) { var e = m.getElement && m.getElement(); if (e) { var x = e.querySelector('.fac'); if (x) x.classList.toggle('is-on', j === i); } });
+      });
+    });
+  }
+
+  /* ---------------- Thu gon bai viet dai */
+  document.querySelectorAll('[data-clamp]').forEach(function (box) {
+    if (box.scrollHeight < 560) return;
+    box.classList.add('is-clamped');
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn--line btn--sm clamp-btn';
+    b.textContent = T('Đọc tiếp', 'Read more', '続きを読む');
+    b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', function () {
+      var open = box.classList.toggle('is-clamped');
+      b.setAttribute('aria-expanded', String(!open));
+      b.textContent = open ? T('Đọc tiếp', 'Read more', '続きを読む') : T('Thu gọn', 'Show less', '閉じる');
+    });
+    box.after(b);
+  });
+})();

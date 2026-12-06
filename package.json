@@ -1,0 +1,9 @@
+{
+  "name": "propertyplus-resi-redesign",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PropertyPlus Resi (can ho cho thue cao cap, vi/en/ja) - ban thiet ke lai, Node thuan (khong phu thuoc npm), goi cung API .NET voi theme WordPress Resi.",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=20" }
+}

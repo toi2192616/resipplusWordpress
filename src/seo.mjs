@@ -1,0 +1,134 @@
+// SEO dung chung cho Resi: ten mien chuan, the <head> (canonical, hreflang vi/en/ja + x-default=EN, robots, Open Graph),
+// JSON-LD, breadcrumb. GIU NGUYEN quy uoc cua theme WordPress Resi (inc/seo-head.php, inc/language-route.php).
+import { esc } from './util.mjs';
+import { tFor, LOCALE } from './i18n.mjs';
+
+export const ORIGIN = String(process.env.PP_ORIGIN || 'https://propertyplus.com.vn').replace(/\/+$/, '');
+export const SITE_NAME = 'Property Plus';
+// Server TEST (vd. cho phong marketing): PP_NOINDEX=1 -> moi trang noindex (meta + header X-Robots-Tag), robots.txt chan het.
+export const SITE_NOINDEX = process.env.PP_NOINDEX === '1';
+
+/** Duong dan tuong doi -> URL tuyet doi (khong "/" cuoi, tru trang chu "/"). */
+export function abs(p) {
+  if (!p) return ORIGIN + '/';
+  if (/^https?:\/\//i.test(p)) return p;
+  const s = p.startsWith('/') ? p : '/' + p;
+  const [path, q] = s.split('?');
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  return ORIGIN + clean + (q ? '?' + q : '');
+}
+
+const BS = String.fromCharCode(92);
+const LS = new RegExp('[' + String.fromCharCode(0x2028) + String.fromCharCode(0x2029) + ']', 'g');
+export const safeJson = (o) => JSON.stringify(o).replace(/</g, BS + 'u003c').replace(LS, (c) => BS + 'u' + c.charCodeAt(0).toString(16));
+export const jsonLdTag = (o) => `<script type="application/ld+json">${safeJson(o)}</script>`;
+
+export const ROBOTS_INDEX = 'index, follow, max-image-preview:large';
+export const ROBOTS_NOINDEX = 'noindex, follow';
+
+/** Thong tin doanh nghiep (giu nguyen inc/seo-head.php cua theme Resi). */
+export function business(lang) {
+  return {
+    name: SITE_NAME,
+    phone: '+84856662566',
+    street: lang === 'vi' ? 'Tòa nhà 292, P. Tây Sơn, Trung Liệt, Đống Đa, Hà Nội'
+      : lang === 'ja' ? '4F Kinh Do Building, 292 Tay Son, Trung Liet, Dong Da, Hanoi' : '4th floor, Kinh Do Building, 292 Tay Son, Trung Liet, Dong Da, Hanoi',
+    locality: { vi: 'Hà Nội', en: 'Hanoi', ja: 'ハノイ' }[lang] || 'Hanoi',
+    postal: '11515', lat: 21.0070477, lng: 105.8228378, founded: '2011', price: '$200 - $5100',
+    sameAs: ['https://www.facebook.com/propertyplusgroup', 'https://www.youtube.com/@propertyplusvietnam4956', 'https://www.instagram.com/propertyplus.vietnam', 'https://line.me/ti/p/TAkfiXNubz'],
+  };
+}
+
+/**
+ * Cac the SEO trong <head>.
+ * o: { lang, canonical, alts: { vi, en, ja } (duong dan cung trang o tung ngon ngu; thieu = bo), robots, title, desc, image, type, jsonld: [] }
+ */
+export function seoHead(o) {
+  const { lang = 'en', canonical, alts = {}, robots = ROBOTS_INDEX, title = '', desc = '', image = '', type = 'website', jsonld = [] } = o;
+  const out = [];
+  const self = canonical ? abs(canonical) : '';
+  if (self) out.push(`<link rel="canonical" href="${esc(self)}">`);
+  out.push(`<meta name="robots" content="${esc(SITE_NOINDEX ? 'noindex, nofollow' : robots)}">`);
+  if (self) {
+    const all = { ...alts, [lang]: canonical };
+    for (const l of ['vi', 'en', 'ja']) if (all[l]) out.push(`<link rel="alternate" hreflang="${l}" href="${esc(abs(all[l]))}">`);
+    if (all.en) out.push(`<link rel="alternate" hreflang="x-default" href="${esc(abs(all.en))}">`);
+  }
+  out.push(`<meta property="og:site_name" content="${SITE_NAME}">`);
+  out.push(`<meta property="og:locale" content="${LOCALE[lang] || 'en_US'}">`);
+  for (const l of ['vi', 'en', 'ja']) if (l !== lang) out.push(`<meta property="og:locale:alternate" content="${LOCALE[l]}">`);
+  out.push(`<meta property="og:type" content="${esc(type)}">`);
+  if (title) out.push(`<meta property="og:title" content="${esc(title)}">`);
+  if (desc) out.push(`<meta property="og:description" content="${esc(desc)}">`);
+  if (self) out.push(`<meta property="og:url" content="${esc(self)}">`);
+  if (image) out.push(`<meta property="og:image" content="${esc(abs(image))}">`);
+  out.push(`<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`);
+  out.push('<meta name="geo.region" content="VN-HN"><meta name="geo.placename" content="Hà Nội">');
+  for (const j of jsonld.filter(Boolean)) out.push(jsonLdTag(j));
+  return out.join('\n');
+}
+
+/** items: [{ name, url }] - phan tu cuoi la trang hien tai. */
+export function ldBreadcrumb(items) {
+  return {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: abs(it.url) })),
+  };
+}
+
+export function crumbsHtml(lang, items, cls = '') {
+  const t = tFor(lang);
+  if (!items?.length) return '';
+  const last = items.length - 1;
+  return `<nav class="crumbs ${cls}" aria-label="${t('Đường dẫn', 'Breadcrumb', 'パンくずリスト')}">${items.map((it, i) => (i === last
+    ? `<span aria-current="page" class="crumbs__cur">${esc(it.name)}</span>`
+    : `<a href="${esc(it.url)}">${esc(it.name)}</a><span aria-hidden="true">/</span>`)).join('')}</nav>`;
+}
+
+export function ldItemList(items, name) {
+  return {
+    '@context': 'https://schema.org', '@type': 'ItemList', name,
+    itemListElement: items.filter((b) => b.path).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(b.path), name: b.name })),
+  };
+}
+
+const LANG_TAG = { vi: 'vi-VN', en: 'en', ja: 'ja' };
+
+/** Organization + RealEstateAgent + WebSite (trang chu), giong @graph cua theme Resi. */
+export function ldOrganization(lang) {
+  const b = business(lang);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': ['Organization', 'RealEstateAgent'], '@id': ORIGIN + '/#organization', name: b.name, url: ORIGIN + '/',
+        logo: ORIGIN + '/assets/img/logo.png', description: 'Luxury Apartment For Rent For Foreigners In Hanoi',
+        telephone: b.phone, priceRange: b.price, foundingDate: b.founded,
+        address: { '@type': 'PostalAddress', streetAddress: b.street, addressLocality: b.locality, postalCode: b.postal, addressCountry: 'VN' },
+        geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng },
+        areaServed: { '@type': 'City', name: 'Hà Nội' },
+        contactPoint: { '@type': 'ContactPoint', telephone: b.phone, contactType: 'sales', areaServed: 'VN', availableLanguage: ['Vietnamese', 'English', 'Japanese'] },
+        openingHoursSpecification: [
+          { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '08:30', closes: '12:00' },
+          { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '13:30', closes: '17:30' },
+        ],
+        sameAs: b.sameAs,
+      },
+      { '@type': 'WebSite', '@id': ORIGIN + '/#website', url: ORIGIN + '/', name: b.name, inLanguage: LANG_TAG[lang], publisher: { '@id': ORIGIN + '/#organization' } },
+    ],
+  };
+}
+
+/** Can ho cho thue: Accommodation (Apartment) + Offer gia/thang (chi dung so lieu API). */
+export function ldApartment(a, lang, url) {
+  return {
+    '@context': 'https://schema.org', '@type': 'Apartment', name: a.name, url: abs(url),
+    numberOfRooms: a.beds || undefined, numberOfBedrooms: a.beds || undefined, numberOfBathroomsTotal: a.baths || undefined,
+    floorSize: a.area ? { '@type': 'QuantitativeValue', value: a.area, unitCode: 'MTK' } : undefined,
+    address: a.address ? { '@type': 'PostalAddress', streetAddress: a.address, addressLocality: 'Hà Nội', addressCountry: 'VN' } : undefined,
+    geo: a.lat && a.lng ? { '@type': 'GeoCoordinates', latitude: a.lat, longitude: a.lng } : undefined,
+    image: (a.photos || []).slice(0, 6).map((p) => abs(p)),
+    inLanguage: LANG_TAG[lang],
+    offers: a.price ? { '@type': 'Offer', price: a.price, priceCurrency: 'USD', businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut', availability: 'https://schema.org/InStock', seller: { '@id': ORIGIN + '/#organization' } } : undefined,
+  };
+}

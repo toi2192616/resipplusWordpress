@@ -1,0 +1,119 @@
+// Trang tim can (ban do + danh sach theo toa nha). Phuc vu 3 dang URL cua site goc:
+//   /{lang}/{goc}[/page/N]                       tim tren toan Ha Noi (khong co bai viet SEO)
+//   /{lang}/{goc}/{tinh}[/page/N]                trang tinh (Reference/GetIndexProvince)
+//   /{lang}/{goc}/{tinh}/{alias}[/page/N]        trang quan / vung / so phong ngu / du an (Reference/GetIndex)
+import { esc, stripHtml, clip } from '../util.mjs';
+import { tFor, paths, ROOT } from '../i18n.mjs';
+import { layout, siteFooter } from '../layout.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, crumbsHtml, safeJson } from '../seo.mjs';
+import { parseQuery, runFinder, scopeFromReference, hasUserFilter, districtCounts } from '../finder-query.mjs';
+import { filtersHtml, resultsHtml, summaryText } from '../finder-view.mjs';
+import { landingModel } from '../models.mjs';
+import { enSlugOf, viSlugOf } from '../apt-index.mjs';
+import { getNav } from '../menu.mjs';
+import { districtHref as distHref } from '../detail-parts.mjs';
+import { cleanHtml } from '../html-clean.mjs';
+import { icon, unavailableBody } from '../page-parts.mjs';
+import { HANOI } from '../api.mjs';
+
+const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/gi, '/');
+
+export default async function finder({ lang, params, query, url, rawPath }) {
+  const t = tFor(lang), p = paths(lang);
+  const f = parseQuery({ ...query, page: params.page || query.paged });
+  let land = null, scope = {}, base = p.list, ds = null, rf = null;
+
+  if (params.province) {
+    land = await landingModel(lang, params.province, params.alias || '');
+    if (land.redirect) return { redirect: land.redirect + url.search };
+    if (land.status === 503) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
+    if (land.status === 404) return (await import('./notfound.mjs')).default({ lang });
+    if (land.status === 410) return (await import('./notfound.mjs')).default({ lang, gone: true });
+    ds = land.ds || {};
+    rf = land.filter;
+    base = params.alias ? p.landing(params.province, encAlias(params.alias)) : p.province(params.province);
+    if (params.alias) {
+      const dslug = rf?.district ? enSlugOf(String(ds.aliasEn || params.alias).trim().toLowerCase()) : '';
+      scope = scopeFromReference(rf, dslug);
+    }
+  }
+
+  // ?paged=N (link cu) -> /page/N
+  if (query.paged && !params.page && Number(query.paged) > 1) {
+    const q = new URLSearchParams(url.search); q.delete('paged');
+    return { redirect: `${base}/page/${Number(query.paged)}${q.toString() ? '?' + q : ''}` };
+  }
+
+  const r = await runFinder(lang, f, scope);
+  if (!r.ok) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
+  if (params.page && params.page > 1 && r.page !== params.page) return { redirect: `${base}${r.page > 1 ? '/page/' + r.page : ''}${url.search}`, status: 302 };
+
+  // ---- SEO
+  const filtered = hasUserFilter(f);
+  const canonical = `${base}${r.page > 1 ? '/page/' + r.page : ''}`;
+  const now = new Date();
+  const monthYear = `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+  const dsTitle = String(ds?.title || '').trim();
+  const h1Main = params.province ? dsTitle || t('Cho thuê căn hộ Hà Nội', 'Apartments for rent in Hanoi', 'ハノイの賃貸アパート') : t('Tìm căn hộ cho thuê tại Hà Nội', 'Find an apartment for rent in Hanoi', 'ハノイで賃貸アパートを探す');
+  const h1Tail = params.province ? `${t('Giá Thuê', 'Rental Price', '賃料')} ${monthYear}` : '';
+  const h1 = h1Tail ? `${h1Main} | ${h1Tail}` : h1Main;
+  // Giong web chinh: metaTitle Admin -> tieu de Admin nguyen van (khong gan them "| Property Plus": title da dai, co ban da co san -> bi lap).
+  const title = String(ds?.metaTitle || '').trim() || dsTitle || `${t('Tìm căn hộ cho thuê', 'Find apartments for rent', '賃貸アパートを探す')} | Property Plus`;
+  const intro = stripHtml(ds?.description || '');
+  const desc = String(ds?.metaDescription || '').trim() || clip(intro, 160) || t(
+    `${r.total} căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật, ảnh thật, xem trên bản đồ.`,
+    `${r.total} serviced apartments and condominiums for rent in Hanoi with real prices and photos, on a map.`,
+    `ハノイの賃貸サービスアパート・コンドミニアム${r.total}件を、実際の賃料と写真で地図からお探しいただけます。`);
+  const robots = filtered || ds?.isIndex === false ? ROBOTS_NOINDEX : ROBOTS_INDEX;
+  const altOf = (l) => {
+    if (!params.province) return paths(l).list;
+    if (!params.alias) return paths(l).province(params.province);
+    const a = l === 'vi' ? ds?.aliasVi : l === 'en' ? ds?.aliasEn : ds?.aliasJa;
+    return a ? paths(l).landing(params.province, encAlias(a)) : '';
+  };
+  const alts = filtered ? {} : Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, altOf(l)]).filter(([, v]) => v));
+  const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: t('Căn hộ cho thuê', 'Apartments for rent', '賃貸アパート'), url: p.list }];
+  if (params.province) crumbs.push({ name: t('Hà Nội', 'Hanoi', 'ハノイ'), url: p.province(params.province) });
+  if (params.alias) crumbs.push({ name: String(ds?.subTitle || dsTitle).trim() || params.alias, url: base });
+
+  // ---- Bo loc: o "khu vuc" dieu huong sang trang quan tuong ung (giu bo loc), khong loc tai cho tren trang khu vuc.
+  const nav = await getNav(lang);
+  const districtHref = (slug) => distHref(lang, nav, slug);
+  const lockDistrict = scope.districts ? [...scope.districts][0] : '';
+  const counts = districtCounts(f);
+  const article = cleanHtml(ds?.content || '');
+
+  const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
+  // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
+  const styleBoot = `<script>try{var s=new URLSearchParams(location.search).get('style');if(s==='day'||s==='dusk')localStorage.setItem('pp-finder-style',s);else s=localStorage.getItem('pp-finder-style');if(s==='day')document.body.classList.add('style-day')}catch(e){}</script>`;
+  const body = `${styleBoot}<div class="finder" data-finder data-base="${esc(base)}" data-scope="${esc(params.alias || '')}">
+  <section class="finder__panel" aria-labelledby="finder-h1">
+    <div class="finder__head">
+      ${crumbsHtml(lang, crumbs)}
+      <h1 id="finder-h1" class="finder__h1">${esc(h1Main)}${h1Tail ? `<span class="finder__h1-tail"><span class="sr"> | </span>${esc(h1Tail)}</span>` : ''}</h1>
+      ${intro ? `<p class="finder__intro">${esc(clip(intro, 320))}</p>` : ''}
+    </div>
+    ${filtersHtml(lang, f, { action: base, districtCounts: counts, lockDistrict, districtHref })}
+    <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
+    <div class="finder__results" data-results>${resultsHtml(lang, f, r, base)}</div>
+    ${article ? `<section class="finder__article prose" aria-label="${esc(dsTitle)}"><details><summary>${t('Đọc thêm về khu vực này', 'More about this area', 'このエリアについて')}</summary>${article}</details></section>` : ''}
+    ${await siteFooter(lang)}
+  </section>
+  <div class="finder__map">
+    <div class="stylesw" role="group" aria-label="${t('Thử kiểu hiển thị', 'Preview a style', '表示スタイルの比較')}"><span class="stylesw__k">${t('Thử kiểu', 'Style', 'スタイル')}</span><button type="button" data-style-set="dusk">${t('Bản đồ tối', 'Dark map', '暗い地図')}</button><button type="button" data-style-set="day">${t('Bản đồ sáng', 'Light map', '明るい地図')}</button></div>
+    <div id="fmap" class="fmap" role="region" aria-label="${t('Bản đồ căn hộ', 'Map of residences', '物件マップ')}"></div>
+    <p class="fmap__hint"><span class="hint-hover">${t('Mỗi nhãn là khoảng giá của một tòa nhà, từ thấp nhất đến cao nhất. Rê chuột vào nhãn, danh sách sẽ chạy tới tòa đó.', 'Each label is one building’s rent range, lowest to highest. Hover a label and the list jumps to that building.', '各ラベルは建物ごとの賃料の幅（最低〜最高）です。ラベルにカーソルを合わせると、リストの該当物件へ移動いたします。')}</span><span class="hint-touch">${t('Mỗi nhãn là giá thấp nhất của một tòa nhà · số căn đang trống. Chạm vào nhãn để xem tên và khoảng giá.', 'Each label is a building’s lowest rent · homes available. Tap a label for its name and full price range.', '各ラベルは建物ごとの最低賃料・空室数です。ラベルをタップすると、建物名と賃料の幅をご覧いただけます。')}</span></p>
+  </div>
+  <button class="finder__toggle btn btn--gold" type="button" data-view-toggle aria-pressed="false"><span class="v-map">${icon.map}${t('Bản đồ', 'Map', '地図')}</span><span class="v-list">${icon.list}${t('Danh sách', 'List', 'リスト')}</span></button>
+</div>
+<script type="application/json" id="finder-data">${pinsJson}</script>`;
+
+  const html = await layout({
+    lang, title, desc, canonical, alts, robots, nav: params.province ? 'areas' : 'finder', app: true, map: true, body,
+    css: ['map.css'], js: ['finder.js'], bodyClass: 'pg-finder',
+    jsonld: [ldBreadcrumb(crumbs), ldItemList(r.groups.map((g) => ({ path: g.path, name: g.project })), h1)],
+  });
+  return { html };
+}
+
+export { ROOT };

@@ -1,0 +1,106 @@
+// Bai viet /{lang}/blog/{alias}-{id} (Blogs/GetDetail: result.data, result.catalog, result.listLQ).
+// Alias sai / alias ngon ngu khac -> 301 sang alias dung (aliasVi/aliasEn/aliasJa). Title = metaTitle Admin hoac tieu de;
+// mo ta: metaDescription -> subTitle -> doan mo dau (nhu inc/blog-routes.php). isIndex === false -> noindex.
+import { esc, img, fmtDate, stripHtml, clip } from '../util.mjs';
+import { tFor, paths, parseAliasId } from '../i18n.mjs';
+import { layout } from '../layout.mjs';
+import { ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
+import { getBlog } from '../api.mjs';
+import { cleanArticle } from '../html-clean.mjs';
+import { icon, unavailableBody } from '../page-parts.mjs';
+import { LINE_URL, contactPhone } from '../detail-parts.mjs';
+import { cleanTitle } from './blogs.mjs';
+
+/** Doan <p> dau tien du dai lam mo ta (bo muc luc), cat o cuoi cau. */
+function excerpt(html, lang) {
+  const ja = lang === 'ja', min = ja ? 30 : 60, max = ja ? 110 : 160;
+  const re = /<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi;
+  let m, n = 0;
+  while ((m = re.exec(html)) && n++ < 40) {
+    const s = stripHtml(m[1]).replace(/^[\-–—•●▪・*\s]+/, '');
+    if (s.length < min || /^(mục lục|table of contents|目次)/i.test(s)) continue;
+    if (s.length <= max) return s;
+    const cut = s.slice(0, max);
+    const end = ja ? cut.match(/^.*[。！？]/) : cut.match(/^.*[.!?](?=\s|$)/);
+    if (end && end[0].length >= (ja ? 40 : 80)) return end[0];
+    return clip(s, max);
+  }
+  return '';
+}
+
+export default async function blog({ lang, params, url }) {
+  const t = tFor(lang), p = paths(lang);
+  const { alias, id } = parseAliasId(params.seg);
+  const notFound = async () => (await import('./notfound.mjs')).default({ lang });
+  if (!id) return notFound();
+  const raw = await getBlog(lang, id, alias);
+  if (raw === undefined) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
+  const r = raw?.result || {};
+  const d = r.data;
+  if (!d?.id || !d.title) return notFound();
+
+  const aliasOf = (l) => String((l === 'vi' ? d.aliasVi : l === 'en' ? d.aliasEn : d.aliasJa) || '').trim();
+  const want = aliasOf(lang) || String(d.alias || alias);
+  if (want && want !== alias) return { redirect: p.blog(want, id) + url.search };
+  const canonical = p.blog(want, id);
+  const alts = Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, aliasOf(l) ? paths(l).blog(aliasOf(l), id) : '']).filter(([, v]) => v));
+
+  const content = cleanArticle(d.content);
+  const title = cleanTitle(d.title);
+  const sub = cleanTitle(d.subTitle) === title ? '' : String(d.subTitle || '').trim();
+  const date = d.dateUpdate || d.dateCreate;
+  const related = (r.listLQ || []).filter((x) => x.id && x.alias && x.id !== id).slice(0, 4);
+  const cat = r.catalog?.id ? r.catalog : null;
+  const author = d.dataModel?.title ? d.dataModel : null;
+  const phone = await contactPhone(lang);
+
+  const crumbs = [
+    { name: t('Trang chủ', 'Home', 'ホーム'), url: p.home },
+    { name: t('Cẩm nang', 'Living in Hanoi', 'ハノイの暮らし'), url: p.blogs },
+    cat ? { name: cat.nameCatalog, url: `${p.blogs}?catalogid=${cat.id}` } : null,
+    { name: title, url: canonical },
+  ].filter(Boolean);
+
+  const body = `<div class="paper ppage">
+  <article class="wrap art">
+    <header class="art__head">
+      ${crumbsHtml(lang, crumbs)}
+      <h1 class="art__h1">${esc(title)}</h1>
+      ${sub ? `<p class="art__lead">${esc(sub)}</p>` : ''}
+      <p class="art__meta">${author ? `<span>${esc(author.title)}</span>` : ''}${date ? `<span>${t('Cập nhật', 'Updated', '更新日')} <time datetime="${esc(String(date).slice(0, 10))}">${fmtDate(date)}</time></span>` : ''}</p>
+    </header>
+    ${d.img ? `<figure class="art__hero"><img src="${esc(img(d.img))}" alt="" width="1200" height="675" fetchpriority="high" decoding="async"></figure>` : ''}
+    <div class="art__cols">
+      <div class="prose art__body">${content}</div>
+      <aside class="art__aside" aria-label="${t('Tìm căn hộ', 'Find a home', 'お部屋探し')}">
+        <div class="dcard">
+          <p class="dcard__h">${t('Đang tìm căn hộ ở Hà Nội?', 'Looking for a home in Hanoi?', 'ハノイでお部屋をお探しですか？')}</p>
+          <p class="dcard__note">${t('Xem giá thật của từng căn trên bản đồ, hoặc nhờ chuyên viên chọn giúp.', 'See the real rent of every home on the map, or ask a consultant to shortlist for you.', '地図で各お部屋の実際の賃料をご覧いただくか、担当者にご相談ください。')}</p>
+          <a class="btn btn--gold btn--block" href="${esc(p.list)}">${icon.map}${t('Xem trên bản đồ', 'See on the map', '地図で見る')}</a>
+          <div class="dcard__contact">
+            <a href="tel:${esc(phone.tel)}">${icon.phone}<span><span class="dcard__k">${esc(phone.label || t('Điện thoại', 'Phone', 'お電話'))}</span>${esc(phone.num)}</span></a>
+            <a href="${LINE_URL}" target="_blank" rel="noopener">${icon.external}<span><span class="dcard__k">LINE</span>${t('Nhắn qua LINE', 'Message us on LINE', 'LINEでお問い合わせ')}</span></a>
+          </div>
+        </div>
+      </aside>
+    </div>
+    ${related.length ? `<section class="art__rel" aria-labelledby="rel-h"><h2 id="rel-h" class="dsec__h">${t('Bài liên quan', 'Related articles', '関連記事')}</h2>
+      <ul class="bgrid bgrid--4">${related.map((x) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}"><span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy" decoding="async">` : ''}</span><span class="bcard__t">${esc(cleanTitle(x.title))}</span></a></li>`).join('')}</ul></section>` : ''}
+  </article>
+</div>`;
+
+  const desc = String(d.metaDescription || '').trim() || sub || excerpt(content, lang);
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'BlogPosting', headline: title.slice(0, 110), description: desc || undefined,
+    mainEntityOfPage: abs(canonical), url: abs(canonical), image: d.img ? [img(d.img)] : undefined,
+    datePublished: d.dateCreate || undefined, dateModified: d.dateUpdate || d.dateCreate || undefined, inLanguage: lang,
+    author: author ? { '@type': 'Person', name: author.title } : { '@id': ORIGIN + '/#organization' },
+    publisher: { '@id': ORIGIN + '/#organization' },
+  };
+  const html = await layout({
+    lang, title: String(d.metaTitle || '').trim() || title, desc, canonical, alts,
+    robots: d.isIndex === false ? 'noindex, nofollow' : undefined, image: d.img ? img(d.img) : '', ogType: 'article',
+    nav: 'blogs', body, css: ['detail.css', 'pages.css'], bodyClass: 'pg-blog', jsonld: [ldBreadcrumb(crumbs), ld],
+  });
+  return { html };
+}

@@ -1,0 +1,40 @@
+# Property Plus Resi - ban thiet ke lai (Node thuan, khong npm)
+
+Chay: `node server.mjs` (hoac `start.bat`) roi mo http://localhost:3200.
+Du lieu: goi truc tiep API .NET `https://admin.propertyplus.com.vn` nhu theme WordPress Resi (can co mang). Khong co CSDL rieng.
+
+Phong cach "Ho Tay luc len den": ban do Ha Noi toi la trang chu, moi can ho la 1 gia vang tren ban do; phan doc la mat giay suong.
+Quy tac thiet ke: `DESIGN.md`. Doi tuong va giong van: `PRODUCT.md`. Huong da chon: `.impeccable/surfaces/src-pages-home-mjs.md`.
+
+## Trang (GIU NGUYEN URL cua propertyplus.com.vn, 3 ngon ngu /vi /en /ja)
+| URL (EN; VI dung goc `cho-thue-can-ho`, `ve-chung-toi`, `lien-he`) | Noi dung |
+|---|---|
+| `/`, `/ja`, `/vi` | Trang chu: ban do toi quanh Ho Tay + o tim (khu vuc, phong ngu, ngan sach), bang quan, toa tieu bieu, dich vu, chuyen vien, khach hang + bao chi, cam nang |
+| `/en/rental-apartment` | Tim tren ban do: ghim gia moi toa + danh sach, loc tuc thi |
+| `/en/rental-apartment/ha-noi/{quan}` | Trang quan (title/H1/bai SEO tu Admin) dung chung giao dien ban do |
+| `/en/rental-apartment/ha-noi/{quan}/{toa}-{id}` | Toa nha: anh, cac can dang trong theo so phong ngu, thong so, dich vu, xung quanh (sieu thi Nhat, phong kham... kem phut di bo), FAQ |
+| `/en/rental-apartment/ha-noi/{quan}/{toa}/{id}` | Can ho: anh, gia, thong so, xung quanh, can cung toa, dat lich xem |
+| `/en/blogs`, `/en/blog/{alias}-{id}` | Cam nang (loc chuyen muc `?catalogid=`, trang `?page=`) va bai viet; alias sai -> 301 |
+| `/en/about-us`, `/en/about-us/{alias}-{id}` | Gioi thieu; trang chinh sach (About/TinTucHoatDong) |
+| `/en/contact` | Lien he: so/email theo ngon ngu (khach Nhat thay so tieng Nhat truoc), LINE, ban do van phong, form |
+| `/en/buildings` | Danh sach 564 toa dang co can, theo quan, o loc ten |
+| `/en/danh-sach-yeu-thich` | Can da luu (luu tren trinh duyet), gui danh sach cho chuyen vien (noindex) |
+| `/sitemap.xml`, `/sitemaps/sitemap_{products,posts,pages,quan,type,villa}.xml` | Proxy sitemap cua Admin (giong theme WP 5/11/2026) |
+| `/robots.txt` | Giu cac dong chan cua theme + chan `/api/` |
+Redirect: bang LogUrlSite cua Admin + `data/legacy-redirects.json` (1 buoc 301), "/" cuoi, `/en` -> `/`, thieu tien to ngon ngu.
+
+## Bien moi truong
+- `PORT` (3200), `PP_API` (doi domain API), `PP_LOG=1` (log tung request)
+- `PP_ORIGIN` (mac dinh `https://propertyplus.com.vn`): ten mien cho canonical, hreflang, og:url. Khac domain chinh thi sitemap cung doi domain theo.
+- `PP_LIVE_FORMS=1`: form dat lich / tu van GUI THAT len Admin. Mac dinh chi chay thu (tra "da nhan" nhung khong gui lead) - dung de test tren may.
+- `PP_NOINDEX=1`: dung cho server TEST - moi trang noindex (meta + header X-Robots-Tag), robots.txt `Disallow: /`. Huong dan dua len server: `HUONG-DAN-TRIEN-KHAI.md`.
+- `PP_INDEX=0`: tat chi muc can ho. Mac dinh server dung 1 chi muc moi can dang cho thue (~2.160 can / 565 toa, `data/apt-index.json`), lam moi moi `PP_INDEX_TTL` phut (60), vi API danh sach chi tra 12 can/lan.
+
+## Ky thuat
+- Khong thu vien npm. Server `server.mjs`; trang o `src/pages/*.mjs` (HTML dung san tren server); CSS/JS viet tay o `public/` (phuc vu tai `/assets/`).
+- Ban do: Leaflet 1.9.4 (cdnjs) + nen Esri World Dark Gray (bat buoc ghi nguon Esri). Khi len san xuat nen dung nha cung cap tile co giay phep thuong mai (Esri/ArcGIS, Mapbox, MapTiler...).
+- Font tu luu o `public/fonts` (`node tools/fetch-fonts.mjs`): Prata (tieu de), Be Vietnam Pro (chu). Shippori Mincho (tieu de tieng Nhat) nap tu Google chi tren trang /ja.
+- Anh: logo va logo khach hang lay tu web Angular cu (PPlusAngularResi); nguon ghi trong tung file (`impeccable embed-prompt --read <anh>`). Anh can ho/toa nha lay tu API.
+- Mobile: 1 diem chuyen, <=1024px la giao dien dien thoai/may tinh bang.
+- `tools/shot.mjs`: chup trang bang Chrome headless rieng (khong dong Chrome cua ban). `tools/import-legacy-redirects.mjs`: chuyen bang redirect cua theme WP sang JSON.
+- `_office-legacy/`: ma cua ban thiet ke lai web Office ma du an nay duoc tach ra; khong file nao con dung toi.

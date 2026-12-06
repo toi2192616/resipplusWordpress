@@ -1,0 +1,138 @@
+// Client goi cung API .NET voi theme WordPress Resi (inc/api-client.php). Cache TTL trong bo nho, gop request trung nhau,
+// tra ban cu (stale) khi API loi. Backend tra 302 -> trang dang nhap khi ban ghi KHONG ton tai: coi la "khong co" (null).
+import { ADMIN, junkAlias } from './util.mjs';
+
+const cache = new Map();      // key -> { t, v }
+const inflight = new Map();   // key -> Promise
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
+
+async function call(url, init, ttl, timeout = 15000) {
+  const key = url + (init?.body || '');
+  const hit = cache.get(key);
+  const now = Date.now();
+  if (hit && now - hit.t < ttl * 1000) return hit.v;
+  if (inflight.has(key)) return inflight.get(key);
+  const p = (async () => {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeout);
+      const r = await fetch(url, { ...init, redirect: 'manual', signal: ctrl.signal, headers: { Accept: 'application/json', 'User-Agent': UA, ...(init?.headers || {}) } });
+      clearTimeout(timer);
+      if (r.status >= 300 && r.status < 400) { cache.set(key, { t: now, v: null }); return null; } // khong ton tai
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const v = await r.json();
+      cache.set(key, { t: now, v });
+      return v;
+    } catch (e) {
+      if (hit) return hit.v;
+      console.warn('[api] fail', url.slice(0, 160), e.message);
+      return undefined; // undefined = loi tam thoi (khac null = khong ton tai)
+    } finally { inflight.delete(key); }
+  })();
+  inflight.set(key, p);
+  return p;
+}
+
+export const apiGet = (path, query = {}, ttl = 600, timeout) => {
+  const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+  return call(`${ADMIN}/${path.replace(/^\/+/, '')}${qs ? '?' + qs : ''}`, { method: 'GET' }, ttl, timeout);
+};
+export const apiPost = (path, payload, ttl = 300, timeout) =>
+  call(`${ADMIN}/${path.replace(/^\/+/, '')}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(payload) }, ttl, timeout);
+
+const res = (x) => (x === undefined ? undefined : x?.result ?? null);
+
+export const getHome = async (lang) => res(await apiGet(`${lang}/Home/GetIndex`, {}, 600));
+export const getHeader = async (lang) => {
+  const r = res(await apiGet(`${lang}/Home/HeaderInvokeAsync`, {}, 1800));
+  if (r) delete r.apartmentVilla; // biet thu da bo khoi site tu 13/9/2026
+  return r;
+};
+export const getFooter = async (lang) => res(await apiGet(`${lang}/Home/FooterInvokeAsync`, {}, 1800));
+export const getSuggest = async (lang) => res(await apiGet(`${lang}/Home/_GetIndexSuccess`, {}, 1800)) || [];
+export const getAllDistrict = async (lang) => res(await apiGet(`${lang}/Apartment/_GetAllDistrict`, {}, 1800)) || [];
+export const getAbout = async (lang) => res(await apiGet(`${lang}/About/GetIndex`, {}, 1800));
+export const getAboutSub = async (lang, id, alias) => res(await apiGet(`${lang}/About/TinTucHoatDong`, { id, alias }, 1800));
+export const getBlogs = async (lang, catalogid = '', page = 1) => res(await apiGet(`${lang}/Blogs/GetIndex`, { catalogid, page }, 600));
+export const getBlog = async (lang, id, alias) => {
+  const r = await apiGet(`${lang}/Blogs/GetDetail`, { id, alias }, 900, 25000);
+  return r === undefined ? undefined : r; // giu ca isRedirect/redirectUrl o cap ngoai
+};
+export const getAuthor = async (lang, alias) => res(await apiGet(`${lang}/Blogs/GetDetailTacGia`, { alias }, 1800));
+export const getEasyLiving = async (lang, id) => res(await apiGet(`${lang}/EasyLiving/_Detail`, { id }, 1800));
+
+/** Chi tiet can ho. Tham so project co the la alias EN (ban JA cung tra dung theo id). */
+export const getApartment = async (lang, id, province, district, project) =>
+  res(await apiGet(`${lang}/Apartment/_GetDetail`, { id, province, district, project }, 900, 20000));
+/** Chi tiet du an (toa nha). Ban EN ~2MB -> timeout dai. */
+export const getProject = async (lang, id) => res(await apiGet(`${lang}/Project/Detail`, { id }, 900, 25000));
+/** Dia chi du an theo ngon ngu (nhe). */
+export const getProjectLite = async (lang, id) => res(await apiGet(`${lang}/Project/_Project`, { id }, 43200, 8000));
+/** Trang khu vuc: tinh (alias rong) hoac quan / vung / so phong ngu. */
+export const getReference = async (lang, province, alias) => alias
+  ? res(await apiGet(`${lang}/Reference/GetIndex`, { province, alias }, 1800))
+  : res(await apiGet(`${lang}/Reference/GetIndexProvince`, { alias: province }, 1800));
+
+/** Khoa bang chuyen huong: giai ma %XX, chu thuong, bo "/" cuoi (giong pplus_legacy_redirect_key cua theme). */
+export function redirectKey(p) {
+  let s = String(p || '').trim();
+  try { s = decodeURIComponent(s); } catch { /* giu nguyen */ }
+  s = s.toLowerCase();
+  return s.length > 1 ? s.replace(/\/+$/, '') : s;
+}
+
+/** Redirect 301 do Admin quan ly (Home/GetLogUrlSite): khop duong dan da chuan hoa (redirectKey). */
+export async function getRedirectMap() {
+  const data = await apiGet('Home/GetLogUrlSite', {}, 1800);
+  const map = new Map();
+  for (const row of data?.result || []) {
+    if (row.isActive === false) continue;
+    const from = redirectKey(row.alias);
+    const to = String(row.aliasRedirect || '').trim();
+    if (from.startsWith('/') && to) map.set(from, to);
+  }
+  return map;
+}
+
+/** zone_stringify (4 goc, ten goc khong tin duoc) -> { ne_lat, ne_lng, sw_lat, sw_lng }. */
+export function zoneBounds(raw) {
+  if (!raw) return null;
+  try {
+    const z = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const lats = [z.BlLocationLat, z.BrLocationLat, z.TlLocationLat, z.TrLocationLat].map(Number).filter(Number.isFinite);
+    const lngs = [z.BlLocationLng, z.BrLocationLng, z.TlLocationLng, z.TrLocationLng].map(Number).filter(Number.isFinite);
+    if (lats.length < 2 || lngs.length < 2) return null;
+    return { ne_lat: Math.max(...lats), ne_lng: Math.max(...lngs), sw_lat: Math.min(...lats), sw_lng: Math.min(...lngs) };
+  } catch { return null; }
+}
+
+/** Ha Noi: tam + hop gioi han rong (dung khi ve ban do / tim theo khu vuc). */
+export const HANOI = { alias: 'ha-noi', vi: 'Hà Nội', en: 'Hanoi', ja: 'ハノイ', center: [21.045, 105.82], zoom: 13 };
+
+/**
+ * 1 lan goi Apartment/_GetApartments (12 can). f: bo loc API da chuan hoa.
+ * Luon ep apartmentTypeList "1,2" (bo biet thu).
+ */
+export const getApartmentsRaw = (lang, f) => apiPost(`${lang}/Apartment/_GetApartments`, { ...f, apartmentTypeList: '1,2' }, 300, 20000);
+
+/** Ban JA: alias du an trong urlHerf hay bi rac ("--"). Lay alias EN cung can (theo id) tu 1 lan goi EN song song. */
+export function jaPathFixer(enItems) {
+  const byId = new Map((enItems || []).map((x) => [Number(x.apartmentId), String(x.urlHerf || '').trim().replace(/^\/+|\/+$/g, '')]));
+  return (href, o) => {
+    const segs = href.split('/');
+    if (segs.length >= 5 && !junkAlias(segs[4])) return href;
+    const en = byId.get(Number(o.apartmentId));
+    return en || href;
+  };
+}
+
+/** Goi y ten du an (o tim kiem). */
+export async function suggestProjects(lang, q) {
+  const text = String(q || '').trim();
+  if (text.length < 2) return [];
+  const r = await apiGet(`${lang}/Apartment/_GetFilterGroupList`, { FilterText: text }, 1800);
+  const list = r?.result?.data?.projectNameList || r?.result?.projectNameList || [];
+  const seen = new Set();
+  return list.map((x) => ({ id: Number(x.projectId), name: String(x.projectName || '').trim() }))
+    .filter((x) => x.id > 0 && x.name && !seen.has(x.id) && seen.add(x.id)).slice(0, 8);
+}

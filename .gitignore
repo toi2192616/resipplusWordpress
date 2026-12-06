@@ -1,0 +1,11 @@
+# Cong cu / ket qua rieng tren may thiet ke - khong dua len git
+.claude/
+.impeccable/
+graphify-out/
+_office-legacy/
+TONG-QUAN-LOCAL.html
+# Chi muc can ho: server tu dung lai khi chay (~1 phut) va ghi de lien tuc -> khong commit (tranh xung dot khi git pull)
+data/apt-index.json
+node_modules/
+*.log
+.env

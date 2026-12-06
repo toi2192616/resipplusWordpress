@@ -1,0 +1,102 @@
+// Trang toa nha (du an): /{lang}/{goc}/{tinh}/{quan}/{alias}-{pid}. Du lieu: Project/Detail (models.projectModel) + chi muc can.
+// H1 giong site goc: "{tieu de} | Gia Thue mm/yyyy" (phan ngay in nho). Moi can dang trong cua toa, nhom theo so phong ngu.
+import { esc, usd } from '../util.mjs';
+import { tFor, paths } from '../i18n.mjs';
+import { layout } from '../layout.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs } from '../seo.mjs';
+import { projectModel } from '../models.mjs';
+import { getNav } from '../menu.mjs';
+import { icon, num, unavailableBody } from '../page-parts.mjs';
+import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine } from '../detail-parts.mjs';
+import { stripHtml } from '../util.mjs';
+
+const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
+
+export default async function project({ lang, params, rawPath, url }) {
+  const t = tFor(lang), p = paths(lang);
+  const m = await projectModel(lang, { province: params.province, district: params.district, seg: params.seg || params.project }, safeDecode(rawPath));
+  if (m.redirect) return { redirect: m.redirect + url.search };
+  if (m.status === 503) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
+  if (m.status !== 200) return (await import('./notfound.mjs')).default({ lang });
+
+  const [nav, phone] = await Promise.all([getNav(lang), contactPhone(lang)]);
+  const dHref = districtHref(lang, nav, m.dslug);
+  const crumbs = [
+    { name: t('Trang chủ', 'Home', 'ホーム'), url: p.home },
+    { name: t('Căn hộ cho thuê', 'Apartments for rent', '賃貸アパート'), url: p.list },
+    { name: t('Hà Nội', 'Hanoi', 'ハノイ'), url: p.province('ha-noi') },
+    m.district ? { name: m.district, url: dHref } : null,
+    { name: m.name, url: m.canonical },
+  ].filter(Boolean);
+
+  const now = new Date();
+  const h1Main = m.heading || m.name;
+  const h1Tail = `${t('Giá Thuê', 'Rental Price', '賃料')} ${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+  const s = m.stats;
+  const range = s.min && s.max && s.min !== s.max ? `${usd(s.min)} – ${usd(s.max)}` : usd(s.min || s.max);
+  const homesT = s.total ? t(`${num(s.total, lang)} căn đang trống`, `${num(s.total, lang)} home${s.total > 1 ? 's' : ''} available`, `空室${num(s.total, lang)}件`) : '';
+
+  // Can theo so phong ngu
+  const byBeds = new Map();
+  for (const u of m.units) { if (!byBeds.has(u.beds)) byBeds.set(u.beds, []); byBeds.get(u.beds).push(u); }
+  const bedHead = (b, n) => `${b ? t(`${b} phòng ngủ`, `${b} bedroom${b > 1 ? 's' : ''}`, `${b}LDK`) : t('Studio', 'Studio', 'スタジオ')} <span class="num">(${n})</span>`;
+  const homes = m.units.length
+    ? [...byBeds].map(([b, arr]) => `<div class="ugrp"><h3 class="dsec__h3">${bedHead(b, arr.length)}</h3>${unitRows(lang, arr)}</div>`).join('')
+    : `<div class="empty"><p>${t('Hiện tòa nhà này chưa có căn trống. Hãy để lại yêu cầu, chúng tôi sẽ báo khi có căn phù hợp.', 'No home in this building is free right now. Leave a request and we will tell you when one becomes available.', '現在、この建物に空室はございません。ご希望をお知らせいただければ、空室が出た際にご連絡いたします。')}</p><p><a class="link" href="${esc(dHref)}">${esc(t(`Xem căn trống khác ở ${m.district}`, `See available homes in ${m.district}`, `${m.district}の空室を見る`))} ${icon.arrow}</a></p></div>`;
+
+  const f = m.facts;
+  const facts = factList([
+    [t('Năm hoàn thành', 'Completed', '竣工'), f.year ? `<span class="num">${f.year}</span>` : ''],
+    [t('Quy mô', 'Size', '規模'), esc(f.size)],
+    [t('Tiêu chuẩn', 'Standard', 'グレード'), esc(f.standard)],
+    [t('Diện tích căn', 'Apartment sizes', '専有面積'), esc(f.areas)],
+    [t('Loại phòng', 'Layouts', '間取り'), esc(f.beds)],
+    [t('Điện dự phòng', 'Backup power', '非常用電源'), esc(f.power)],
+    [t('Nước nóng', 'Hot water', '給湯'), esc(f.water)],
+    [t('Chỗ đỗ ô tô', 'Car parking', '駐車場'), f.parking ? t('Có', 'Yes', 'あり') : ''],
+  ]);
+  const priceInfo = f.priceInfo ? `<details class="pinfo"><summary>${t('Bảng giá tham khảo của tòa nhà', 'Building price notes', '建物の賃料の目安')}</summary><p>${esc(f.priceInfo).replace(/\n/g, '<br>')}</p></details>` : '';
+  const svc = servicesHtml(lang, m);
+  const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
+  const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
+
+  const body = `${gallery(lang, m.photos)}
+<div class="paper dpage">
+  <div class="wrap dpage__in">
+    <div class="dmain">
+      <header class="dhead">
+        ${crumbsHtml(lang, crumbs)}
+        <h1 class="dhead__h1">${esc(h1Main)}<span class="dhead__tail"><span class="sr"> | </span>${esc(h1Tail)}</span></h1>
+        <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
+        ${s.total ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${t('/tháng', '/month', '/月')}</small></li>` : ''}</ul>` : ''}
+        ${m.intro ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
+      </header>
+      <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone })}</div>
+      <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}</section>
+      ${facts || priceInfo ? `<section class="dsec" aria-labelledby="s-bld"><h2 id="s-bld" class="dsec__h">${t('Tòa nhà', 'The building', '建物の概要')}</h2>${facts}${priceInfo}</section>` : ''}
+      ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
+      ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
+      ${m.article && !wrongLang(lang, m.article) ? `<section class="dsec" aria-labelledby="s-art"><h2 id="s-art" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2><div class="prose clamp" data-clamp>${m.article}</div></section>` : ''}
+      ${faq}
+      ${viewingBlock(lang, { subject: m.name, source: m.canonical, consultants: [] })}
+    </div>
+    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone })}</aside>
+  </div>
+</div>`;
+
+  const ld = [ldBreadcrumb(crumbs), {
+    '@context': 'https://schema.org', '@type': 'ApartmentComplex', name: m.name, url: abs(m.canonical),
+    address: m.address ? { '@type': 'PostalAddress', streetAddress: m.address, addressLocality: 'Hà Nội', addressCountry: 'VN' } : undefined,
+    geo: m.lat && m.lng ? { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } : undefined,
+    image: m.photos.slice(0, 6).map((x) => x.big),
+    numberOfAvailableAccommodationUnits: s.total ? { '@type': 'QuantitativeValue', value: s.total } : undefined,
+  }];
+  if (m.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: m.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: stripHtml(q.a) } })) });
+
+  const html = await layout({
+    lang, title: m.title, desc: m.desc, canonical: m.canonical, alts: m.alts, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+    image: m.photos[0]?.big, nav: 'areas', map: !!near, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
+    jsonld: ld,
+  });
+  return { html };
+}

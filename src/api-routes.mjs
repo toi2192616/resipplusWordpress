@@ -1,0 +1,84 @@
+// Endpoint JSON noi bo cho JS phia trinh duyet: ket qua tim can (fragment + ghim), danh sach yeu thich, form tu van.
+import { parseQuery, runFinder, scopeFromReference } from './finder-query.mjs';
+import { index, aptPath, projectPath, districtName } from './apt-index.mjs';
+import { getReference } from './api.mjs';
+import { enSlugOf } from './apt-index.mjs';
+
+/** Pham vi an cua trang khu vuc (?scope=alias), de loc tiep tren trang do khong lam rong pham vi. */
+async function scopeOf(lang, url) {
+  const alias = String(url.searchParams.get('scope') || '').trim();
+  if (!alias) return {};
+  const ref = await getReference(lang, 'ha-noi', alias);
+  const rf = ref?.filter;
+  const dslug = rf?.district ? enSlugOf(String(ref?.dataSelected?.aliasEn || alias)) : '';
+  return scopeFromReference(rf, dslug);
+}
+
+async function finder({ url, lang }) {
+  const f = parseQuery(Object.fromEntries(url.searchParams));
+  const scope = await scopeOf(lang, url);
+  const r = await runFinder(lang, f, scope);
+  if (!r.ok) return { status: 502, json: { error: 'upstream' } };
+  const view = await import('./finder-view.mjs');
+  return { json: { total: r.total, buildings: r.buildings, page: r.page, pages: r.pages, html: view.resultsHtml(lang, f, r, url.searchParams.get('base') || ''), summary: view.summaryText(lang, f, r), pins: r.pagePins || r.pins } };
+}
+
+/** Thong tin gon cua cac can trong danh sach yeu thich (localStorage, id can). */
+async function units({ url, lang }) {
+  const ids = String(url.searchParams.get('ids') || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, 40);
+  const s = index();
+  if (!s) return { json: { items: [], pending: true } };
+  const by = new Map(s.items.map((x) => [x.id, x]));
+  const items = ids.map((id) => by.get(id)).filter(Boolean).map((x) => ({
+    id: x.id, pid: x.pid, project: x.project, floor: x.floor, price: x.price, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
+    photo: x.photoSmall || x.photo, district: districtName(x.dslug, lang, x.dname), path: aptPath(x, lang), projectPath: projectPath(x, lang),
+  }));
+  return { json: { items, missing: ids.filter((id) => !by.has(id)) } };
+}
+
+async function advise({ body, lang }) {
+  try {
+    const m = await import('./advise.mjs');
+    return await m.default({ lang, body });
+  } catch (e) {
+    console.error('[advise]', e);
+    return { status: 500, json: { ok: false, message: 'server' } };
+  }
+}
+
+/** Moi toa nha (1 ghim / toa) cho ban do trang chu - tai sau khi trang hien, khong lam nang HTML. */
+async function pins({ lang }) {
+  const r = await runFinder(lang, parseQuery({}), {});
+  if (!r.ok) return { status: 502, json: { error: 'upstream' } };
+  return { json: { pins: r.pins }, cache: 300 };
+}
+
+/** Sieu thi gan nhat cua 1 toa (the noi tren ban do). Du lieu Project/Detail (specialLocationList loai 12/13) - API khong danh dau
+ *  sieu thi Nhat, nen chi noi "sieu thi gan nhat". Cache 1 ngay o trinh duyet; api.mjs tu cache 15 phut. */
+async function near({ url, lang }) {
+  const pid = parseInt(url.searchParams.get('pid') || '', 10);
+  if (!(pid > 0)) return { status: 400, json: { error: 'pid' } };
+  const [{ getProject }, { nearby }, { walkText }] = await Promise.all([import('./api.mjs'), import('./models.mjs'), import('./page-parts.mjs')]);
+  const d = await getProject(lang, pid);
+  const pd = d?.projectDetail;
+  if (d === undefined) return { status: 503, json: { market: null } };
+  if (!pd) return { json: { market: null }, cache: 3600 };
+  const lat = Number(pd.lat) || 0, lng = Number(pd.lng) || 0;
+  // Uu tien sieu thi (loai 12) - khach Nhat hoi sieu thi truoc; khong co moi lay cho (loai 13). API khong phan biet sieu thi Nhat.
+  const all = nearby(d.specialLocationList || pd.specialLocationList, lat, lng, lang).sort((x, y) => x.km - y.km);
+  const m = all.find((n) => n.type === 12) || all.find((n) => n.type === 13);
+  return { json: { market: m && lat ? { name: m.name, walk: walkText(m.km, lang), type: m.type } : null }, cache: 86400 };
+}
+
+/** Form Dang ky dich vu / Dang ky cho thue nha (src/svc-forms.mjs - mac dinh chay thu). */
+const svcForm = (kind) => async ({ body, lang }) => {
+  try {
+    const m = await import('./svc-forms.mjs');
+    return await m.default({ kind, lang, body });
+  } catch (e) {
+    console.error('[svc-form]', e);
+    return { status: 500, json: { ok: false, message: 'server' } };
+  }
+};
+
+export const routes = { '/api/finder': finder, '/api/units': units, '/api/advise': advise, '/api/pins': pins, '/api/near': near, '/api/svc-register': svcForm('service'), '/api/owner-register': svcForm('owner') };

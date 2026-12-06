@@ -1,0 +1,151 @@
+/* Dich vu / Chu nha: mat giay, so thu tu Prata lon thay hinh minh hoa phang cua ban goc, video that cua cong ty,
+   bang chuyen vien (anh chan dung) cuoi trang. Form dang ky: luoi 2-3 cot tren may tinh, 1 cot tren dien thoai. */
+
+.svc__eyebrow { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--brass); margin-top: 6px; }
+.lang-ja .svc__eyebrow { letter-spacing: .08em; }
+.svc .phead { margin-bottom: 24px; }
+.svc .phead__h1 { margin-top: 0; max-width: 28ch; }
+
+/* Tab giua cac trang cung nhom (lien ket that -> Google doc duoc) */
+.svc__tabs { margin-bottom: clamp(36px, 5vw, 56px); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.svc__tabs::-webkit-scrollbar { display: none; }
+.svc__tabs ul { display: flex; gap: 6px; min-width: max-content; }
+.svc__tabs a { position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; color: var(--ink-2) !important; text-decoration: none; font-weight: 500; font-size: .9375rem; white-space: nowrap; }
+.svc__tabs a:hover { color: var(--ink) !important; }
+.svc__tabs a[aria-current="page"] { color: var(--ink) !important; font-weight: 600; }
+.svc__tabs a[aria-current="page"]::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: var(--brass); }
+
+.svc__sec + .svc__sec, .svc__two + .svc__sec, .svc__sec + .svc__two { margin-top: clamp(48px, 6vw, 80px); }
+.svc__body + .svc__sec { margin-top: clamp(56px, 7vw, 96px); }
+.svc__h2 { font: 400 var(--fs-h2)/1.3 var(--f-display); color: var(--ink); max-width: 30ch; }
+.svc__h3 { display: flex; align-items: baseline; gap: 14px; font: 400 1.35rem/1.35 var(--f-display); color: var(--ink); margin-bottom: 22px; }
+.svc__h3 .num { font-size: 1rem; color: var(--brass); }
+.lang-ja .svc__h2, .lang-ja .svc__h3, .lang-ja .steps__h, .lang-ja .qa__q, .lang-ja .pcard__n { font-family: var(--f-ja); font-weight: 600; }
+.svc__lead { margin-top: 10px; max-width: 62ch; color: var(--ink-2); line-height: 1.7; }
+
+/* Buoc / hang muc: so thu tu lon, bieu tuong net manh, khong khung the */
+.steps { display: grid; gap: 36px 40px; }
+.steps--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.steps--line { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 32px; gap: 28px; }
+.steps__i { position: relative; display: grid; align-content: start; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.steps__n { font: 400 .875rem/1 var(--f-display); color: var(--brass); letter-spacing: .04em; }
+.steps__ic { color: var(--ink); width: 32px; height: 32px; }
+.steps__h { font: 400 1.2rem/1.35 var(--f-display); color: var(--ink); }
+.steps__i p { color: var(--ink-2); font-size: .9375rem; line-height: 1.65; }
+.steps--plain .steps__i { padding: 22px 22px 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--white); }
+.steps--stack { grid-template-columns: none; gap: 24px; }
+.steps--stack .steps__i { grid-template-columns: 32px 1fr; column-gap: 16px; padding-top: 16px; }
+.steps--stack .steps__n { grid-column: 1 / -1; }
+.steps--stack .steps__ic { grid-row: span 2; }
+
+/* Dai noi bat (nen giay dam hon) */
+.svc__sec--band { padding: clamp(32px, 4vw, 52px); border-radius: var(--r-lg); background: var(--paper-2); }
+.svc__sec--band .steps__i { border-top-color: #C3CDD6; }
+
+/* Lich bao duong dinh ky */
+.svc__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); }
+.sched { display: grid; }
+.sched__r { display: grid; grid-template-columns: minmax(130px, 38%) 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.sched__r:last-child { border-bottom: 1px solid var(--line); }
+.sched dt { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sched dd { margin: 0; color: var(--ink-2); line-height: 1.6; }
+
+/* Cam ket / loi keu goi: nen toi, chu suong, 1 nut vang */
+.svc__promise { padding: clamp(32px, 4vw, 56px); border-radius: var(--r-lg); background: var(--water); color: var(--mist); display: grid; gap: 14px; justify-items: start; }
+.svc__promise .svc__h2 { color: #fff; }
+.svc__promise p { max-width: 66ch; color: var(--silver); line-height: 1.7; }
+.svc__promise .btn { margin-top: 8px; }
+
+/* Hoi - dap cho chu nha */
+.qa { display: grid; }
+.qa__i { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 24px; padding: clamp(28px, 3.5vw, 44px) 0; border-top: 1px solid var(--line); }
+.qa__i:last-child { border-bottom: 1px solid var(--line); }
+.qa__n { font: 400 clamp(2.2rem, 1.6rem + 2vw, 3.4rem)/1 var(--f-display); color: var(--brass); opacity: .85; }
+.qa__q { font: 400 clamp(1.3rem, 1.15rem + .5vw, 1.6rem)/1.35 var(--f-display); color: var(--ink); max-width: 34ch; margin-bottom: 14px; }
+.qa__a { display: grid; gap: 10px; max-width: 64ch; color: var(--ink-2); line-height: 1.75; }
+.ticks { display: grid; gap: 10px; margin-top: 4px; }
+.ticks li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.ticks svg { color: var(--brass); margin-top: 3px; }
+
+/* Video that cua cong ty (chi tai YouTube khi bam) */
+.vids { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 26px; }
+.vid { display: grid; gap: 10px; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; }
+.vid__ph { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r); background: var(--water); }
+.vid__ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.vid:hover .vid__ph img { transform: scale(1.03); }
+.vid__ph iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vid__play { position: absolute; left: 16px; bottom: 16px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(13, 28, 39, .82); color: var(--lantern); border: 1px solid rgba(228, 184, 102, .5); transition: transform .25s var(--ease), background-color .2s var(--ease); }
+.vid:hover .vid__play { transform: scale(1.06); background: var(--water); }
+.vid__t { font: 400 1.05rem/1.4 var(--f-display); }
+.lang-ja .vid__t { font-family: var(--f-ja); font-weight: 600; }
+.vid.is-playing { cursor: default; }
+
+/* Chuyen vien: chu ben trai, 2 chan dung ben phai (anh nen xam studio -> khung bo goc, vien mong) */
+.svc__people { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 72px); align-items: center; margin-top: clamp(56px, 7vw, 96px); padding-top: clamp(40px, 5vw, 64px); border-top: 1px solid var(--line); }
+.svc__people-t { display: grid; gap: 12px; justify-items: start; }
+.svc__people-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.svc__people-cta .btn--line { color: var(--ink); }
+.svc__faces { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.pcard { display: grid; gap: 4px; }
+.pcard__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-lg); background: #5E6366; margin-bottom: 10px; }
+.pcard__ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
+.pcard:hover .pcard__ph img { transform: scale(1.025); }
+.pcard:nth-child(2) { transform: translateY(28px); }
+.pcard__n { font: 400 1.2rem/1.3 var(--f-display); color: var(--ink); }
+.pcard__r { font-size: var(--fs-small); color: var(--ink-2); }
+.pcard__tel { margin-top: 6px; font-size: var(--fs-small); color: var(--brass) !important; text-decoration: none; font-weight: 600; }
+.pcard__tel:hover { text-decoration: underline; }
+
+/* Form dang ky */
+.sform { display: grid; gap: 28px; max-width: 920px; }
+.sform__set { margin: 0; padding: clamp(22px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--white); display: grid; gap: 16px; min-width: 0; }
+.sform__lg { float: left; width: 100%; padding: 0; font: 400 1.3rem/1.35 var(--f-display); color: var(--ink); }
+.lang-ja .sform__lg { font-family: var(--f-ja); font-weight: 600; }
+.sform__lg + * { clear: both; }
+.sform__hint { font-size: var(--fs-small); color: var(--ink-2); line-height: 1.6; }
+.sform__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 18px; }
+.sform__grid--opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.field__l { font-size: var(--fs-xs); font-weight: 500; color: var(--ink-2); }
+.field--unit { position: relative; }
+.field--unit input { padding-right: 46px; }
+.field__u { position: absolute; right: 14px; bottom: 13px; font-size: .875rem; color: var(--ink-2); pointer-events: none; }
+.pricein { display: grid; grid-template-columns: 1fr 96px; }
+.pricein input { border-radius: 10px 0 0 10px; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); background: var(--white); font-size: 1rem; }
+.pricein select { border-radius: 0 10px 10px 0; border: 1px solid var(--line); border-left: 0; min-height: 46px; padding: 0 12px; background: var(--paper); font-weight: 600; cursor: pointer; }
+.segs { display: flex; gap: 6px; }
+.segs label { flex: 1; }
+.segs input { position: absolute; opacity: 0; pointer-events: none; }
+.segs span { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); cursor: pointer; font-size: .9375rem; }
+.segs input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+.segs input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 2px; }
+.tick { display: flex; align-items: flex-start; gap: 12px; font-size: .9375rem; color: var(--ink); cursor: pointer; line-height: 1.5; }
+.tick input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ink); flex: none; }
+.tick--inline { align-self: end; min-height: 46px; align-items: center; }
+.tick [aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 2px; }
+.drop-in { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 120px; padding: 20px; border: 1.5px dashed #AEBAC5; border-radius: var(--r); background: var(--paper); color: var(--ink-2); text-align: center; cursor: pointer; transition: border-color .2s var(--ease), background-color .2s var(--ease); }
+.drop-in:hover, .drop-in.is-over { border-color: var(--brass); background: #F7F3EA; }
+.drop-in input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop-in strong { color: var(--ink); }
+.drop-in__ic { color: var(--brass); }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.thumbs:empty { display: none; }
+.thumbs li { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--paper-2); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.thumbs button { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(10, 18, 25, .78); color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.sform__go { justify-self: start; min-width: 280px; min-height: 54px; font-size: 1.0625rem; }
+
+@media (max-width: 1024px) {
+  .steps--3, .steps--line { grid-template-columns: 1fr 1fr; }
+  .svc__two, .svc__people { grid-template-columns: 1fr; }
+  .vids { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(240px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .vids > li { scroll-snap-align: start; }
+  .sform__grid { grid-template-columns: 1fr 1fr; }
+  .pcard:nth-child(2) { transform: none; }
+}
+@media (max-width: 560px) {
+  .steps--3, .steps--line { grid-template-columns: 1fr; gap: 26px; }
+  .qa__i { grid-template-columns: 1fr; gap: 6px; }
+  .sform__grid, .sform__grid--opts { grid-template-columns: 1fr; }
+  .sform__go { width: 100%; min-width: 0; }
+  .sched__r { grid-template-columns: 1fr; gap: 4px; }
+}

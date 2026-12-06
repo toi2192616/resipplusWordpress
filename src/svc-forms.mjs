@@ -1,0 +1,71 @@
+// Form "Dang ky dich vu" (/service/...-4) va "Dang ky cho thue nha" (/owner/...). MAC DINH CHAY THU: khong gui lead that.
+// Chi khi PP_LIVE_FORMS=1 moi chuyen tiep sang API that voi DUNG payload cua theme WP Resi:
+//   - {lang}/Service/IssueLeaseApartmentService (inc/service-register-route.php)
+//   - {lang}/Owner/IssueNewApartment (inc/owner-register-route.php) - kem PhotoList base64.
+// Kiem tra giong goc: email hop le + so dien thoai 9-11 chu so + dong y dieu khoan.
+import { ADMIN } from './util.mjs';
+import { tFor } from './i18n.mjs';
+
+const CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(8) + String.fromCharCode(11, 12) + String.fromCharCode(14) + '-' + String.fromCharCode(31) + ']', 'g');
+const clean = (s, max = 150) => String(s ?? '').replace(CTRL, '').trim().slice(0, max);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_PHOTOS = 10;
+
+export default async function svcForm({ kind, lang, body }) {
+  const t = tFor(lang);
+  let d;
+  try { d = JSON.parse(body || '{}'); } catch { return { status: 400, json: { ok: false, message: t('Dữ liệu không hợp lệ.', 'Invalid request.', '送信内容を確認できませんでした。') } }; }
+  if (clean(d.website, 100)) return { json: { ok: true, message: t('Đã nhận yêu cầu.', 'Request received.', 'ご依頼を承りました。') } };
+
+  const name = clean(d.OwnerName, 100), email = clean(d.OwnerEmail, 100);
+  let phone = clean(d.OwnerMobile, 30).replace(/[\s.\-()]/g, '');
+  if (phone.startsWith('+84')) phone = '0' + phone.slice(3); else if (phone.startsWith('+')) phone = phone.slice(1);
+  const fail = (field, message) => ({ json: { ok: false, field, message } });
+  if (!email) return fail('OwnerEmail', t('Vui lòng nhập email.', 'Please enter your email.', 'メールアドレスをご入力ください。'));
+  if (!EMAIL_RE.test(email)) return fail('OwnerEmail', t('Email không đúng định dạng.', 'That email address does not look right.', 'メールアドレスの形式をご確認ください。'));
+  if (!phone) return fail('OwnerMobile', t('Vui lòng nhập số điện thoại.', 'Please enter your phone number.', 'お電話番号をご入力ください。'));
+  if (!/^\d{9,11}$/.test(phone)) return fail('OwnerMobile', t('Số điện thoại cần 9–11 chữ số.', 'Phone numbers need 9–11 digits.', 'お電話番号は9〜11桁の数字でご入力ください。'));
+  if (!d.DongYDieuKhoan) return fail('DongYDieuKhoan', t('Vui lòng đồng ý với điều khoản để tiếp tục.', 'Please accept the terms to continue.', '利用規約へのご同意をお願いいたします。'));
+
+  let url, payload, okMsg, info;
+  if (kind === 'service') {
+    const price = (Array.isArray(d.InputPrice) ? d.InputPrice : []).slice(0, 30).map((r) => ({ name: clean(r?.name, 120), type: Number(r?.type) || 0, value: clean(r?.value, 120) })).filter((r) => r.name);
+    payload = {
+      OwnerName: name, OwnerEmail: email, OwnerMobile: phone,
+      ProjectName: clean(d.ProjectName), BuildingName: clean(d.BuildingName), Area: clean(d.Area, 20), FloorNo: clean(d.FloorNo, 20),
+      RoomNo: clean(d.RoomNo, 20), BedroomQty: clean(d.BedroomQty, 5), PersonQty: clean(d.PersonQty, 5), DongYDieuKhoan: true, InputPrice: price,
+    };
+    url = `${ADMIN}/${lang}/Service/IssueLeaseApartmentService`;
+    okMsg = t('Đăng ký dịch vụ thành công, chúng tôi sẽ liên hệ lại sớm nhất!', 'Your service registration was successful, we will contact you soon!', 'サービスのお申込みを承りました。担当者より追ってご連絡いたします。');
+    info = { options: price.length };
+  } else {
+    const photos = (Array.isArray(d.PhotoList) ? d.PhotoList : []).filter((x) => typeof x === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(x)).slice(0, MAX_PHOTOS);
+    payload = {
+      OwnerName: name, OwnerEmail: email, OwnerMobile: phone,
+      NameProject: clean(d.NameProject), NameBuilding: clean(d.NameBuilding), NumberFloor: clean(d.NumberFloor, 20), NumberApartment: clean(d.NumberApartment, 20),
+      Area: clean(d.Area, 20), Bedroom: clean(d.Bedroom, 5), WCroom: clean(d.WCroom, 5), NTT: clean(d.NTT, 40), Remarks: clean(d.Remarks, 1500),
+      IsNegotiatePrice: !!d.IsNegotiatePrice, TotalPrice: clean(d.TotalPrice, 20), TotalPriceUnit: ['VND', 'USD', 'JPY'].includes(d.TotalPriceUnit) ? d.TotalPriceUnit : 'VND',
+      PhotoList: photos, FavoriteLink: clean(d.FavoriteLink, 300),
+    };
+    url = `${ADMIN}/${lang}/Owner/IssueNewApartment`;
+    okMsg = t('Đăng ký cho thuê nhà thành công, chúng tôi sẽ liên hệ lại sớm nhất!', 'Your leasing registration was successful, we will contact you soon!', '物件のご登録を承りました。担当者より追ってご連絡いたします。');
+    info = { photos: photos.length, kb: Math.round(photos.reduce((s, x) => s + x.length, 0) / 1024) };
+  }
+
+  if (process.env.PP_LIVE_FORMS !== '1') {
+    console.log(`[${kind}-register] DRY-RUN, khong gui di:`, { lang, emailLen: email.length, phoneLen: phone.length, ...info });
+    return { json: { ok: true, dryRun: true, message: okMsg } };
+  }
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), kind === 'owner' ? 20000 : 10000);
+    const r = await fetch(url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(payload) });
+    clearTimeout(timer);
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    if (!j?.success) throw new Error('HTTP ' + r.status);
+    return { json: { ok: true, message: okMsg } };
+  } catch (e) {
+    console.warn(`[${kind}-register] live send failed:`, e.message);
+    return { status: 502, json: { ok: false, message: t('Gửi yêu cầu thất bại, vui lòng thử lại sau.', 'Failed to send your request, please try again later.', '送信できませんでした。お手数ですが、時間をおいて再度お試しください。') } };
+  }
+}

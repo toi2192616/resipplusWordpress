@@ -1,0 +1,159 @@
+// Du lieu da chuan hoa cho trang can ho / toa nha / khu vuc (tach khoi phan hien thi). Moi ham tra { status } khi khong render duoc:
+// 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
+import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
+import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index } from './apt-index.mjs';
+import { img, imgSmall, haversine, stripHtml, junkAlias } from './util.mjs';
+import { ROOT, parseAliasId } from './i18n.mjs';
+import { cleanHtml } from './html-clean.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue } from './seo-auto.mjs';
+import { unitView } from './finder-query.mjs';
+
+// Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
+export const FACILITY = {
+  1: ['Bệnh viện', 'Hospital', '病院'], 2: ['Phòng khám', 'Clinic', 'クリニック'], 3: ['Nhà hàng', 'Restaurant', 'レストラン'],
+  4: ['Nhà hàng & bar', 'Bar', 'バー'], 5: ['Trường học', 'School', '学校'], 6: ['Quán mì', 'Noodle shop', '麺料理店'],
+  7: ['Nha khoa', 'Dental clinic', '歯科クリニック'], 8: ['Cà phê', 'Café', 'カフェ'], 9: ['Cắt tóc', 'Barber', '理容室'],
+  10: ['Ngân hàng', 'Bank', '銀行'], 11: ['Giặt là', 'Laundry', 'ランドリー'], 12: ['Siêu thị', 'Supermarket', 'スーパーマーケット'],
+  13: ['Chợ', 'Market', '市場'], 14: ['Khách sạn', 'Hotel', 'ホテル'], 15: ['Phòng gym', 'Gym', 'ジム'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ＆サウナ'],
+};
+const L = { vi: 0, en: 1, ja: 2 };
+// Thu tu nhom uu tien cho nguoi nuoc ngoai: y te, sieu thi, an uong, khach san, the thao...
+const ORDER = [12, 1, 2, 7, 5, 3, 6, 8, 4, 14, 15, 19, 11, 9, 13, 10];
+
+/** Tien ich quanh nha: khoang cach chim bay tu toa, nhom theo loai, sap xep theo uu tien + khoang cach. Bo loai noi bo (50, 51). */
+export function nearby(list, lat, lng, lang) {
+  const out = [];
+  for (const s of list || []) {
+    const type = Number(s.type);
+    if (!FACILITY[type]) continue;
+    const la = Number(s.locationLat ?? s.lat), ln = Number(s.locationLng ?? s.lng);
+    if (!la || !ln) continue;
+    const km = lat && lng ? haversine(lat, lng, la, ln) : 0;
+    out.push({
+      id: Number(s.id) || 0, type, label: FACILITY[type][L[lang]], name: String(s.name || '').trim(), address: String(s.address || '').trim(),
+      desc: String(s.description || '').trim(), web: /^https?:\/\//i.test(String(s.website || '')) ? String(s.website).trim() : '',
+      tel: String(s.tel || '').replace(/[^\d+]/g, ''), open: s.openTime && s.closeTime ? `${s.openTime}–${s.closeTime}` : '',
+      lat: la, lng: ln, km,
+    });
+  }
+  out.sort((a, b) => (ORDER.indexOf(a.type) + 99) % 99 - (ORDER.indexOf(b.type) + 99) % 99 || a.km - b.km);
+  return out;
+}
+
+const services = (list) => (list || []).map((s) => ({ name: String(s.serviceName || '').trim(), value: String(s.value || '').trim() })).filter((s) => s.name);
+const photosOf = (big, small, fallbackAlt) => (big || []).map((p, i) => ({
+  big: img(p), small: img(small?.[i]) || imgSmall(img(p)),
+  alt: String(p?.alt || '').trim() || `${fallbackAlt} – ${i + 1}`, caption: String(p?.caption || '').trim(),
+})).filter((p) => p.big);
+/** Doan cua duong dan theo ngon ngu khac co the "rac" (JA) -> khong dung lam hreflang. */
+const okPath = (p) => p && !p.split('/').some((s, i) => i > 2 && junkAlias(s) && s !== '');
+
+/* ------------------------------------------------------------------ Can ho */
+export async function apartmentModel(lang, { province, district, project, id }, rawPath) {
+  const d = await getApartment(lang, id, province, district, junkAlias(project) ? '' : project);
+  if (d === undefined) return { status: 503 };
+  const a = d?.apartmentDetail;
+  if (!a?.apartmentId || Number(a.apartmentType) === 3) return { status: 404 };
+  const it = unitById(id);
+  // Dang chuan: duong dan trong chi muc (alias EN cho en/ja, alias VI cho vi). Khong co trong chi muc -> tu API.
+  let canonical = it ? aptPath(it, lang) : '';
+  if (!canonical) {
+    const base = lang === 'vi' ? a.alasUrlBaseVi : a.alasUrlBase;
+    canonical = base && !String(base).split('/').some((s, i) => i > 0 && junkAlias(s) && i < 4) ? `/${lang}/${ROOT[lang]}${base}` : rawPath;
+  }
+  if (canonical !== rawPath && it) return { redirect: canonical };
+  const alts = it ? { vi: aptPath(it, 'vi'), en: aptPath(it, 'en'), ja: aptPath(it, 'ja') } : {};
+  const lat = Number(a.lat) || 0, lng = Number(a.lng) || 0;
+  const pid = Number(a.projectId) || 0;
+  const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', pid).catch(() => null);
+  const address = addressFor(lang, String(a.address || ''), String(lite?.address || ''));
+  const name = String(a.projectName || '').trim();
+  const siblings = unitsOfProject(pid).filter((x) => x.id !== id).sort((p, q) => Math.abs(p.beds - a.bedRoomQty) - Math.abs(q.beds - a.bedRoomQty) || q.price - p.price).slice(0, 6).map((x) => unitView(x, lang));
+  const projPath = it ? projectPath(it, lang) : '';
+  return {
+    status: 200, canonical, alts,
+    id, pid, name, h1: String(a.apartmentNameDisp || a.title || name).trim(), building: String(a.buildingName || '').trim(), floor: String(a.floorNo || '').trim(),
+    district: it ? districtName(it.dslug, lang, a.districtName) : String(a.districtName || '').trim(), dslug: it?.dslug || '',
+    address, lat, lng,
+    price: Number(a.price) || 0, area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
+    bathtub: !!a.hasBathtub, type: Number(a.apartmentType) || 0, furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
+    photos: photosOf(a.photoList, a.photoList2, name),
+    included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
+    near: nearby(a.specialLocationList, lat, lng, lang),
+    about: cleanHtml(a.projectDesc || a.description || ''),
+    video: String(a.videoUrl || '').trim(),
+    consultants: (d.listUser || []).map((u) => ({ name: String(u.title || '').trim(), role: String(u.content || '').trim(), photo: img(u.img) })).filter((u) => u.name),
+    projectPath: projPath, siblings, siblingTotal: Math.max(0, unitsOfProject(pid).length - 1),
+    title: String(a.seoTitle || '').trim() || apartmentTitle(a, lang),
+    desc: String(a.seoDescription || '').trim() || apartmentDescription(a, lang, address),
+    noindex: !!a.seoNoIndex && a.seoNoIndex !== 'false' && a.seoNoIndex !== '0',
+  };
+}
+
+/* ------------------------------------------------------------------ Toa nha (du an) */
+export async function projectModel(lang, { province, district, seg }, rawPath) {
+  const { id } = parseAliasId(seg);
+  if (!id) return { status: 404 };
+  const d = await getProject(lang, id);
+  if (d === undefined) return { status: 503 };
+  const pd = d?.projectDetail;
+  if (!pd?.projectId || Number(pd.projectResiType) === 3) return { status: 404 };
+  const units = unitsOfProject(id);
+  const u0 = units[0];
+  let canonical = u0 ? projectPath(u0, lang) : rawPath;
+  if (canonical && canonical !== rawPath && u0) return { redirect: canonical };
+  if (!canonical) canonical = rawPath;
+  const alts = u0 ? Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, projectPath(u0, l)]).filter(([, p]) => okPath(p))) : {};
+  const ds = d.dataSelected || {};
+  const lat = Number(pd.lat) || 0, lng = Number(pd.lng) || 0;
+  const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', id).catch(() => null);
+  const address = addressFor(lang, String(pd.address || ''), String(lite?.address || ''));
+  const name = String(pd.projectName || '').trim();
+  const sorted = units.slice().sort((p, q) => p.beds - q.beds || p.price - q.price);
+  const prices = units.map((x) => x.price).filter(Boolean);
+  const facts = { total: units.length, min: prices.length ? Math.min(...prices) : 0, max: prices.length ? Math.max(...prices) : 0 };
+  const article = cleanHtml(ds.content || '');
+  const articleLen = stripHtml((ds.content || '') + ' ' + (ds.description || '')).length;
+  const indexReady = !!index();
+  const shell = indexReady && units.length === 0 && articleLen < 200;
+  const adminNoindex = [pd, ds].some((s) => s && s.seoNoIndex && s.seoNoIndex !== 'false' && s.seoNoIndex !== '0');
+  return {
+    status: 200, canonical, alts, id, name, address, lat, lng,
+    district: u0 ? districtName(u0.dslug, lang, pd.districtName) : String(pd.districtName || '').trim(), dslug: u0?.dslug || enSlugOf(district),
+    facts: {
+      areas: trimValue(pd.areas), beds: bedsList(pd.beedRoom, lang) || trimValue(pd.beedRoom), power: trimValue(pd.powerBackup), water: trimValue(pd.hotWater),
+      parking: pd.carParking === true, year: pd.releaseDate ? new Date(pd.releaseDate).getFullYear() || '' : '', standard: trimValue(pd.ownership),
+      size: trimValue(pd.projectSize), priceInfo: String(pd.priceInfo || '').trim(), owner: String(pd.ownerInfo || '').trim(),
+    },
+    photos: photosOf(pd.photoList, null, name),
+    included: services(pd.serviceIncludedList), excluded: services(pd.serviceNotIncludedList), amenities: services(pd.utilityList),
+    near: nearby(pd.specialLocationList, lat, lng, lang),
+    faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),
+    article, intro: String(ds.description || '').trim(), heading: String(ds.title || '').trim(),
+    video: String(pd.videoUrl || '').trim(),
+    units: sorted.map((x) => unitView(x, lang)), stats: facts,
+    title: String(pd.seoTitle || '').trim() || String(ds.metaTitle || '').trim() || String(ds.title || '').trim() || projectTitle(pd, lang),
+    desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || projectDescription(pd, lang, facts, address),
+    noindex: shell || adminNoindex,
+  };
+}
+
+/* ------------------------------------------------------------------ Trang khu vuc (Reference) */
+/**
+ * province ("ha-noi") + alias (quan / vung / so phong ngu / du an) -> du lieu trang + pham vi loc.
+ * Alias tieng Viet duoi /en|/ja -> 301 sang alias cua ngon ngu do (nhu theme). loai 8 (biet thu) -> 410.
+ */
+export async function landingModel(lang, province, alias) {
+  const r = await getReference(lang, province, alias || '');
+  if (r === undefined) return { status: 503 };
+  let ds = r?.dataSelected;
+  if (!ds && alias && lang !== 'vi') {
+    // Alias VI dung nham duoi /en|/ja -> tim ban ghi bang ban VI roi chuyen sang alias dung ngon ngu.
+    const vi = await getReference('vi', province, alias);
+    const want = lang === 'en' ? vi?.dataSelected?.aliasEn : vi?.dataSelected?.aliasJa;
+    if (want && want !== alias) return { redirect: `/${lang}/${ROOT[lang]}/${province}/${encodeURIComponent(want).replace(/%2F/gi, '/')}` };
+  }
+  if (!ds) return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' };
+  if (String(ds.loai) === '8') return { status: 410 };
+  return { status: 200, ds, filter: r.filter || null, alias };
+}
