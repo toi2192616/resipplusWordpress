@@ -60,7 +60,7 @@ export default async function project({ lang, params, rawPath, url }) {
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
-  const body = `${gallery(lang, m.photos)}
+  const body = `${gallery(lang, m.photos, m.video)}
 <div class="paper dpage">
   <div class="wrap dpage__in">
     <div class="dmain">

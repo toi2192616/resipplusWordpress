@@ -60,6 +60,25 @@
     });
   }
 
+  /* ---------------- O video du an (o dau thu vien anh): bam moi nap trinh phat */
+  var vbtn = document.querySelector('.gal__v[data-yt]');
+  if (vbtn) {
+    // Video khong co anh bia lon (maxresdefault) thi YouTube tra anh xam 120x90 => doi sang hqdefault
+    var vimg = vbtn.querySelector('img');
+    var fixThumb = function () { if (vimg.naturalWidth && vimg.naturalWidth < 200 && vimg.getAttribute('data-fallback')) { vimg.src = vimg.getAttribute('data-fallback'); vimg.removeAttribute('data-fallback'); } };
+    if (vimg.complete) fixThumb(); else vimg.addEventListener('load', fixThumb);
+    vimg.addEventListener('error', function () { if (vimg.getAttribute('data-fallback')) { vimg.src = vimg.getAttribute('data-fallback'); vimg.removeAttribute('data-fallback'); } });
+    vbtn.addEventListener('click', function () {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vbtn.getAttribute('data-yt')) + '?autoplay=1&rel=0&playsinline=1';
+      f.title = vbtn.getAttribute('aria-label') || 'Video';
+      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      f.setAttribute('allowfullscreen', '');
+      vbtn.parentNode.replaceChild(f, vbtn);
+      f.focus();
+    });
+  }
+
   /* ---------------- Ban do quanh toa nha */
   var nd = document.getElementById('near-data');
   var el = document.getElementById('nmap');
