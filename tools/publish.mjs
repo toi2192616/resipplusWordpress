@@ -56,6 +56,11 @@ const zip = path.join(OUT, `resi-new-${day}-${sha}.zip`);
 fs.rmSync(zip, { force: true });
 // Duong dan tuong doi (cwd = publish/): tar.exe doc tham so kieu ANSI -> hong voi thu muc co dau ("Thiết kế lại web Resi").
 execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', path.basename(zip), 'resi-new'], { cwd: OUT });
+// Ban de Dev A tai tu GitHub (yeu cau 6/12): ten CO DINH deploy/iis/resi-new.zip, moi lan publish ghi de -> commit + push file nay.
+// Phien ban nam trong PHIEN-BAN.txt ben trong zip. Repo CONG KHAI: goi chi co code da cong khai + node.exe + du lieu API cong khai.
+const PUB = path.join(ROOT, 'deploy', 'iis', 'resi-new.zip');
+fs.copyFileSync(zip, PUB);
 const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
 console.log(`OK: ${files.length} file + node.exe -> ${APP}`);
 console.log(`ZIP: ${zip} (${mb(fs.statSync(zip).size)})`);
+console.log(`Ban cho GitHub: deploy/iis/resi-new.zip -> git add deploy/iis/resi-new.zip, commit, push`);

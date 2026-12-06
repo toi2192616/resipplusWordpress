@@ -6,7 +6,11 @@ Thư mục này đã có đủ: code web + node.exe (Node 22, chạy luôn, khô
 KHÔNG cần cài Node, KHÔNG cần NSSM, KHÔNG cần ARR / URL Rewrite.
 Chỉ cần IIS có "ASP.NET Core Module V2" - server đang chạy backend .NET Core (PPlus.Manager) nên đã có sẵn.
 
-1. Copy cả thư mục "resi-new" lên server, ví dụ:  D:\Web\resi-new
+0. Lấy gói: GitHub nhánh Resi-new, file deploy\iis\resi-new.zip. Tải thẳng:
+     https://github.com/toi2192616/resipplusWordpress/raw/Resi-new/deploy/iis/resi-new.zip
+   (hoặc nếu server đã clone repo: git pull, rồi lấy deploy\iis\resi-new.zip)
+
+1. Giải nén, copy cả thư mục "resi-new" lên server, ví dụ:  D:\Web\resi-new
 
 2. IIS Manager > Application Pools > Add Application Pool...
      Name: resi-new

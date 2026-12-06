@@ -4,7 +4,9 @@ Nhánh `Resi-new` chứa **toàn bộ web Resi thiết kế lại**. Đây là m
 
 ## 1. Cách khuyên dùng: Windows Server + IIS, copy thư mục là chạy
 
-Bên thiết kế đóng gói sẵn một thư mục `resi-new` (file `resi-new-YYYYMMDD-<commit>.zip`). Trong đó đã có:
+Bên thiết kế đóng gói sẵn thư mục `resi-new` và commit thành file **`deploy/iis/resi-new.zip`** ngay trong nhánh này. Tải thẳng tại:
+https://github.com/toi2192616/resipplusWordpress/raw/Resi-new/deploy/iis/resi-new.zip
+Mỗi bản mới sẽ ghi đè file này; số phiên bản xem trong `PHIEN-BAN.txt` bên trong zip. Trong gói đã có:
 - code web;
 - `node.exe` (Node 22), chạy luôn, **không cần cài Node**;
 - `web.config`: IIS dùng **ASP.NET Core Module V2** để tự bật `node.exe` và chuyển request sang. Module này đã có sẵn trên server vì backend .NET Core (PPlus.Manager) cũng dùng nó. **Không cần NSSM, ARR hay URL Rewrite.**
@@ -26,7 +28,7 @@ Các bước chi tiết nằm trong file `HUONG-DAN-IIS.txt` đi kèm gói. Tóm
 ```
 node tools/publish.mjs
 ```
-Lệnh này tạo `publish/resi-new/` và file zip. Script chỉ lấy file đã commit; nếu file chạy web còn sửa dở thì script dừng lại.
+Lệnh này tạo `publish/resi-new/`, file zip, và chép zip vào `deploy/iis/resi-new.zip`. Sau đó commit và push đúng file đó. Script chỉ lấy file đã commit; nếu file chạy web còn sửa dở thì script dừng lại.
 
 Gói đã được chạy thử qua IIS Express với cùng module ASP.NET Core V2. Kết quả: các trang vi/en/ja, đường dẫn tiếng Nhật, CSS/JS/font, trang 404 và `robots.txt` đều đúng. Khi có `app_offline.htm`, web trả 503 và Node tắt; xóa file đi thì web chạy lại.
 
