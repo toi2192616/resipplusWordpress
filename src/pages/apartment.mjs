@@ -50,7 +50,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   const subject = `${m.name}${m.floor ? ' – ' + t(`tầng ${m.floor}`, `floor ${m.floor}`, `${m.floor}階`) : ''} (ID ${m.id})`;
 
-  const body = `${gallery(lang, m.photos, m.video, m.videoMobile, true)}
+  const body = `${gallery(lang, m.photos)}
 <div class="paper dpage">
   <div class="wrap dpage__in">
     <div class="dmain">
