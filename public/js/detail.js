@@ -60,7 +60,9 @@
     });
   }
 
-  /* ---------------- O video du an (o dau thu vien anh): bam moi nap trinh phat */
+  /* ---------------- O video du an / can (o dau thu vien anh): bam moi nap trinh phat.
+     May tinh: phat ngay trong o (link data-yt). Dien thoai (<= 1024px): link data-yt-m, mo toan man hinh
+     de video doc (Shorts) hien du lon; dong lai la tat video. */
   var vbtn = document.querySelector('.gal__v[data-yt]');
   if (vbtn) {
     // Video khong co anh bia lon (maxresdefault) thi YouTube tra anh xam 120x90 => doi sang hqdefault
@@ -68,12 +70,34 @@
     var fixThumb = function () { if (vimg.naturalWidth && vimg.naturalWidth < 200 && vimg.getAttribute('data-fallback')) { vimg.src = vimg.getAttribute('data-fallback'); vimg.removeAttribute('data-fallback'); } };
     if (vimg.complete) fixThumb(); else vimg.addEventListener('load', fixThumb);
     vimg.addEventListener('error', function () { if (vimg.getAttribute('data-fallback')) { vimg.src = vimg.getAttribute('data-fallback'); vimg.removeAttribute('data-fallback'); } });
-    vbtn.addEventListener('click', function () {
+    var small = window.matchMedia('(max-width: 1024px)');
+    var frame = function (id) {
       var f = document.createElement('iframe');
-      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vbtn.getAttribute('data-yt')) + '?autoplay=1&rel=0&playsinline=1';
+      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0&playsinline=1';
       f.title = vbtn.getAttribute('aria-label') || 'Video';
       f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
       f.setAttribute('allowfullscreen', '');
+      return f;
+    };
+    var vdlg = null;
+    vbtn.addEventListener('click', function () {
+      var idM = vbtn.getAttribute('data-yt-m') || vbtn.getAttribute('data-yt');
+      if (small.matches && typeof HTMLDialogElement === 'function') {
+        if (!vdlg) {
+          vdlg = document.createElement('dialog');
+          vdlg.className = 'lbx vbx';
+          vdlg.setAttribute('aria-label', vbtn.getAttribute('aria-label') || 'Video');
+          vdlg.innerHTML = '<div class="vbx__in"></div><button type="button" class="lbx__btn lbx__close" aria-label="' + T('Đóng', 'Close', '閉じる') + '">' + ICON.close + '</button>';
+          document.body.appendChild(vdlg);
+          vdlg.querySelector('.lbx__close').addEventListener('click', function () { vdlg.close(); });
+          vdlg.addEventListener('close', function () { vdlg.querySelector('.vbx__in').innerHTML = ''; document.body.style.overflow = ''; vbtn.focus(); });
+        }
+        vdlg.querySelector('.vbx__in').appendChild(frame(idM));
+        vdlg.showModal();
+        document.body.style.overflow = 'hidden';
+        return;
+      }
+      var f = frame(small.matches ? idM : vbtn.getAttribute('data-yt'));
       vbtn.parentNode.replaceChild(f, vbtn);
       f.focus();
     });

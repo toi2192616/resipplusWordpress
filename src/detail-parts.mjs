@@ -41,16 +41,23 @@ export const youtubeId = (url) =>
 
 /**
  * Thu vien anh: 1 anh lon + 4 anh nho (may tinh) / dai cuon ngang (dien thoai), nut mo hop xem day du (public/js/detail.js).
- * video (link YouTube cua du an, Admin "Video du an"): co thi O DAU TIEN la video (anh bia YouTube + nut phat;
+ * video (link YouTube cua du an / can, Admin "Video Link"): co thi O DAU TIEN la video (anh bia YouTube + nut phat;
  * bam moi nap trinh phat youtube-nocookie, khong lam cham trang), 4 o con lai la anh. Hop xem anh van chi co anh.
+ * videoMobile (06/12, Loi): link rieng cho dien thoai (man <= 1024px). Trong thi dung chung link may tinh va nguoc lai.
+ * Dien thoai bam phat => mo trinh phat toan man hinh (video doc / ngang deu vua), xem public/js/detail.js.
  */
-export function gallery(lang, photos, video = '') {
-  const vid = youtubeId(video);
+export function gallery(lang, photos, video = '', videoMobile = '', isUnit = false) {
+  const vid = youtubeId(video) || youtubeId(videoMobile);
+  const vidM = youtubeId(videoMobile) || vid;
   if (!photos.length && !vid) return '';
   const t = tFor(lang);
   const shown = photos.slice(0, vid ? 4 : 5);
   const tiles = shown.length + (vid ? 1 : 0);
-  const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v" data-yt="${esc(vid)}" aria-label="${esc(t('Xem video dự án', 'Play the building video', '物件動画を再生'))}"><img src="https://i.ytimg.com/vi/${esc(vid)}/maxresdefault.jpg" data-fallback="https://i.ytimg.com/vi/${esc(vid)}/hqdefault.jpg" alt="" width="800" height="450" fetchpriority="high" decoding="async"><span class="gal__play">${icon.play}</span><span class="gal__vtag">${t('Video dự án', 'Building video', '物件動画')}</span></button></li>` : '';
+  const yt = (id, f) => `https://i.ytimg.com/vi/${esc(id)}/${f}.jpg`;
+  const vLabel = isUnit ? t('Xem video căn hộ', 'Play the apartment video', 'お部屋の動画を再生') : t('Xem video dự án', 'Play the building video', '物件動画を再生');
+  const vTag = isUnit ? t('Video căn hộ', 'Apartment video', 'お部屋の動画') : t('Video dự án', 'Building video', '物件動画');
+  const mSource = vidM !== vid ? `<source media="(max-width: 1024px)" srcset="${yt(vidM, 'hqdefault')}">` : '';
+  const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v" data-yt="${esc(vid)}" data-yt-m="${esc(vidM)}" aria-label="${esc(vLabel)}"><picture>${mSource}<img src="${yt(vid, 'maxresdefault')}" data-fallback="${yt(vid, 'hqdefault')}" alt="" width="800" height="450" fetchpriority="high" decoding="async"></picture><span class="gal__play">${icon.play}</span><span class="gal__vtag">${vTag}</span></button></li>` : '';
   const big = (i) => i === 0 && !vid;
   return `<section class="gal" aria-label="${t('Ảnh', 'Photos', '写真')}" data-gallery>
   <ul class="gal__grid gal__grid--${tiles}">${videoTile}${shown.map((p, i) => `<li class="gal__i"><a class="gal__a" href="${esc(p.big)}" data-i="${i}" aria-label="${esc(t(`Mở ảnh ${i + 1}`, `Open photo ${i + 1}`, `写真${i + 1}を開く`))}"><img src="${esc(big(i) ? p.big : p.small)}" alt="${esc(p.alt)}" width="${big(i) ? 800 : 400}" height="${big(i) ? 600 : 300}"${big(i) ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></a></li>`).join('')}</ul>
