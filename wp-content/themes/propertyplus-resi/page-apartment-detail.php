@@ -73,21 +73,38 @@ $pplus_thumb_sizes = '(max-width: 1024px) 50vw, 25vw';
 // 23/10/2026 (port tu ban Van phong 3759b6c): video YouTube o o anh lon .c1 tai NGAY trinh phat (~860KB JS/CSS
 // + cookie ben thu ba) du nguoi dung khong bam phat. Thay iframe bang "facade" (thumbnail + nut phat, bam moi tao
 // iframe autoplay). Chi ap dung voi link embed YouTube dung dinh dang; link la giu iframe nhung loading="lazy".
-$pplus_yt_id = '';
-if (!empty($detail['videoUrl']) && preg_match('~^https?://(?:www\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{6,20})(?:[/?#]|$)~i', (string) $detail['videoUrl'], $pplus_yt_match) === 1) {
-    $pplus_yt_id = $pplus_yt_match[1];
+// 06/12/2026 (Loi): moi video co 2 link - may tinh (videoUrl) va dien thoai (videoUrlMobile, man <= 1024px, cung moc
+// voi giao dien mobile). Trong 1 link thi dung chung link con lai. Nhan moi dang link YouTube (embed / watch / youtu.be /
+// shorts), truoc day chi nhan dang embed nen link youtu.be bi iframe hong.
+$pplus_video_url   = trim((string) ($detail['videoUrl'] ?? ''));
+$pplus_video_url_m = trim((string) ($detail['videoUrlMobile'] ?? ''));
+$pplus_yt_re = '~(?:youtube(?:-nocookie)?\.com/(?:embed/|watch\?(?:[^#]*&)?v=|shorts/|live/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})~i';
+$pplus_yt_id   = preg_match($pplus_yt_re, $pplus_video_url, $pplus_yt_match) === 1 ? $pplus_yt_match[1] : '';
+$pplus_yt_id_m = preg_match($pplus_yt_re, $pplus_video_url_m, $pplus_yt_match) === 1 ? $pplus_yt_match[1] : '';
+if ($pplus_video_url === '' && $pplus_video_url_m !== '') { // chi co link dien thoai -> may tinh cung dung
+    $pplus_video_url = $pplus_video_url_m;
+    $pplus_yt_id     = $pplus_yt_id_m;
 }
+if ($pplus_yt_id_m === '') {
+    $pplus_yt_id_m = $pplus_yt_id;
+}
+$pplus_has_video = $pplus_video_url !== '';
 
 // Phan tu LCP (Lighthouse mobile: anh .c1 - "Load Delay" 2,3s vi chi duoc phat hien sau CSS/HTML dau trang).
 // Preload trong <head> de tai song song voi CSS; co video thi preload thumbnail cua video thay anh dau.
 $pplus_lcp_image = $pplus_yt_id !== '' ? 'https://i.ytimg.com/vi/' . $pplus_yt_id . '/hqdefault.jpg'
-    : (empty($detail['videoUrl']) && !empty($photos[0]) ? $photos[0] : '');
+    : (!$pplus_has_video && !empty($photos[0]) ? $photos[0] : '');
+$pplus_lcp_image_m = $pplus_yt_id_m !== '' && $pplus_yt_id_m !== $pplus_yt_id ? 'https://i.ytimg.com/vi/' . $pplus_yt_id_m . '/hqdefault.jpg' : '';
 if ($pplus_lcp_image !== '') {
     // Anh dau co ban 400w/800w (xem pplus_photo_sources): preload DUNG bo srcset/sizes cua <img> de trinh duyet chi tai 1 ban.
     $pplus_lcp_src = $pplus_lcp_image === ($photos[0] ?? null) ? pplus_photo_sources($pplus_lcp_image, $pplus_hero_sizes, $photos_small[0] ?? '') : ['src' => $pplus_lcp_image, 'srcset' => '', 'sizes' => ''];
-    add_action('wp_head', static function () use ($pplus_lcp_src) {
+    add_action('wp_head', static function () use ($pplus_lcp_src, $pplus_lcp_image_m) {
         if ($pplus_lcp_src['srcset'] !== '') {
             printf('<link rel="preload" as="image" href="%s" imagesrcset="%s" imagesizes="%s" fetchpriority="high" />' . "\n", esc_url($pplus_lcp_src['src']), esc_attr($pplus_lcp_src['srcset']), esc_attr($pplus_lcp_src['sizes']));
+        } elseif ($pplus_lcp_image_m !== '') {
+            // Video dien thoai khac video may tinh: moi man chi tai anh bia cua video minh
+            printf('<link rel="preload" as="image" href="%s" media="(min-width: 1025px)" fetchpriority="high" />' . "\n", esc_url($pplus_lcp_src['src']));
+            printf('<link rel="preload" as="image" href="%s" media="(max-width: 1024px)" fetchpriority="high" />' . "\n", esc_url($pplus_lcp_image_m));
         } else {
             printf('<link rel="preload" as="image" href="%s" fetchpriority="high" />' . "\n", esc_url($pplus_lcp_src['src']));
         }
@@ -146,22 +163,23 @@ get_header();
     <div class="col-md-12">
         <div class="_info basic">
             <div class="photoContainer" data-photos="<?php echo esc_attr(wp_json_encode($fotorama_photos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)); ?>">
-                <?php if (!empty($detail['videoUrl'])) : ?>
+                <?php if ($pplus_has_video) : ?>
                     <div class="c1">
                         <div class="photo1-ctn">
                             <div class="youtube">
                                 <?php if ($pplus_yt_id !== '') : ?>
-                                    <button type="button" class="yt-facade" data-yt-embed="<?php echo esc_url('https://www.youtube.com/embed/' . $pplus_yt_id . '?autoplay=1&rel=0'); ?>" aria-label="<?php echo esc_attr(pplus_t('Phát video', 'Play video')); ?>">
-                                        <img src="<?php echo esc_url('https://i.ytimg.com/vi/' . $pplus_yt_id . '/hqdefault.jpg'); ?>" alt="<?php echo esc_attr($detail['projectName'] ?? ''); ?>" width="480" height="360" fetchpriority="high" decoding="async" />
+                                    <button type="button" class="yt-facade" data-yt-embed="<?php echo esc_url('https://www.youtube.com/embed/' . $pplus_yt_id . '?autoplay=1&rel=0'); ?>" data-yt-embed-m="<?php echo esc_url('https://www.youtube.com/embed/' . $pplus_yt_id_m . '?autoplay=1&rel=0&playsinline=1'); ?>" aria-label="<?php echo esc_attr(pplus_t('Phát video', 'Play video')); ?>">
+                                        <picture><?php if ($pplus_yt_id_m !== $pplus_yt_id) : ?><source media="(max-width: 1024px)" srcset="<?php echo esc_url('https://i.ytimg.com/vi/' . $pplus_yt_id_m . '/hqdefault.jpg'); ?>" /><?php endif; ?><img src="<?php echo esc_url('https://i.ytimg.com/vi/' . $pplus_yt_id . '/hqdefault.jpg'); ?>" alt="<?php echo esc_attr($detail['projectName'] ?? ''); ?>" width="480" height="360" fetchpriority="high" decoding="async" /></picture>
                                         <span class="yt-play" aria-hidden="true"></span>
                                     </button>
-                                    <noscript><iframe width="560" height="315" src="<?php echo esc_url($detail['videoUrl']); ?>" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></noscript>
+                                    <noscript><iframe width="560" height="315" src="<?php echo esc_url('https://www.youtube.com/embed/' . $pplus_yt_id); ?>" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></noscript>
                                     <script>
                                     document.addEventListener('click', function (e) {
                                         var b = e.target.closest ? e.target.closest('.yt-facade') : null;
                                         if (!b) { return; }
                                         var f = document.createElement('iframe');
-                                        f.src = b.getAttribute('data-yt-embed');
+                                        // Dien thoai / may tinh bang (<= 1024px) phat link dien thoai
+                                        f.src = (window.matchMedia && window.matchMedia('(max-width: 1024px)').matches && b.getAttribute('data-yt-embed-m')) || b.getAttribute('data-yt-embed');
                                         f.title = 'YouTube video player';
                                         f.width = '560'; f.height = '315';
                                         f.setAttribute('frameborder', '0');
@@ -171,7 +189,7 @@ get_header();
                                     });
                                     </script>
                                 <?php else : ?>
-                                    <iframe width="560" height="315" src="<?php echo esc_url($detail['videoUrl']); ?>" title="YouTube video player" frameborder="0" loading="lazy"
+                                    <iframe width="560" height="315" src="<?php echo esc_url($pplus_video_url); ?>" title="YouTube video player" frameborder="0" loading="lazy"
                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                                 <?php endif; ?>
                             </div>
@@ -195,7 +213,7 @@ get_header();
                     </div>
                 <?php endif; ?>
 
-                <?php $thumb_offset = empty($detail['videoUrl']) ? 1 : 0; ?>
+                <?php $thumb_offset = $pplus_has_video ? 0 : 1; ?>
                 <div class="c2">
                     <?php for ($i = $thumb_offset; $i < $thumb_offset + 2; $i++) : if (empty($photos[$i])) continue; ?>
                         <div class="photo<?php echo ($i - $thumb_offset + 2); ?>-ctn">
