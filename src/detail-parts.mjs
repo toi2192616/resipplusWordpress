@@ -66,10 +66,20 @@ export function gallery(lang, photos, video = '', videoMobile = '', isUnit = fal
 </section>`;
 }
 
-/** Bang thong so: [[nhan, gia tri HTML da escape]], bo dong rong. */
+/** Bang thong so: [[nhan, gia tri HTML da escape]], bo dong rong.
+ *  Bo cuc can doi (6/12): muc NGAN xep cap 2 cot o tren; muc DAI (nhieu dong / > ~2 dong o cot hep, vd "Quy mo", "Tieu chuan")
+ *  chiem tron 1 hang ngang o duoi (facts__i--full facts__i--long), xuong dong cua Admin giu nguyen (<br>).
+ *  So muc ngan le -> muc ngan cuoi cung cung chiem ca hang de khong hong nua o. Chu Nhat/Han tinh 2 don vi do rong. */
+const FACT_WIDE = 48;
+const factWidth = (v) => [...String(v).replace(/<[^>]*>/g, '').replace(/&[a-z#0-9]+;/gi, 'x').trim()]
+  .reduce((n, c) => n + (c.codePointAt(0) >= 0x2e80 ? 2 : 1), 0);
 export const factList = (rows, cls = '') => {
-  const r = rows.filter((x) => x && x[1]);
-  return r.length ? `<dl class="facts${cls ? ' ' + cls : ''}">${r.map(([k, v]) => `<div class="facts__i"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
+  const r = rows.filter((x) => x && x[1]).map(([k, v]) => [k, String(v).trim().replace(/\r\n?/g, '\n').replace(/\n{2,}/g, '\n')]);
+  if (!r.length) return '';
+  const isLong = ([, v]) => v.includes('\n') || factWidth(v) > FACT_WIDE;
+  const short = r.filter((x) => !isLong(x)), long = r.filter(isLong);
+  const item = ([k, v], mod) => `<div class="facts__i${mod}"><dt>${esc(k)}</dt><dd>${v.replace(/\n/g, '<br>')}</dd></div>`;
+  return `<dl class="facts${cls ? ' ' + cls : ''}">${short.map((x, i) => item(x, short.length % 2 && i === short.length - 1 ? ' facts__i--full' : '')).join('')}${long.map((x) => item(x, ' facts__i--full facts__i--long')).join('')}</dl>`;
 };
 
 /** Dich vu gom / chua gom trong gia + tien ich toa nha. Gia tri "Yes" khong in lai. */

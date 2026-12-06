@@ -77,6 +77,9 @@
 .facts dt { color: var(--ink-2); font-size: .9375rem; }
 .facts dd { margin: 0; font-weight: 500; }
 .facts dd a { color: var(--brass); }
+/* Muc chiem tron hang: cot nhan = dung bang cot nhan cua o ben trai (40% cua nua hang) -> gia tri thang hang voi cot gia tri phia tren. */
+.facts__i--full { grid-column: 1 / -1; grid-template-columns: minmax(120px, calc(20% - 8px)) 1fr; }
+.facts__i--long dd { font-weight: 400; line-height: 1.7; max-width: 72ch; }
 .pinfo { margin-top: 20px; border: 1px solid var(--line); border-radius: var(--r); padding: 0 16px; background: var(--white); }
 .pinfo summary { padding: 14px 0; cursor: pointer; font-weight: 600; }
 .pinfo p { padding-bottom: 16px; color: var(--ink-2); font-size: .9375rem; }
@@ -194,6 +197,8 @@
   .dside--desk { display: none; }
   .dside--mobile { display: block; margin-top: 20px; }
   .facts, .svcg { grid-template-columns: 1fr; }
+  .facts__i--full { grid-template-columns: minmax(120px, 40%) 1fr; }
+  .facts__i--long { grid-template-columns: 1fr; gap: 6px; }
   .near__keys { grid-template-columns: 1fr; }
   .near__body { grid-template-columns: 1fr; }
   .near__map { min-height: 300px; }
