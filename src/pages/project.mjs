@@ -48,7 +48,8 @@ export default async function project({ lang, params, rawPath, url }) {
   const facts = factList([
     [t('Năm hoàn thành', 'Completed', '竣工'), f.year ? `<span class="num">${f.year}</span>` : ''],
     [t('Quy mô', 'Size', '規模'), esc(f.size)],
-    [t('Tiêu chuẩn', 'Standard', 'グレード'), esc(f.standard)],
+    // Truong Admin "ownership": noi dung lan loai toa nha ("Tòa nhà căn hộ dịch vụ") va hinh thuc so huu -> nhan "Loai hinh" nhu production (inc/project-facts.php), khong phai "Tieu chuan".
+    [t('Loại hình', 'Building type', '物件タイプ'), esc(f.standard)],
     [t('Diện tích căn', 'Apartment sizes', '専有面積'), esc(f.areas)],
     [t('Loại phòng', 'Layouts', '間取り'), esc(f.beds)],
     [t('Điện dự phòng', 'Backup power', '非常用電源'), esc(f.power)],
