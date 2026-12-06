@@ -21,15 +21,6 @@
 .gal__a:hover img { transform: scale(1.025); }
 .gal__all { position: absolute; right: 30px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid rgba(220, 228, 234, .35); border-radius: 999px; background: rgba(10, 18, 25, .86); color: var(--white); font: 600 .9375rem/1 var(--f-ui); cursor: pointer; }
 .gal__all:hover { border-color: var(--lantern); color: var(--lantern); }
-/* O video du an (o dau tien): anh bia YouTube + nut phat; bam => iframe youtube-nocookie (public/js/detail.js) */
-.gal__v { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #05090d; cursor: pointer; overflow: hidden; }
-.gal__v img { width: 100%; height: 100%; object-fit: cover; opacity: .9; transition: transform .6s var(--ease), opacity .3s var(--ease); }
-.gal__v:hover img { transform: scale(1.025); opacity: 1; }
-.gal__play { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; display: grid; place-items: center; border: 1px solid rgba(220, 228, 234, .5); border-radius: 50%; background: rgba(10, 18, 25, .78); color: var(--white); transition: transform .3s var(--ease), background .3s var(--ease); }
-.gal__play svg { width: 30px; height: 30px; margin-left: 4px; fill: currentColor; }
-.gal__v:hover .gal__play, .gal__v:focus-visible .gal__play { transform: scale(1.06); background: rgba(10, 18, 25, .92); }
-.gal__vtag { position: absolute; left: 16px; bottom: 16px; padding: 7px 12px; border-radius: 999px; background: rgba(10, 18, 25, .78); color: var(--white); font: 600 .8125rem/1 var(--f-ui); letter-spacing: .02em; }
-.gal__i--video iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
 
 /* Hop xem anh */
 .lbx { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(6, 12, 17, .97); color: var(--mist); }
