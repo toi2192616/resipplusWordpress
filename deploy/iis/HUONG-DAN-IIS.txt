@@ -1,0 +1,54 @@
+PROPERTY PLUS RESI - BẢN THIẾT KẾ MỚI (bản test cho marketing)
+Chạy trên Windows Server + IIS: copy thư mục -> tạo site IIS trỏ vào thư mục -> chạy.
+=====================================================================================
+
+Thư mục này đã có đủ: code web + node.exe (Node 22, chạy luôn, không cần cài) + web.config.
+KHÔNG cần cài Node, KHÔNG cần NSSM, KHÔNG cần ARR / URL Rewrite.
+Chỉ cần IIS có "ASP.NET Core Module V2" - server đang chạy backend .NET Core (PPlus.Manager) nên đã có sẵn.
+
+1. Copy cả thư mục "resi-new" lên server, ví dụ:  D:\Web\resi-new
+
+2. IIS Manager > Application Pools > Add Application Pool...
+     Name: resi-new
+     .NET CLR version: No Managed Code
+   Nên chỉnh thêm (chuột phải pool > Advanced Settings):
+     Start Mode = AlwaysRunning, Idle Time-out (minutes) = 0   -> web không bị "ngủ", không chậm lần mở đầu.
+
+3. IIS Manager > Sites > Add Website...
+     Site name: resi-new
+     Application pool: resi-new   (bấm Select... chọn pool vừa tạo)
+     Physical path: D:\Web\resi-new
+     Binding: cổng hoặc tên miền test (ví dụ http, port 8095; hoặc Host name của domain test)
+
+4. Cho web quyền ghi 2 thư mục data và logs (web tự lưu chỉ mục căn hộ vào data\).
+   Mở CMD bằng quyền Administrator, chạy:
+     icacls "D:\Web\resi-new\data" /grant "IIS AppPool\resi-new":(OI)(CI)M
+     icacls "D:\Web\resi-new\logs" /grant "IIS AppPool\resi-new":(OI)(CI)M
+
+5. Mở web: http://<ip-server>:8095/
+   Lần mở đầu mất vài giây để IIS bật Node. Kiểm tra nhanh:
+     /en/rental-apartment     /ja/rental-apartment     /vi/cho-thue-can-ho
+     /robots.txt  -> phải là "Disallow: /" (bản test, Google không index)
+
+
+CẬP NHẬT BẢN MỚI
+  1. Chép file app_offline.htm (tạo file trống tên như vậy cũng được) vào D:\Web\resi-new
+     -> IIS tự tắt node.exe để nhả file.
+  2. Chép đè toàn bộ thư mục resi-new mới lên (trừ app_offline.htm).
+  3. Xóa app_offline.htm -> web chạy bản mới.
+
+
+LỖI THƯỜNG GẶP
+  - HTTP 500.19 (không đọc được web.config): IIS thiếu ASP.NET Core Module V2.
+    Cài "ASP.NET Core Hosting Bundle" (bản nào cũng được, từ 2.2 trở lên) rồi chạy iisreset.
+  - HTTP 502.5 / 500.30 / "Process Failure": node.exe không khởi động được.
+    Mở web.config, đổi stdoutLogEnabled="false" thành "true", tải lại trang, đọc file mới trong thư mục logs\
+    (xem xong nhớ đổi lại "false").
+  - Web chạy nhưng bản đồ ít tòa nhà lúc đầu: bình thường, khoảng 1 phút sau web dựng xong chỉ mục căn hộ.
+    Nếu lâu vẫn vậy: kiểm tra lại bước 4 (quyền ghi thư mục data).
+
+
+GHI CHÚ
+  - Đây là bản TEST: web.config đặt PP_NOINDEX=1 để Google không index. Form đặt lịch chạy thử, không gửi lead thật.
+  - Muốn chạy thử không qua IIS: bấm đúp CHAY-THU.bat rồi mở http://localhost:3200
+  - Phiên bản đóng gói (commit, ngày): xem PHIEN-BAN.txt

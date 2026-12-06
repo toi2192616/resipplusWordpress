@@ -10,7 +10,10 @@ import { getRedirectMap, redirectKey } from './src/api.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3200);
+// Chay sau IIS (web.config: ASP.NET Core Module V2 out-of-process, hoac HttpPlatformHandler): IIS tu bat node.exe va cap cong
+// qua ASPNETCORE_PORT / HTTP_PLATFORM_PORT -> chi nghe 127.0.0.1 (IIS la cua ngoai). Chay tay: PORT hoac 3200, moi giao dien.
+const IIS_PORT = process.env.ASPNETCORE_PORT || process.env.HTTP_PLATFORM_PORT || '';
+const PORT = Number(IIS_PORT || process.env.PORT || 3200);
 const PUBLIC = path.join(DIR, 'public');
 
 const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
@@ -218,8 +221,8 @@ async function notFound(req, res, lang, p) {
   return send(req, res, 404, out.html, { 'Content-Type': 'text/html; charset=utf-8' });
 }
 
-server.listen(PORT, () => {
-  console.log(`PropertyPlus Resi -> http://localhost:${PORT}`);
+server.listen(...(IIS_PORT ? [PORT, '127.0.0.1'] : [PORT]), () => {
+  console.log(`PropertyPlus Resi -> http://localhost:${PORT}${IIS_PORT ? ' (behind IIS)' : ''}`);
   // Dung chi muc can ho (ban do day du) o nen, khong chan phuc vu.
   import('./src/apt-index.mjs').then((m) => m.index()).catch(() => {});
 });

@@ -2,85 +2,80 @@
 
 Nhánh `Resi-new` chứa **toàn bộ web Resi thiết kế lại**. Đây là một ứng dụng Node riêng, **không liên quan đến theme WordPress** ở nhánh `main`, và hai nhánh không có lịch sử chung. Web không có database riêng: dữ liệu được gọi thẳng từ API Admin `https://admin.propertyplus.com.vn`, giống theme WP Resi.
 
-## 1. Cần có trên server
-- **Node.js 20 trở lên** (đã chạy thử với Node 22). Không cần `npm install` vì code không dùng thư viện npm nào.
+## 1. Cách khuyên dùng: Windows Server + IIS, copy thư mục là chạy
+
+Bên thiết kế đóng gói sẵn một thư mục `resi-new` (file `resi-new-YYYYMMDD-<commit>.zip`). Trong đó đã có:
+- code web;
+- `node.exe` (Node 22), chạy luôn, **không cần cài Node**;
+- `web.config`: IIS dùng **ASP.NET Core Module V2** để tự bật `node.exe` và chuyển request sang. Module này đã có sẵn trên server vì backend .NET Core (PPlus.Manager) cũng dùng nó. **Không cần NSSM, ARR hay URL Rewrite.**
+
+Các bước chi tiết nằm trong file `HUONG-DAN-IIS.txt` đi kèm gói. Tóm tắt:
+1. Giải nén vào ví dụ `D:\Web\resi-new`.
+2. Tạo Application Pool `resi-new`, chọn *.NET CLR version = No Managed Code*. Nên đặt *Start Mode = AlwaysRunning* và *Idle Time-out = 0*.
+3. Tạo Website trỏ *Physical path* vào thư mục trên, dùng pool `resi-new`, binding là cổng hoặc tên miền test.
+4. Cấp quyền ghi cho thư mục `data` và `logs` (CMD quyền admin):
+   ```
+   icacls "D:\Web\resi-new\data" /grant "IIS AppPool\resi-new":(OI)(CI)M
+   icacls "D:\Web\resi-new\logs" /grant "IIS AppPool\resi-new":(OI)(CI)M
+   ```
+5. Mở web. Lần đầu mất vài giây để IIS bật Node.
+
+**Cập nhật bản mới:** chép `app_offline.htm` vào thư mục (IIS tự tắt Node để nhả file), chép đè thư mục mới lên, rồi xóa `app_offline.htm`.
+
+**Bên thiết kế đóng gói** (trên máy có repo):
+```
+node tools/publish.mjs
+```
+Lệnh này tạo `publish/resi-new/` và file zip. Script chỉ lấy file đã commit; nếu file chạy web còn sửa dở thì script dừng lại.
+
+Gói đã được chạy thử qua IIS Express với cùng module ASP.NET Core V2. Kết quả: các trang vi/en/ja, đường dẫn tiếng Nhật, CSS/JS/font, trang 404 và `robots.txt` đều đúng. Khi có `app_offline.htm`, web trả 503 và Node tắt; xóa file đi thì web chạy lại.
+
+## 2. Cần có trên server
+- IIS có **ASP.NET Core Module V2**. Nếu chưa có thì cài *ASP.NET Core Hosting Bundle*, bản nào từ 2.2 trở lên cũng được, rồi chạy `iisreset`.
 - Server phải ra được internet (HTTPS) tới:
   - `admin.propertyplus.com.vn`: dữ liệu;
   - `cdnjs.cloudflare.com`: thư viện bản đồ Leaflet;
   - `server.arcgisonline.com`: nền bản đồ;
   - `fonts.googleapis.com`: font tiếng Nhật, chỉ dùng ở trang /ja.
 
-## 2. Lấy code
-```
-git clone -b Resi-new --single-branch https://github.com/toi2192616/resipplusWordpress.git resi-new
-```
-Cập nhật bản mới:
-```
-cd resi-new
-git pull
-```
-Sau khi pull, **khởi động lại** tiến trình Node.
-
-## 3. Chạy
-```
-cd resi-new
-set PORT=3200
-set PP_NOINDEX=1
-set NODE_ENV=production
-node server.mjs
-```
-Biến môi trường:
+## 3. Biến môi trường (sửa trong `web.config`, mục `<environmentVariables>`)
 
 | Biến | Server test | Ý nghĩa |
 |---|---|---|
-| `PORT` | `3200` | Cổng Node lắng nghe. Nên chặn cổng này từ bên ngoài, chỉ cho IIS gọi vào. |
-| `PP_NOINDEX` | **`1` (bắt buộc)** | Mọi trang trả `noindex, nofollow` (cả thẻ meta lẫn header `X-Robots-Tag`), còn `robots.txt` chặn toàn bộ. Nhờ vậy Google không index bản test và không tranh chỗ với web chính. |
-| `NODE_ENV` | `production` | Tắt trang rà soát nội bộ `/tong-quan-local`. |
+| `PP_NOINDEX` | **`1` (đã đặt sẵn)** | Mọi trang trả `noindex, nofollow` (cả thẻ meta lẫn header `X-Robots-Tag`), còn `robots.txt` chặn toàn bộ. Nhờ vậy Google không index bản test và không tranh chỗ với web chính. |
+| `NODE_ENV` | `production` (đã đặt sẵn) | Tắt trang rà soát nội bộ `/tong-quan-local`. |
 | `PP_ORIGIN` | để trống, hoặc tên miền test | Tên miền dùng cho canonical, hreflang và sitemap. Để trống thì mặc định là `https://propertyplus.com.vn`. |
 | `PP_LIVE_FORMS` | **KHÔNG đặt** | Không đặt thì form đặt lịch / đăng ký chỉ chạy thử: người dùng vẫn thấy báo "đã gửi" nhưng **không có lead thật** nào gửi về Admin. Chỉ đặt `1` khi chạy chính thức. |
 | `PP_INDEX_TTL` | `60` | Số phút giữa hai lần làm mới chỉ mục căn hộ. |
 
-**Lần chạy đầu tiên**, server tự dựng chỉ mục căn hộ vào `data/apt-index.json` (khoảng 2.160 căn, mất 1–2 phút). Trong lúc đó các trang vẫn mở được, nhưng bản đồ có thể thiếu căn. File này không có trên git, là cố ý.
+Cổng thì không cần đặt: IIS tự cấp cổng nội bộ qua `ASPNETCORE_PORT`, và Node chỉ nghe ở `127.0.0.1`.
 
-### Chạy như dịch vụ Windows (để tự bật lại khi server khởi động lại)
-Ví dụ dùng NSSM (https://nssm.cc):
-```
-nssm install ResiNew "C:\Program Files\nodejs\node.exe" server.mjs
-nssm set ResiNew AppDirectory D:\web\resi-new
-nssm set ResiNew AppEnvironmentExtra PORT=3200 PP_NOINDEX=1 NODE_ENV=production
-nssm start ResiNew
-```
-Sau mỗi lần `git pull`: `nssm restart ResiNew`.
+Gói đã kèm sẵn chỉ mục căn hộ `data/apt-index.json` (khoảng 2.160 căn), nên bản đồ đủ tòa ngay từ lần mở đầu. Sau đó server tự làm mới chỉ mục mỗi 60 phút; việc này cần quyền ghi ở bước 4.
 
-## 4. Gắn tên miền test qua IIS (reverse proxy)
-Cần cài **URL Rewrite** và **Application Request Routing (ARR)**, rồi bật *ARR → Server Proxy Settings → Enable proxy*. Tạo một site IIS cho tên miền test, với `web.config` như sau:
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<configuration>
-  <system.webServer>
-    <rewrite>
-      <rules>
-        <rule name="resi-new-node" stopProcessing="true">
-          <match url=".*" />
-          <action type="Rewrite" url="http://127.0.0.1:3200{UNENCODED_URL}" />
-        </rule>
-      </rules>
-    </rewrite>
-  </system.webServer>
-</configuration>
-```
-**Phải dùng `{UNENCODED_URL}`** (không dùng `{R:0}`). Đường dẫn tiếng Nhật, ví dụ `/ja/rental-apartment/ha-noi/インドシナプラザハノイの概要`, cần được chuyển nguyên dạng mã hóa sang Node. Nếu IIS giải mã giữa chừng, các trang này sẽ báo 404 hoặc hiện dấu `?`. Đây cũng là lỗi IIS đã gặp với theme WP.
-
-## 5. Kiểm tra sau khi lên
-Thay `TEN-MIEN-TEST` bằng tên miền thật:
+## 4. Kiểm tra sau khi lên
+Thay `TEN-MIEN-TEST` bằng tên miền hoặc `ip:cổng` thật:
 1. `https://TEN-MIEN-TEST/`, `/vi`, `/ja`: trang chủ có bản đồ.
 2. `https://TEN-MIEN-TEST/ja/rental-apartment/ha-noi/インドシナプラザハノイの概要`: trả 200 (kiểm tra đường dẫn tiếng Nhật qua IIS).
 3. `https://TEN-MIEN-TEST/vi/service/dich-vu-quan-ly-cua-property-plus-1`: trang dịch vụ.
 4. `https://TEN-MIEN-TEST/robots.txt`: phải là `Disallow: /`.
 5. Xem header của một trang bất kỳ: phải có `X-Robots-Tag: noindex, nofollow`.
 
-## 6. Ghi chú cho phòng marketing khi test
+Nếu gặp lỗi 500.19, 502.5 hoặc 500.30, xem mục "LỖI THƯỜNG GẶP" trong `HUONG-DAN-IIS.txt`.
+
+## 5. Ghi chú cho phòng marketing khi test
 - Form đặt lịch xem nhà, đăng ký dịch vụ và đăng ký cho thuê **chỉ chạy thử**: có báo thành công nhưng không gửi lead. Cứ thử thoải mái.
 - Trang chủ có 3 kiểu bản đồ để so sánh: bấm các nút chọn kiểu ngay trên bản đồ, hoặc thêm `?hero=lantern`, `?hero=district`, `?hero=spotlight` vào cuối địa chỉ.
 - Trang tìm căn có 2 kiểu nền bản đồ, sáng và tối: thêm `?style=day` hoặc `?style=dusk`.
 - URL, title và menu giống web chính `propertyplus.com.vn`. Muốn so sánh trang nào thì chỉ cần đổi tên miền.
+
+## Phụ lục: cách khác (chỉ khi không dùng được cách 1)
+Cách này cần cài Node.js 20+ trên server và chạy Node thành dịch vụ riêng:
+```
+git clone -b Resi-new --single-branch https://github.com/toi2192616/resipplusWordpress.git resi-new
+cd resi-new
+set PORT=3200
+set PP_NOINDEX=1
+set NODE_ENV=production
+node server.mjs
+```
+Sau đó dùng IIS (URL Rewrite + ARR) proxy về `http://127.0.0.1:3200{UNENCODED_URL}`. **Phải dùng `{UNENCODED_URL}`**, không dùng `{R:0}`, nếu không đường dẫn tiếng Nhật sẽ báo 404.

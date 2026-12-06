@@ -24,7 +24,8 @@ Quy tac thiet ke: `DESIGN.md`. Doi tuong va giong van: `PRODUCT.md`. Huong da ch
 Redirect: bang LogUrlSite cua Admin + `data/legacy-redirects.json` (1 buoc 301), "/" cuoi, `/en` -> `/`, thieu tien to ngon ngu.
 
 ## Bien moi truong
-- `PORT` (3200), `PP_API` (doi domain API), `PP_LOG=1` (log tung request)
+- `PORT` (3200), `PP_API` (doi domain API), `PP_LOG=1` (log tung request). Chay sau IIS thi cong lay tu `ASPNETCORE_PORT` / `HTTP_PLATFORM_PORT` (chi nghe 127.0.0.1).
+- Dong goi cho Windows Server + IIS (copy thu muc la chay, kem node.exe + web.config): `node tools/publish.mjs` -> `publish/resi-new/` + zip. Xem `HUONG-DAN-TRIEN-KHAI.md`.
 - `PP_ORIGIN` (mac dinh `https://propertyplus.com.vn`): ten mien cho canonical, hreflang, og:url. Khac domain chinh thi sitemap cung doi domain theo.
 - `PP_LIVE_FORMS=1`: form dat lich / tu van GUI THAT len Admin. Mac dinh chi chay thu (tra "da nhan" nhung khong gui lead) - dung de test tren may.
 - `PP_NOINDEX=1`: dung cho server TEST - moi trang noindex (meta + header X-Robots-Tag), robots.txt `Disallow: /`. Huong dan dua len server: `HUONG-DAN-TRIEN-KHAI.md`.
