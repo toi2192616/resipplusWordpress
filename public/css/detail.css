@@ -30,6 +30,10 @@
 .gal__v:hover .gal__play, .gal__v:focus-visible .gal__play { transform: scale(1.06); background: rgba(10, 18, 25, .92); }
 .gal__vtag { position: absolute; left: 16px; bottom: 16px; padding: 7px 12px; border-radius: 999px; background: rgba(10, 18, 25, .78); color: var(--white); font: 600 .8125rem/1 var(--f-ui); letter-spacing: .02em; }
 .gal__i--video iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+.gal__v picture { display: block; width: 100%; height: 100%; }
+/* Dien thoai: trinh phat video toan man hinh (dung khung .lbx cua hop xem anh) */
+.vbx__in { position: absolute; inset: 72px 0 max(12px, env(safe-area-inset-bottom)); }
+.vbx__in iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
 
 /* Hop xem anh */
 .lbx { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(6, 12, 17, .97); color: var(--mist); }
