@@ -9,3 +9,4 @@ data/apt-index.json
 node_modules/
 *.log
 .env
+publish/
