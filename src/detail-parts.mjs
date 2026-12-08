@@ -45,8 +45,9 @@ export const youtubeId = (url) =>
  * bam moi nap trinh phat youtube-nocookie, khong lam cham trang), 4 o con lai la anh. Hop xem anh van chi co anh.
  * videoMobile (06/12, Loi): link rieng cho dien thoai (man <= 1024px). Trong thi dung chung link may tinh va nguoc lai.
  * Dien thoai bam phat => mo trinh phat toan man hinh (video doc / ngang deu vua), xem public/js/detail.js.
+ * labels: { play, tag } - nhan rieng cho o video (trang "Du an cua chung toi": phim gioi thieu Property Plus).
  */
-export function gallery(lang, photos, video = '', videoMobile = '', isUnit = false) {
+export function gallery(lang, photos, video = '', videoMobile = '', isUnit = false, labels = {}) {
   const vid = youtubeId(video) || youtubeId(videoMobile);
   const vidM = youtubeId(videoMobile) || vid;
   if (!photos.length && !vid) return '';
@@ -54,8 +55,8 @@ export function gallery(lang, photos, video = '', videoMobile = '', isUnit = fal
   const shown = photos.slice(0, vid ? 4 : 5);
   const tiles = shown.length + (vid ? 1 : 0);
   const yt = (id, f) => `https://i.ytimg.com/vi/${esc(id)}/${f}.jpg`;
-  const vLabel = isUnit ? t('Xem video căn hộ', 'Play the apartment video', 'お部屋の動画を再生') : t('Xem video dự án', 'Play the building video', '物件動画を再生');
-  const vTag = isUnit ? t('Video căn hộ', 'Apartment video', 'お部屋の動画') : t('Video dự án', 'Building video', '物件動画');
+  const vLabel = labels.play || (isUnit ? t('Xem video căn hộ', 'Play the apartment video', 'お部屋の動画を再生') : t('Xem video dự án', 'Play the building video', '物件動画を再生'));
+  const vTag = labels.tag || (isUnit ? t('Video căn hộ', 'Apartment video', 'お部屋の動画') : t('Video dự án', 'Building video', '物件動画'));
   const mSource = vidM !== vid ? `<source media="(max-width: 1024px)" srcset="${yt(vidM, 'hqdefault')}">` : '';
   const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v" data-yt="${esc(vid)}" data-yt-m="${esc(vidM)}" aria-label="${esc(vLabel)}"><picture>${mSource}<img src="${yt(vid, 'maxresdefault')}" data-fallback="${yt(vid, 'hqdefault')}" alt="" width="800" height="450" fetchpriority="high" decoding="async"></picture><span class="gal__play">${icon.play}</span><span class="gal__vtag">${vTag}</span></button></li>` : '';
   const big = (i) => i === 0 && !vid;

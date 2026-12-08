@@ -15,33 +15,47 @@
     L.marker([o.lat, o.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(o.name) + '</div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(map);
   }
 
-  /* ---------- Du an cua chung toi: ban do cac du an, bam ghim -> cuon toi the du an */
+  /* ---------- Du an cua chung toi (phuong an A): danh sach du an <-> ban do lon (ghim ten + khoang gia, the noi nhu trang tim can) */
   var ym = document.getElementById('ours-map'), yd = document.getElementById('ours-data');
-  if (ym && yd && window.L && window.PPMap) {
-    var pins = JSON.parse(yd.textContent || '{}').pins || [];
+  var ylist = document.querySelector('[data-ours-list]');
+  if (ym && yd && ylist && window.L && window.PPMap) {
+    var ypins = JSON.parse(yd.textContent || '{}').pins || [];
+    var ysmall = window.matchMedia('(max-width: 1024px)');
     var ymap = PPMap.create(ym, { center: [21.03, 105.82], zoom: 12, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer: coarse)').matches });
-    var marks = [];
-    var pts = pins.map(function (x) {
-      var mk = L.marker([x.lat, x.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(x.n) + '</div>', iconSize: [0, 0] }), keyboard: false, title: x.n }).addTo(ymap);
-      mk.on('click', function () { var c = document.getElementById('p-' + x.id); if (!c) return; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('is-hot'); setTimeout(function () { c.classList.remove('is-hot'); }, 1600); });
-      marks.push(mk);
-      return [x.lat, x.lng];
-    });
-    // Du an gan nhau (vd. IPH canh Metropolis): nhan trung nhau -> lat nhan sau xuong duoi diem ghim.
-    var declutter = function () {
-      var placed = [];
-      marks.forEach(function (m) {
-        var e = m.getElement() && m.getElement().querySelector('.me-pin'); if (!e) return;
-        e.classList.remove('is-down');
-        var hit = function (r) { return placed.some(function (p) { return r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top; }); };
-        if (hit(e.getBoundingClientRect())) e.classList.add('is-down');
-        placed.push(e.getBoundingClientRect());
-      });
+    var yById = {}; ypins.forEach(function (x) { yById[x.id] = x; });
+    var plateOf = function (pid) { return ylist.querySelector('.plate[data-pid="' + pid + '"]'); };
+    var setHot = function (pid) {
+      ylist.querySelectorAll('.plate.is-hot').forEach(function (el) { if (String(el.getAttribute('data-pid')) !== String(pid)) el.classList.remove('is-hot'); });
+      var el = pid != null && plateOf(pid); if (el) el.classList.add('is-hot');
     };
-    if (pts.length > 1) ymap.fitBounds(L.latLngBounds(pts), { padding: [80, 48] }); // ngang rong hon: nhan ten nam giua diem ghim
-    declutter();
-    ymap.on('zoomend', declutter);
+    var ylayer = PPMap.pinLayer(ymap, ypins, {
+      names: 'always', range: true, cluster: false, padTopLeft: [16, 16],
+      // Nhan bi day lech (2 du an gan nhau) khong duoc ra ngoai mep khung / de len nut phong to (goc phai tren).
+      avoid: function (q) { var w = ym.clientWidth, h = ym.clientHeight; return q.l < 6 || q.r > w - 6 || q.t < 6 || q.b > h - 22 || (q.r > w - 56 && q.t < 96); },
+      extra: function (pid) { var x = yById[pid]; return { photo: x && x.ph, meta: '' }; },
+      onHover: setHot,
+      // Bam ghim: the noi + (may tinh) the du an ben trai sang len, cuon toi neu dang khuat.
+      onClick: function (pid) { var el = plateOf(pid); if (el && !ysmall.matches) { setHot(pid); var r = el.getBoundingClientRect(); if (r.top < 80 || r.bottom > window.innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return false; },
+    });
+    // Le: nhan ten + khoang gia (~170px) nam giua diem ghim -> chua rong 2 ben de khong bi cat o mep khung.
+    ylayer.fit(0.04, ysmall.matches ? [[70, 50], [70, 30]] : [[110, 70], [110, 40]]);
+    ylist.addEventListener('mouseover', function (e) { var el = e.target.closest('.plate'); if (el) ylayer.highlight(Number(el.getAttribute('data-pid'))); });
+    ylist.addEventListener('mouseleave', function () { ylayer.highlight(null); });
+    ylist.addEventListener('focusin', function (e) { var el = e.target.closest('.plate'); if (el) ylayer.highlight(Number(el.getAttribute('data-pid'))); });
   }
+  // Hang video dich vu: bam moi nap YouTube (giong trang Dich vu, chi trong trang nay de khong dung o video cua khung anh).
+  document.querySelectorAll('.ours__vids .vid[data-yt]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-yt'); if (!id) return;
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0';
+      f.title = b.getAttribute('aria-label') || 'Video';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      var ph = b.querySelector('.vid__ph'); ph.innerHTML = ''; ph.appendChild(f);
+      b.classList.add('is-playing'); b.removeAttribute('data-yt');
+    });
+  });
 
   /* ---------- Danh sach da luu */
   var fav = document.querySelector('[data-fav]');

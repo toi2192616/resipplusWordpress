@@ -69,16 +69,19 @@ function roomsHtml(lang, g) {
   return `<p class="plate__rooms"><span class="plate__rooms-k">${esc(k)}</span>${g.rooms.map(chip).join('')}</p>`;
 }
 
-function plate(lang, g, i) {
+// o.h: cap tieu de ten toa (trang "Du an cua chung toi" dung h3 duoi mot H2); o.lazy: anh tai cham (the nam duoi man hinh dau).
+// u.pp: can do Property Plus van hanh (dich vu Include du) -> nhan "PP".
+export function plate(lang, g, i, o = {}) {
+  const h = o.h || 'h2';
   const t = tFor(lang);
   const more = g.n - g.units.length;
   const range = g.min && g.max && g.max !== g.min ? `${usd(g.min)} – ${usd(g.max)}` : usd(g.min || g.max);
   return `<li class="plate" data-pid="${g.pid}" id="b-${g.pid}">
-  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="" width="400" height="300" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></a>
+  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></a>
   <div class="plate__body">
-    <h2 class="plate__name"><a href="${esc(g.path)}">${esc(g.project)}</a></h2>
+    <${h} class="plate__name"><a href="${esc(g.path)}">${esc(g.project)}</a></${h}>
     <p class="plate__meta">${esc(g.district)} · <span class="plate__range">${range}<small>${perMonth(lang)}</small></span></p>
-    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${bedsShort(u.beds, lang)} · ${num(u.area, lang)} m²${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usdRange(u.price, u.priceTo)}</span></a></li>`).join('')}</ul>
+    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${u.pp ? '<span class="u__pp">PP</span>' : ''}${bedsShort(u.beds, lang)} · ${num(u.area, lang)} m²${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usdRange(u.price, u.priceTo)}</span></a></li>`).join('')}</ul>
     ${more > 0 ? `<a class="plate__more" href="${esc(g.path)}">${t(`Thêm ${more} căn trong tòa này`, `${more} more in this building`, `この建物の他の物件 ${more}件`)} ${icon.arrow}</a>` : ''}
     ${roomsHtml(lang, g)}
   </div>
