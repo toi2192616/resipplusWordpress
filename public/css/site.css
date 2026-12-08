@@ -205,6 +205,23 @@ main > .paper.state { width: 100%; max-width: none; padding-inline: max(20px, ca
 .prose table { border-collapse: collapse; width: 100%; font-size: .9375rem; display: block; overflow-x: auto; }
 .prose td, .prose th { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
 .prose blockquote { margin: 1.4em 0; padding: 4px 0 4px 20px; border-left: 0; font: 400 1.25rem/1.6 var(--f-display); color: var(--ink-2); }
+/* Bai viet co cau truc (structureArticle, 8/12): tieu de co neo (chua cho header dinh), H4, anh + chu thich. */
+.prose :is(h2, h3, h4, h5, h6)[id] { scroll-margin-top: calc(var(--hdr) + 16px); }
+.prose h4 { font: 600 1.0625rem/1.45 var(--f-ui); margin-top: 1.3em; }
+.prose figure { margin: 1.4em 0; }
+.prose figure img { margin: 0 auto; }
+.prose figcaption { margin-top: 8px; font-size: .875rem; line-height: 1.5; color: var(--ink-2); text-align: center; }
+
+/* ---------- Muc luc bai viet (nav.toc): 2 cap, cap 2 lui dau dong co vach doc; neo toi tung tieu de ---------- */
+.toc { margin: 0 0 24px; padding: 16px 20px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper-2); max-width: 680px; }
+.toc__h { margin: 0 0 6px; font: 600 .75rem/1.4 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.lang-ja .toc__h { letter-spacing: .04em; text-transform: none; }
+.toc ol.toc__l { margin: 0; padding: 0; list-style: none; }
+.toc .toc__l li { margin: 0; }
+.toc .toc__l a { display: block; padding: 5px 0; font-size: .9375rem; line-height: 1.45; color: var(--ink); text-decoration: none; }
+.toc .toc__l a:hover { color: var(--brass); text-decoration: underline; text-underline-offset: 3px; }
+.toc .toc__l .toc__l { margin: 0 0 4px 4px; padding-left: 16px; border-left: 1px solid var(--line); }
+.toc .toc__l .toc__l a { padding: 3px 0; font-size: .875rem; color: var(--ink-2); }
 
 
 /* ---------- Chuyen vien tu van: nut noi goc phai + bang lien he ---------- */

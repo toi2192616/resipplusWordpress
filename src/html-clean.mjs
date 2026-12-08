@@ -13,7 +13,8 @@ export function cleanHtml(html) {
   s = s.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, '');
   // Anh duong dan tuong doi cua Admin ("Files/..." hoac "/Files/...") -> URL day du
   s = s.replace(/(<img\b[^>]*?\ssrc\s*=\s*)("|')(?!https?:|data:|\/\/)\/?([^"']+)\2/gi, (m, pre, q, u) => `${pre}${q}${ADMIN}/${u}${q}`);
-  s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => `<img${attrs.replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*'|\d+)/gi, '')} loading="lazy" decoding="async">`);
+  // (bo ca dau "/" tu dong cua <img ... />, neu khong thanh <img ... / loading=...>)
+  s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => `<img${attrs.replace(/\s(width|height|loading|decoding)\s*=\s*("[^"]*"|'[^']*'|\d+|[a-z]+)/gi, '').replace(/\s*\/\s*$/, '')} loading="lazy" decoding="async">`);
   // Lien ket noi bo (propertyplus.vn) -> duong dan tuong doi, mo cung tab (giu suc manh lien ket noi bo);
   // lien ket ra ngoai -> tab moi + noopener.
   s = s.replace(/<a\b([^>]*?)href\s*=\s*("|')(https?:[^"']*)\2([^>]*)>/gi, (m, a, q, url, b) => {
@@ -44,4 +45,79 @@ export function cleanArticle(html) {
   s = s.replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '');
   s = s.replace(/<table\b/gi, '<div class="table-scroll"><table').replace(/<\/table>/gi, '</table></div>');
   return s.replace(/%%VIDEO(\d+)%%/g, (m, i) => `<div class="video-embed"><iframe src="${vids[Number(i)].replace(/"/g, '&quot;')}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe></div>`);
+}
+
+// ---------- Cau truc bai viet chuan SEO (8/12/2026): muc luc + neo tieu de + phan cap tieu de dung ----------
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
+const ACC = { acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', uml: '\u0308' };
+const plainText = (h) => String(h).replace(/<[^>]+>/g, '')
+  .replace(/&([a-z])(acute|grave|circ|tilde|uml);/gi, (m, c, k) => (c + ACC[k.toLowerCase()]).normalize('NFC'))
+  .replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&').replace(/&[a-z]+;|&#\d+;/gi, ' ');
+const deaccent = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+
+/** Neo doc duoc cho tieu de: "1. Can ho cho thue tai Vinhomes" -> "can-ho-cho-thue-tai-vinhomes"; tieng Nhat -> "muc-3". */
+function headingId(text, n, used) {
+  const plain = plainText(String(text).replace(/&(?:rsquo|lsquo|#0?39|#8217);|['’‘]/gi, '')).trim(); // "Children's" -> "childrens"
+  let base = CJK.test(plain) ? '' : deaccent(plain).toLowerCase()
+    .replace(/^\s*\d+(?:\.\d+)*(?:[.)]|\s*[-–:])\s*/, '') // bo so thu tu dau dong "1." / "4.1." (giu "2025 ...")
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (base.length > 60) base = base.slice(0, 60).replace(/-[^-]*$/, '');
+  if (base.length < 3) base = `muc-${n}`;
+  let id = base, k = 2;
+  while (used.has(id)) id = `${base}-${k++}`;
+  used.add(id);
+  return id;
+}
+
+/**
+ * Bai viet Admin (da qua cleanHtml) -> { html, toc }:
+ * - bo <span> rong do CKEditor de lai (sau khi da bo style);
+ * - tieu de chuan hoa cap: cap nho nhat trong bai -> `base` (vd. 3 khi bai nam duoi mot H2 cua trang), khong nhay cap, khong H1 thu hai;
+ * - bo <strong>/<b> va &nbsp; trong tieu de, bo tieu de rong, gan id doc duoc (giu id co san);
+ * - chuoi doan "• ..." -> danh sach <ul> that; anh + chu thich nghieng ngay duoi -> <figure>/<figcaption>;
+ * - muc luc (2 cap, lui dau dong cap 2) khi co tu 2 tieu de chinh va bai chua tu co muc luc (lien ket "#...").
+ */
+export function structureArticle(html, { lang = 'en', base = 2 } = {}) {
+  let s = String(html || '');
+  if (!s.trim()) return { html: '', toc: '' };
+  let prev;
+  do { prev = s; s = s.replace(/<span\b(?![^>]*\bid\s*=)[^>]*>((?:(?!<\/?span\b)[\s\S])*)<\/span>/gi, '$1'); } while (s !== prev);
+
+  const levels = [...s.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
+  const off = levels.length ? base - Math.min(...levels) : 0;
+  if (off) s = s.replace(/<(\/?)h([1-6])\b/gi, (m, c, n) => `<${c}h${Math.min(6, Number(n) + off)}`);
+
+  const used = new Set([...s.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]));
+  const items = [];
+  let n = 0;
+  s = s.replace(/<h([1-6])\b([^>]*)>([\s\S]*?)<\/h\1>/gi, (m, lv, attrs, inner) => {
+    const x = inner.replace(/&nbsp;|\u00a0/gi, ' ').replace(/<\/?(?:strong|b)\b[^>]*>/gi, '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
+    const text = x.replace(/<[^>]+>/g, '').trim();
+    if (!plainText(text).trim()) return '';
+    n++;
+    let id = (attrs.match(/\sid\s*=\s*["']([^"']+)["']/i) || [])[1];
+    if (!id) { id = headingId(text, n, used); attrs += ` id="${id}"`; }
+    items.push({ lv: Number(lv), id, text });
+    return `<h${lv}${attrs}>${x}</h${lv}>`;
+  });
+
+  const BUL = /<p[^>]*>\s*(?:&bull;|•|&#8226;)(?:&nbsp;|\s)*((?:(?!<\/p>)[\s\S])*)<\/p>/.source;
+  s = s.replace(new RegExp(`(?:${BUL}\\s*){2,}`, 'gi'), (block) => `<ul>${[...block.matchAll(new RegExp(BUL, 'gi'))].map((m) => `<li>${m[1].trim()}</li>`).join('')}</ul>\n`);
+  // (anh co the nam trong <em>/<strong> thua cua CKEditor, hoac trong mot lien ket - giu lien ket)
+  s = s.replace(/<p[^>]*>\s*(?:<(?:em|i|strong|b)>\s*)*((?:<a\b[^>]*>\s*)?<img\b[^>]*>(?:\s*<\/a>)?)\s*(?:<\/(?:em|i|strong|b)>\s*)*<\/p>\s*<p[^>]*>\s*<(em|i)>((?:(?!<\/?(?:p|em|i|img)\b)[\s\S]){1,240})<\/\2>\s*<\/p>/gi, (m, img, tag, cap) => `<figure>${img}<figcaption>${cap.trim()}</figcaption></figure>`);
+
+  let toc = '';
+  const top = items.length ? Math.min(...items.map((i) => i.lv)) : 0;
+  const tops = items.filter((i) => i.lv === top).length;
+  if (tops >= 2 && !/<a\b[^>]*href\s*=\s*["']#/i.test(s)) {
+    const tree = [];
+    for (const it of items.filter((i) => i.lv <= top + 1)) {
+      if (it.lv === top || !tree.length) tree.push({ ...it, kids: [] });
+      else tree[tree.length - 1].kids.push(it);
+    }
+    const li = (it) => `<li><a href="#${it.id}">${it.text}</a>${it.kids && it.kids.length ? `<ol class="toc__l">${it.kids.map(li).join('')}</ol>` : ''}</li>`;
+    const label = lang === 'vi' ? 'Mục lục' : lang === 'ja' ? '目次' : 'Contents';
+    toc = `<nav class="toc" aria-labelledby="toc-h" data-toc><p class="toc__h" id="toc-h">${label}</p><ol class="toc__l">${tree.map(li).join('')}</ol></nav>`;
+  }
+  return { html: s, toc };
 }

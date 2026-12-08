@@ -9,6 +9,7 @@ import { getNav } from '../menu.mjs';
 import { icon, num, unavailableBody } from '../page-parts.mjs';
 import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine } from '../detail-parts.mjs';
 import { stripHtml } from '../util.mjs';
+import { structureArticle } from '../html-clean.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -59,6 +60,8 @@ export default async function project({ lang, params, rawPath, url }) {
   const priceInfo = f.priceInfo ? `<details class="pinfo"><summary>${t('Bảng giá tham khảo của tòa nhà', 'Building price notes', '建物の賃料の目安')}</summary><p>${esc(f.priceInfo).replace(/\n/g, '<br>')}</p></details>` : '';
   const svc = servicesHtml(lang, m);
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
+  // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
+  const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3 }) : { html: '', toc: '' };
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
   const body = `${gallery(lang, m.photos, m.video, m.videoMobile)}
@@ -77,7 +80,7 @@ export default async function project({ lang, params, rawPath, url }) {
       ${facts || priceInfo ? `<section class="dsec" aria-labelledby="s-bld"><h2 id="s-bld" class="dsec__h">${t('Tòa nhà', 'The building', '建物の概要')}</h2>${facts}${priceInfo}</section>` : ''}
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
-      ${m.article && !wrongLang(lang, m.article) ? `<section class="dsec" aria-labelledby="s-art"><h2 id="s-art" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2><div class="prose clamp" data-clamp>${m.article}</div></section>` : ''}
+      ${art.html ? `<section class="dsec" aria-labelledby="s-art"><h2 id="s-art" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2>${art.toc}<div class="prose clamp" data-clamp>${art.html}</div></section>` : ''}
       ${faq}
       ${viewingBlock(lang, { subject: m.name, source: m.canonical, consultants: [] })}
     </div>

@@ -145,6 +145,7 @@
   document.querySelectorAll('[data-clamp]').forEach(function (box) {
     if (box.scrollHeight < 560) return;
     box.classList.add('is-clamped');
+    // Muc luc (nav.toc) ngay truoc bai: bam vao muc -> site.js bo thu gon roi cuon toi tieu de.
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'btn btn--line btn--sm clamp-btn';
     b.textContent = T('Đọc tiếp', 'Read more', '続きを読む');

@@ -2,6 +2,7 @@
 // Bo cuc: dai anh toi (noi tiep header) -> mat giay: tieu de, thong so, gia gom gi, quanh nha (ban do + phut di bo), ve toa nha,
 // can khac cung toa, dat lich xem. Cot phai: the gia dinh khi cuon.
 import { esc } from '../util.mjs';
+import { structureArticle } from '../html-clean.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldApartment, crumbsHtml } from '../seo.mjs';
@@ -48,6 +49,8 @@ export default async function apartment({ lang, params, rawPath, url }) {
   ]);
   const svc = servicesHtml(lang, m);
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
+  // Mo ta toa nha: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
+  const about = m.about && !wrongLang(lang, m.about) ? structureArticle(m.about, { lang, base: 3 }) : { html: '', toc: '' };
   const subject = `${m.name}${m.floor ? ' – ' + t(`tầng ${m.floor}`, `floor ${m.floor}`, `${m.floor}階`) : ''} (ID ${m.id})`;
 
   const body = `${gallery(lang, m.photos, m.video, m.videoMobile, true)}
@@ -64,7 +67,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
       <section class="dsec" aria-labelledby="s-home"><h2 id="s-home" class="dsec__h">${t('Căn hộ', 'The apartment', 'お部屋の概要')}</h2>${facts}</section>
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Giá thuê gồm những gì', 'What the rent covers', '賃料に含まれるサービス')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
-      ${m.about && !wrongLang(lang, m.about) ? `<section class="dsec" aria-labelledby="s-about"><h2 id="s-about" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2><div class="prose clamp" data-clamp>${m.about}</div>${m.projectPath ? `<p class="dsec__more"><a class="link" href="${esc(m.projectPath)}">${t('Xem tòa nhà và mọi căn đang trống', 'See the building and every available home', '建物と空室一覧を見る')} ${icon.arrow}</a></p>` : ''}</section>` : ''}
+      ${about.html ? `<section class="dsec" aria-labelledby="s-about"><h2 id="s-about" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2>${about.toc}<div class="prose clamp" data-clamp>${about.html}</div>${m.projectPath ? `<p class="dsec__more"><a class="link" href="${esc(m.projectPath)}">${t('Xem tòa nhà và mọi căn đang trống', 'See the building and every available home', '建物と空室一覧を見る')} ${icon.arrow}</a></p>` : ''}</section>` : ''}
       ${m.siblings.length ? `<section class="dsec" aria-labelledby="s-sib"><h2 id="s-sib" class="dsec__h">${esc(t(`Căn khác tại ${m.name}`, `Other homes in ${m.name}`, `${m.name}のほかのお部屋`))}</h2>${unitRows(lang, m.siblings)}${m.siblingTotal > m.siblings.length && m.projectPath ? `<p class="dsec__more"><a class="link" href="${esc(m.projectPath)}">${t(`Xem cả ${m.siblingTotal} căn`, `See all ${m.siblingTotal} homes`, `全${m.siblingTotal}件を見る`)} ${icon.arrow}</a></p>` : ''}</section>` : ''}
       ${viewingBlock(lang, { subject, source: m.canonical, consultants: m.consultants })}
     </div>

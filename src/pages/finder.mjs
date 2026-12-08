@@ -12,7 +12,7 @@ import { landingModel } from '../models.mjs';
 import { enSlugOf, viSlugOf } from '../apt-index.mjs';
 import { getNav } from '../menu.mjs';
 import { districtHref as distHref } from '../detail-parts.mjs';
-import { cleanHtml } from '../html-clean.mjs';
+import { cleanHtml, structureArticle } from '../html-clean.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { HANOI } from '../api.mjs';
 
@@ -81,7 +81,11 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const districtHref = (slug) => distHref(lang, nav, slug);
   const lockDistrict = scope.districts ? [...scope.districts][0] : '';
   const counts = districtCounts(f);
-  const article = cleanHtml(ds?.content || '');
+  // Bai viet Admin: H2 "Ve <khu vuc>" + muc luc (neo toi tung tieu de, cap 2 lui dau dong) luon hien; than bai trong <details>.
+  // Tieu de trong bai ha mot cap (H2 -> H3) de nam duoi H2 cua muc nay: H1 trang -> H2 muc -> H3/H4 bai viet.
+  const art = structureArticle(cleanHtml(ds?.content || ''), { lang, base: 3 });
+  const areaName = String(ds?.subTitle || '').trim();
+  const artHead = areaName ? t(`Về ${areaName}`, `About ${areaName}`, `${areaName}について`) : t('Về khu vực này', 'About this area', 'このエリアについて');
 
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
@@ -96,7 +100,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     ${filtersHtml(lang, f, { action: base, districtCounts: counts, lockDistrict, districtHref })}
     <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
     <div class="finder__results" data-results>${resultsHtml(lang, f, r, base)}</div>
-    ${article ? `<section class="finder__article prose" aria-label="${esc(dsTitle)}"><details><summary>${t('Đọc thêm về khu vực này', 'More about this area', 'このエリアについて')}</summary>${article}</details></section>` : ''}
+    ${art.html ? `<section class="finder__article" aria-labelledby="art-h"><h2 id="art-h" class="finder__article-h">${esc(artHead)}</h2>${art.toc}<details class="finder__more" data-art><summary>${t('Đọc toàn bộ bài viết', 'Read the full article', '記事の全文を読む')}</summary><div class="prose">${art.html}</div></details></section>` : ''}
     ${await siteFooter(lang)}
   </section>
   <div class="finder__map">

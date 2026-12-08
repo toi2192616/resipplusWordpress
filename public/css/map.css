@@ -126,12 +126,19 @@ body.pg-finder { overflow: hidden; }
 .room { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .room small { font-size: .75rem; font-weight: 400; color: var(--ink-2); }
 .empty { padding: 28px 0; display: grid; gap: 14px; justify-items: start; color: var(--ink-2); }
-.finder__article { margin: 24px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.finder__article summary { cursor: pointer; font: 400 1.15rem/1.4 var(--f-display); padding: 12px 0; list-style: none; display: flex; align-items: center; gap: 10px; }
+/* Bai viet khu vuc (8/12): H2 "Ve <khu vuc>" + muc luc luon hien; than bai mo/dong. Tieu de bai = H3/H4 (duoi H2 nay). */
+.finder__article { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
+.finder__article-h { font: 400 1.4rem/1.3 var(--f-display); margin: 0 0 14px; }
+.lang-ja .finder__article-h { font-family: var(--f-ja); font-weight: 600; font-size: 1.25rem; }
+.finder__article .toc { margin-bottom: 6px; }
+.finder__article summary { cursor: pointer; font: 600 .9375rem/1.4 var(--f-ui); color: var(--brass); padding: 12px 0; list-style: none; display: flex; align-items: center; gap: 10px; }
 .finder__article summary::-webkit-details-marker { display: none; }
 .finder__article summary::after { content: ''; flex: none; margin-left: auto; width: 18px; height: 18px; background: var(--brass); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .25s var(--ease); }
 .finder__article details[open] summary::after { transform: rotate(180deg); }
-.finder__article .prose { font-size: 1rem; }
+.finder__article .prose { font-size: 1rem; padding-bottom: 8px; }
+.finder__article .prose > h3:first-child { margin-top: .4em; }
+/* Tren may tinh bang danh sach la khung cuon rieng (khong co header de chua cho) */
+@media (min-width: 1025px) { .finder__article .prose :is(h3, h4, h5, h6)[id] { scroll-margin-top: 16px; } }
 .finder__panel .ftr { margin-top: 40px; }
 .finder__panel .ftr__in { width: auto; grid-template-columns: 1fr 1fr; gap: 28px; padding: 40px 32px 24px; }
 .finder__panel .ftr__brand { grid-column: 1 / -1; }
@@ -218,8 +225,18 @@ body.pg-finder { overflow: hidden; }
 .style-day .finder__panel .pager a, .style-day .finder__panel .pager__step { color: var(--mist); }
 .style-day .finder__panel .pager a:hover { background: var(--road); }
 .style-day .finder__panel .pager a[aria-current="page"] { background: var(--mist); color: var(--ink); }
-.style-day .finder__article summary { color: #fff; }
-.style-day .finder__article summary::after { background: var(--mist); }
+/* Ban do sang = bang toi: chu bai viet sang mau (truoc 8/12 bo chon ".finder__article .prose" khong khop vi 2 lop nam tren cung 1 the -> chu den tren nen toi). */
+.style-day .finder__article-h { color: #fff; }
+.style-day .finder__article summary { color: var(--lantern); }
+.style-day .finder__article summary::after { background: var(--lantern); }
 .style-day .finder__article .prose { color: var(--mist); }
-.style-day .finder__article .prose :is(h2, h3, h4, strong) { color: #fff; }
-.style-day .finder__article .prose a { color: #fff; }
+.style-day .finder__article .prose :is(h2, h3, h4, h5, h6, strong, b) { color: #fff; }
+.style-day .finder__article .prose a { color: var(--lantern); }
+.style-day .finder__article .prose :is(figcaption, blockquote) { color: var(--silver); }
+.style-day .finder__article .prose :is(td, th) { border-color: var(--line-dk); }
+.style-day .finder__article .toc { background: var(--land); border-color: var(--line-dk); }
+.style-day .finder__article .toc__h { color: var(--silver); }
+.style-day .finder__article .toc .toc__l a { color: var(--mist); }
+.style-day .finder__article .toc .toc__l .toc__l { border-left-color: var(--line-dk); }
+.style-day .finder__article .toc .toc__l .toc__l a { color: var(--silver); }
+.style-day .finder__article .toc .toc__l a:hover { color: var(--lantern); }

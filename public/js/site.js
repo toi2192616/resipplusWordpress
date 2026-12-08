@@ -107,4 +107,28 @@
         .then(function () { btn.disabled = false; btn.classList.remove('is-busy'); });
     });
   });
+
+  // ---- Muc luc bai viet (8/12): neo nam trong bai dang dong (<details>) hoac dang thu gon (.clamp, detail.js)
+  // -> mo ra truoc, de trinh duyet cuon dung toi tieu de (bam muc luc, link chia se co #neo, nut Back/Forward).
+  var reveal = function (id) {
+    var el = null;
+    try { el = id && document.getElementById(decodeURIComponent(id)); } catch (e) { return null; }
+    if (!el) return null;
+    for (var p = el.parentElement; p; p = p.parentElement) {
+      if (p.tagName === 'DETAILS' && !p.open) p.open = true;
+      if (p.classList && p.classList.contains('is-clamped')) {
+        var more = p.nextElementSibling;
+        if (more && more.classList.contains('clamp-btn')) more.click(); else p.classList.remove('is-clamped');
+      }
+    }
+    return el;
+  };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a && a.getAttribute('href').length > 1) reveal(a.getAttribute('href').slice(1)); // de trinh duyet tu cuon (hanh vi mac dinh)
+  });
+  var onHash = function () { var el = location.hash.length > 1 && reveal(location.hash.slice(1)); if (el) el.scrollIntoView(); };
+  window.addEventListener('hashchange', onHash);
+  // Lan tai dau: doi detail.js thu gon bai xong (script defer chay sau) roi moi mo + cuon.
+  if (location.hash.length > 1) window.addEventListener('load', onHash);
 })();
