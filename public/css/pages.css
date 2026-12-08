@@ -184,8 +184,13 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 .ours__eyebrow { margin-top: 18px; }
 .ours .dhead__h1 { margin-top: 8px; }
 .ours__intro { display: grid; gap: 12px; margin-top: 20px; max-width: 70ch; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.75; }
-.ours__jump { margin-top: 14px; }
-.ours__jump .link { display: inline-flex; align-items: center; gap: 6px; }
+.ours__jump { margin-top: 24px; }
+/* Nut "Xem cac du an tren ban do": nen vang dong cung tong nut dat lich; mui ten nhich sang khi re chuot. */
+.ours__jump .btn { gap: 10px; padding: 0 20px 0 18px; box-shadow: 0 6px 18px -8px rgba(185, 140, 60, .55); }
+.ours__jump .btn svg { flex: none; width: 18px; height: 18px; }
+.ours__jump .btn svg:last-child { width: 16px; height: 16px; transition: transform .2s var(--ease); }
+.ours__jump .btn:hover svg:last-child { transform: translateX(3px); }
+@media (max-width: 640px) { .ours__jump .btn { width: 100%; } }
 .ours__lead { margin: -8px 0 24px; max-width: 70ch; color: var(--ink-2); }
 
 /* Mot lua chon o giua */

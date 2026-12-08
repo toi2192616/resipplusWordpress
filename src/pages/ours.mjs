@@ -78,7 +78,7 @@ export default async function ours({ lang }) {
     ${districts.length ? `<p class="dhead__sub">${icon.pin}<span>${esc(t(`${nProj} dự án tại ${districts.join(', ')}, Hà Nội`, `${nProj} residences in ${districts.join(', ')}, Hanoi`, `ハノイ・${districts.join('、')}の${nProj}プロジェクト`))}</span></p>` : ''}
     ${homesT ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${perMonth(lang)}</small></li>` : ''}</ul>` : ''}
     <div class="ours__intro">${COPY.intro.map((x) => `<p>${esc(T(x))}</p>`).join('')}</div>
-    <p class="ours__jump"><a class="link" href="#ours-prj">${t('Xem các dự án trên bản đồ', 'See the residences on the map', '地図でプロジェクトを見る')} ${icon.arrow}</a></p>
+    <p class="ours__jump"><a class="btn btn--gold" href="#ours-prj">${icon.pin}<span>${t('Xem các dự án trên bản đồ', 'See the residences on the map', '地図でプロジェクトを見る')}</span>${icon.arrow}</a></p>
   </header>`;
 
   const middle = `<section class="dsec" aria-labelledby="ours-mid">
