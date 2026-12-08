@@ -116,7 +116,7 @@ body.pg-finder { overflow: hidden; }
 .plate__units a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 8px; margin: 0 -8px; border-radius: 8px; text-decoration: none; font-size: .9375rem; }
 .plate__units a:hover { background: var(--paper-2); }
 .u__spec { color: var(--ink-2); }
-.u__price { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.u__price { font-size: 1rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); }
 .plate__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .875rem; font-weight: 600; color: var(--brass) !important; text-decoration: none; }
 .plate__more:hover { text-decoration: underline; }
 /* Dong loai phong: moi so phong ngu co trong toa + so can, nam sat day anh (lap khoang trong duoi danh sach can). */

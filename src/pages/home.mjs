@@ -61,9 +61,10 @@ function signature(nav, inv, lang) {
     const units = unitsOfProject(pidOf(it));
     if (!units.length) continue;
     const prices = units.map((u) => u.price).filter(Boolean);
+    const tops = units.filter((u) => u.price).map((u) => u.priceTo || u.price); // tinh ca "gia den"
     const lead = units.filter((u) => u.photo).sort((a, b) => b.price - a.price)[0] || units[0];
     out.push({
-      pid: units[0].pid, name: it.label, href: it.href, n: units.length, min: prices.length ? Math.min(...prices) : 0, max: prices.length ? Math.max(...prices) : 0,
+      pid: units[0].pid, name: it.label, href: it.href, n: units.length, min: prices.length ? Math.min(...prices) : 0, max: tops.length ? Math.max(...tops) : 0,
       district: districtName(lead.dslug, lang, lead.dname), photo: lead.photo, photoSmall: lead.photoSmall,
     });
   }

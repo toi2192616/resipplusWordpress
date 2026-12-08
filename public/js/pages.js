@@ -27,7 +27,7 @@
         return '<li class="fav__i"><a class="urow" href="' + esc(u.path) + '">' +
           '<span class="urow__ph">' + (u.photo ? '<img src="' + esc(u.photo) + '" alt="" width="120" height="90" loading="lazy">' : '') + '</span>' +
           '<span class="urow__b"><span class="urow__t">' + esc(u.project) + '</span><span class="urow__m">' + esc([beds, u.area ? u.area + ' m²' : '', u.floor ? T('Tầng ', 'Floor ', '') + u.floor + (lang === 'ja' ? '階' : '') : '', u.district].filter(Boolean).join(' · ')) + '</span></span>' +
-          '<span class="urow__p num">' + (u.price ? usd(u.price) + '<small>' + T('/tháng', '/month', '/月') + '</small>' : '') + '</span></a>' +
+          '<span class="urow__p num">' + (u.price ? usd(u.price) + (u.priceTo > u.price ? ' – ' + usd(u.priceTo) : '') + '<small>' + T('/tháng', '/month', '/月') + '</small>' : '') + '</span></a>' +
           '<button type="button" class="fav__rm" data-rm="' + u.id + '" aria-label="' + esc(T('Bỏ lưu ', 'Remove ', '削除：') + u.project) + '">' + T('Bỏ', 'Remove', '削除') + '</button></li>';
       }).join('') + '</ul>';
       // Ten + tang + ID (khong dan URL day du: o loi nhan gioi han 1.500 ky tu, chuyen vien tra ID tren Admin).

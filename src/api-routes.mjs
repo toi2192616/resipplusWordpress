@@ -30,7 +30,7 @@ async function units({ url, lang }) {
   if (!s) return { json: { items: [], pending: true } };
   const by = new Map(s.items.map((x) => [x.id, x]));
   const items = ids.map((id) => by.get(id)).filter(Boolean).map((x) => ({
-    id: x.id, pid: x.pid, project: x.project, floor: x.floor, price: x.price, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
+    id: x.id, pid: x.pid, project: x.project, floor: x.floor, price: x.price, priceTo: x.priceTo || 0, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
     photo: x.photoSmall || x.photo, district: districtName(x.dslug, lang, x.dname), path: aptPath(x, lang), projectPath: projectPath(x, lang),
   }));
   return { json: { items, missing: ids.filter((id) => !by.has(id)) } };

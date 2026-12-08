@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADMIN, img, imgSmall, districtShort } from './util.mjs';
+import { ADMIN, img, imgSmall, districtShort, priceTop } from './util.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const FILE = path.join(DATA, 'apt-index.json');
@@ -90,7 +90,8 @@ const compact = (o, order) => {
     id: Number(o.apartmentId), pid: Number(o.projectId) || 0, order,
     project: String(o.projectName || '').trim(), building: String(o.buildingName || '').trim(), floor: String(o.floorNo || '').trim(),
     dslug: href.split('/')[2] || '', dname: String(o.districtNameEn || o.districtName || '').trim(),
-    price: Number(o.price) || 0, area: Number(o.area) || 0, beds: Number(o.bedRoomQty) || 0, baths: Number(o.bathRoomQty) || 0,
+    price: Number(o.price) || 0, priceTo: priceTop(o.priceTo ?? o.offerPriceTo, o.price),
+    area: Number(o.area) || 0, beds: Number(o.bedRoomQty) || 0, baths: Number(o.bathRoomQty) || 0,
     tub: !!o.hasBathtub, type: Number(o.apartmentType) || 0,
     lat: Number(o.lat) || 0, lng: Number(o.lng) || 0,
     photo, photoSmall: imgSmall(photo), addr: String(o.address || '').trim(), href,
@@ -193,7 +194,8 @@ export function filterItems(items, f) {
     if (f.box && !(x.lat <= f.box.ne_lat && x.lat >= f.box.sw_lat && x.lng <= f.box.ne_lng && x.lng >= f.box.sw_lng)) return false;
     if (f.beds) { if (f.bedsPlus ? x.beds < f.beds : x.beds !== f.beds) return false; }
     if (f.baths && x.baths !== f.baths) return false;
-    if (f.priceFrom && x.price < f.priceFrom) return false;
+    // Can co khoang gia (tu - den): hien neu khoang gia cham vao ngan sach (gia den >= muc duoi, gia tu <= muc tren).
+    if (f.priceFrom && (x.priceTo || x.price) < f.priceFrom) return false;
     if (f.priceTo && x.price > f.priceTo) return false;
     if (f.areaFrom && x.area < f.areaFrom) return false;
     if (f.areaTo && f.areaTo < 1000 && x.area > f.areaTo) return false;
@@ -219,7 +221,7 @@ export function groupByBuilding(sorted) {
     let g = map.get(x.pid);
     if (!g) { g = { pid: x.pid, project: x.project, dslug: x.dslug, dname: x.dname, lat: x.lat, lng: x.lng, photo: x.photo, photoSmall: x.photoSmall, units: [], min: Infinity, max: 0 }; map.set(x.pid, g); }
     g.units.push(x);
-    if (x.price) { g.min = Math.min(g.min, x.price); g.max = Math.max(g.max, x.price); }
+    if (x.price) { g.min = Math.min(g.min, x.price); g.max = Math.max(g.max, x.priceTo || x.price); }
   }
   for (const g of map.values()) if (g.min === Infinity) g.min = 0;
   return [...map.values()];

@@ -1,5 +1,6 @@
 // Tieu de + mo ta TU DONG cho trang du an / can ho khi Admin chua nhap (port tu theme WP Resi, inc/seo-listing-meta.php, 20/11/2026).
 // Quy tac: gia tri Admin nhap (seoTitle -> metaTitle -> title bai viet) LUON thang; chi khi trong moi dung ham o day.
+import { priceTop } from './util.mjs';
 const CJK = /[぀-ヿ一-鿿]/;
 const NON_ASCII = /[^\x00-\x7F]/;
 const deaccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
@@ -121,10 +122,12 @@ export function apartmentTitle(d, lang) {
   const id = Number(d.apartmentId) || 0;
   const idtxt = id ? ` (ID ${id})` : '';
   const bed = bedLabel(Number(d.bedRoomQty) || 0, lang), price = Number(d.price) || 0, dist = districtLabel(d, lang);
+  const top = priceTop(d.priceTo ?? d.offerPriceTo, price); // khoang gia (Admin "Giá USD từ – đến")
+  const upto = top ? '–' + money(top, lang) : '';
   let lead, m;
-  if (lang === 'en') { lead = `${bed} Apartment for Rent at ${name}`; m = price ? `$${money(price, lang)}/month` : ''; }
-  else if (lang === 'ja') { lead = `${name} ${bed} 賃貸アパート`; m = price ? `月額$${money(price, lang)}` : ''; }
-  else { lead = `Cho Thuê Căn Hộ ${bed} Tại ${name}`; m = price ? `$${money(price, lang)}/Tháng` : ''; }
+  if (lang === 'en') { lead = `${bed} Apartment for Rent at ${name}`; m = price ? `$${money(price, lang)}${upto}/month` : ''; }
+  else if (lang === 'ja') { lead = `${name} ${bed} 賃貸アパート`; m = price ? `月額$${money(price, lang)}${top ? '〜$' + money(top, lang) : ''}` : ''; }
+  else { lead = `Cho Thuê Căn Hộ ${bed} Tại ${name}`; m = price ? `$${money(price, lang)}${upto}/Tháng` : ''; }
   const c = [];
   if (dist && m) c.push(`${lead} - ${dist} - ${m}${idtxt}`);
   if (m) c.push(`${lead} - ${m}${idtxt}`);
@@ -135,10 +138,11 @@ export function apartmentTitle(d, lang) {
 export function apartmentDescription(d, lang, address = '') {
   const name = String(d.projectName || '').trim();
   const beds = Number(d.bedRoomQty) || 0, baths = Number(d.bathRoomQty) || 0, area = Number(d.area) || 0, price = Number(d.price) || 0;
+  const top = priceTop(d.priceTo ?? d.offerPriceTo, price);
   const dist = districtLabel(d, lang);
   if (lang === 'en') {
     return fitSentences([
-      `${bedLabel(beds, lang)} apartment for rent at ${name}${dist ? ', ' + dist : ''}${price ? `, $${money(price, lang)}/month` : ''}.`,
+      `${bedLabel(beds, lang)} apartment for rent at ${name}${dist ? ', ' + dist : ''}${price ? `, $${money(price, lang)}${top ? '–$' + money(top, lang) : ''}/month` : ''}.`,
       [area ? `${area} m²` : '', baths ? `${baths} ${baths === 1 ? 'bathroom' : 'bathrooms'}` : ''].filter(Boolean).join(', ') ? [area ? `${area} m²` : '', baths ? `${baths} ${baths === 1 ? 'bathroom' : 'bathrooms'}` : ''].filter(Boolean).join(', ') + '.' : '',
       address ? `Address: ${address}.` : '',
       'Real photos and free viewings with Property Plus.',
@@ -146,14 +150,14 @@ export function apartmentDescription(d, lang, address = '') {
   }
   if (lang === 'ja') {
     return fitSentences([
-      `${name}の${bedLabel(beds, lang)}賃貸アパートです${price ? `（月額$${money(price, lang)}）` : ''}。`,
+      `${name}の${bedLabel(beds, lang)}賃貸アパートです${price ? `（月額$${money(price, lang)}${top ? '〜$' + money(top, lang) : ''}）` : ''}。`,
       [area ? `面積${area}m²` : '', baths ? `バスルーム${baths}室` : ''].filter(Boolean).length ? [area ? `面積${area}m²` : '', baths ? `バスルーム${baths}室` : ''].filter(Boolean).join('、') + 'です。' : '',
       dist ? `所在地は${dist}です。` : '',
       '実際の写真をご覧いただけます。内見のご予約は無料です（Property Plus）。',
     ], 130, '');
   }
   return fitSentences([
-    `Cho thuê căn hộ ${bedLabel(beds, lang).toLowerCase()} tại ${name}${dist ? ', ' + dist : ''}${price ? `, giá $${money(price, lang)}/tháng` : ''}.`,
+    `Cho thuê căn hộ ${bedLabel(beds, lang).toLowerCase()} tại ${name}${dist ? ', ' + dist : ''}${price ? (top ? `, giá từ $${money(price, lang)} đến $${money(top, lang)}/tháng` : `, giá $${money(price, lang)}/tháng`) : ''}.`,
     [area ? `Diện tích ${area} m²` : '', baths ? `${baths} phòng tắm` : ''].filter(Boolean).join(', ') ? [area ? `Diện tích ${area} m²` : '', baths ? `${baths} phòng tắm` : ''].filter(Boolean).join(', ') + '.' : '',
     address ? `Địa chỉ: ${address}.` : '',
     'Ảnh thật, xem nhà miễn phí cùng Property Plus.',

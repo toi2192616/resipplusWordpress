@@ -1,6 +1,6 @@
 // Phan hien thi cua trang tim can: thanh loc, ket qua theo toa nha (moi toa toi da 3 can khop loc), tom tat.
 // Dung chung cho SSR (src/pages/finder.mjs) va /api/finder (JS thay noi dung khong tai lai trang).
-import { esc, usd } from './util.mjs';
+import { esc, usd, usdRange } from './util.mjs';
 import { tFor, paths } from './i18n.mjs';
 import { BUDGETS, budgetKey, filterQs, PER_PAGE } from './finder-query.mjs';
 import { allDistricts, districtName } from './apt-index.mjs';
@@ -52,8 +52,9 @@ export function filtersHtml(lang, f, { action, districtCounts = null, lockDistri
 export function summaryText(lang, f, r) {
   const t = tFor(lang);
   if (!r.total) return t('Không có căn nào khớp bộ lọc', 'No residences match these filters', '条件に合う物件はございません');
-  if (r.source === 'api') return t(`${num(r.total, lang)} căn hộ`, `${num(r.total, lang)} residences`, `${num(r.total, lang)}件の物件`);
-  return t(`${num(r.total, lang)} căn trong ${num(r.buildings, lang)} tòa nhà`, `${num(r.total, lang)} residences in ${num(r.buildings, lang)} buildings`, `${num(r.buildings, lang)}棟・${num(r.total, lang)}件の物件`);
+  const res = `${num(r.total, lang)} residence${r.total === 1 ? '' : 's'}`; // "1 residence", khong phai "1 residences"
+  if (r.source === 'api') return t(`${num(r.total, lang)} căn hộ`, res, `${num(r.total, lang)}件の物件`);
+  return t(`${num(r.total, lang)} căn trong ${num(r.buildings, lang)} tòa nhà`, `${res} in ${num(r.buildings, lang)} building${r.buildings === 1 ? '' : 's'}`, `${num(r.buildings, lang)}棟・${num(r.total, lang)}件の物件`);
 }
 
 // Cac loai phong dang trong cua toa (so phong ngu x so can), nam sat day anh - lap khoang trong duoi danh sach can.
@@ -77,7 +78,7 @@ function plate(lang, g, i) {
   <div class="plate__body">
     <h2 class="plate__name"><a href="${esc(g.path)}">${esc(g.project)}</a></h2>
     <p class="plate__meta">${esc(g.district)} · <span class="plate__range">${range}<small>${perMonth(lang)}</small></span></p>
-    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${bedsShort(u.beds, lang)} · ${num(u.area, lang)} m²${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usd(u.price)}</span></a></li>`).join('')}</ul>
+    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${bedsShort(u.beds, lang)} · ${num(u.area, lang)} m²${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usdRange(u.price, u.priceTo)}</span></a></li>`).join('')}</ul>
     ${more > 0 ? `<a class="plate__more" href="${esc(g.path)}">${t(`Thêm ${more} căn trong tòa này`, `${more} more in this building`, `この建物の他の物件 ${more}件`)} ${icon.arrow}</a>` : ''}
     ${roomsHtml(lang, g)}
   </div>

@@ -129,6 +129,9 @@ export function ldApartment(a, lang, url) {
     geo: a.lat && a.lng ? { '@type': 'GeoCoordinates', latitude: a.lat, longitude: a.lng } : undefined,
     image: (a.photos || []).slice(0, 6).map((p) => abs(p)),
     inLanguage: LANG_TAG[lang],
-    offers: a.price ? { '@type': 'Offer', price: a.price, priceCurrency: 'USD', businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut', availability: 'https://schema.org/InStock', seller: { '@id': ORIGIN + '/#organization' } } : undefined,
+    offers: a.price ? { '@type': 'Offer', price: a.price, priceCurrency: 'USD',
+      // Khoang gia (Admin "Giá USD từ – đến"): price = gia tu, them minPrice/maxPrice theo thang.
+      ...(a.priceTo > a.price ? { priceSpecification: { '@type': 'UnitPriceSpecification', minPrice: a.price, maxPrice: a.priceTo, priceCurrency: 'USD', unitText: 'MONTH' } } : {}),
+      businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut', availability: 'https://schema.org/InStock', seller: { '@id': ORIGIN + '/#organization' } } : undefined,
   };
 }

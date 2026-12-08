@@ -1,6 +1,6 @@
 // Phan dung chung cua trang toa nha va trang can ho: thu vien anh, bang thong so, dich vu, tien ich quanh nha (ban do + danh sach
 // so phut di bo), the gia (cot phai), khoi dat lich xem. Moi chuoi da escape; ham tra HTML.
-import { esc, usd } from './util.mjs';
+import { esc, usd, usdRange } from './util.mjs';
 import { tFor, paths } from './i18n.mjs';
 import { icon, num, walkText, viewingForm, perMonth } from './page-parts.mjs';
 import { safeJson } from './seo.mjs';
@@ -166,7 +166,7 @@ export function unitRows(lang, units, { showBuilding = false } = {}) {
       <span class="urow__t">${u.beds ? t(`${u.beds} phòng ngủ`, `${u.beds} bedroom${u.beds > 1 ? 's' : ''}`, `${u.beds}LDK`) : t('Studio', 'Studio', 'スタジオ')}${u.area ? ` · ${num(u.area, lang)} m²` : ''}</span>
       <span class="urow__m">${[showBuilding ? u.project : '', u.floor ? t(`Tầng ${u.floor}`, `Floor ${u.floor}`, `${u.floor}階`) : '', u.baths ? t(`${u.baths} phòng tắm`, `${u.baths} bath`, `バス${u.baths}`) : ''].filter(Boolean).map(esc).join(' · ')}</span>
     </span>
-    <span class="urow__p num">${u.price ? `${usd(u.price)}<small>${perMonth(lang)}</small>` : t('Liên hệ', 'On request', 'お問い合わせ')}</span>
+    <span class="urow__p num">${u.price ? `${usdRange(u.price, u.priceTo)}<small>${perMonth(lang)}</small>` : t('Liên hệ', 'On request', 'お問い合わせ')}</span>
     <span class="urow__go" aria-hidden="true">${icon.arrow}</span>
   </a></li>`).join('')}</ul>`;
 }

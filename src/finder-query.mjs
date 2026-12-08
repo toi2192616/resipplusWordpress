@@ -86,7 +86,7 @@ export function districtCounts(f) {
 export function unitView(x, lang) {
   return {
     id: x.id, pid: x.pid, project: x.project, building: x.building, floor: x.floor,
-    price: x.price, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
+    price: x.price, priceTo: x.priceTo || 0, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
     lat: x.lat, lng: x.lng, photo: x.photo, photoSmall: x.photoSmall,
     district: districtName(x.dslug, lang, x.dname), dslug: x.dslug,
     path: aptPath(x, lang), projectPath: projectPath(x, lang),

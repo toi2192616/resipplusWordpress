@@ -60,7 +60,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
         <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
         <ul class="dstrip">${strip.map(([ic, s]) => `<li>${ic}<span>${esc(s)}</span></li>`).join('')}</ul>
       </header>
-      <div class="dside dside--mobile">${priceCard(lang, { price: m.price, meta: '', saveId: m.id, phone })}</div>
+      <div class="dside dside--mobile">${priceCard(lang, { price: m.price, priceMax: m.priceTo, meta: '', saveId: m.id, phone })}</div>
       <section class="dsec" aria-labelledby="s-home"><h2 id="s-home" class="dsec__h">${t('Căn hộ', 'The apartment', 'お部屋の概要')}</h2>${facts}</section>
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Giá thuê gồm những gì', 'What the rent covers', '賃料に含まれるサービス')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
@@ -68,14 +68,14 @@ export default async function apartment({ lang, params, rawPath, url }) {
       ${m.siblings.length ? `<section class="dsec" aria-labelledby="s-sib"><h2 id="s-sib" class="dsec__h">${esc(t(`Căn khác tại ${m.name}`, `Other homes in ${m.name}`, `${m.name}のほかのお部屋`))}</h2>${unitRows(lang, m.siblings)}${m.siblingTotal > m.siblings.length && m.projectPath ? `<p class="dsec__more"><a class="link" href="${esc(m.projectPath)}">${t(`Xem cả ${m.siblingTotal} căn`, `See all ${m.siblingTotal} homes`, `全${m.siblingTotal}件を見る`)} ${icon.arrow}</a></p>` : ''}</section>` : ''}
       ${viewingBlock(lang, { subject, source: m.canonical, consultants: m.consultants })}
     </div>
-    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: m.price, meta: esc(strip.map(([, s]) => s).join(' · ')), saveId: m.id, phone })}</aside>
+    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: m.price, priceMax: m.priceTo, meta: esc(strip.map(([, s]) => s).join(' · ')), saveId: m.id, phone })}</aside>
   </div>
 </div>`;
 
   const html = await layout({
     lang, title: m.title, desc: m.desc, canonical: m.canonical, alts: m.alts, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,
     image: m.photos[0]?.big, ogType: 'website', nav: 'areas', map: !!near, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
-    jsonld: [ldBreadcrumb(crumbs), ldApartment({ name: m.h1, beds: m.beds, baths: m.baths, area: m.area, address: m.address, lat: m.lat, lng: m.lng, photos: m.photos.map((x) => x.big), price: m.price }, lang, m.canonical)],
+    jsonld: [ldBreadcrumb(crumbs), ldApartment({ name: m.h1, beds: m.beds, baths: m.baths, area: m.area, address: m.address, lat: m.lat, lng: m.lng, photos: m.photos.map((x) => x.big), price: m.price, priceTo: m.priceTo }, lang, m.canonical)],
   });
   return { html };
 }

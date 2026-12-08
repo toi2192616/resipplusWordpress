@@ -26,6 +26,14 @@ export function usd(n) {
   if (!Number.isFinite(v) || v <= 0) return '';
   return '$' + Math.round(v).toLocaleString('en-US');
 }
+/** Gia "den" cua 1 can (Admin "Giá USD từ – đến", cot OfferPriceTo; API back4resi tra PriceTo tu 06/12/2026, API cong khai
+ *  admin.propertyplus.com.vn tra "priceTo" khi Dev A them vao DTO Web.Public). Chi nhan khi > gia tu, nguoc lai 0. */
+export function priceTop(raw, from) {
+  const v = Math.round(Number(raw) || 0), f = Number(from) || 0;
+  return f > 0 && v > f ? v : 0;
+}
+/** "$3,275 – $3,450" khi co gia den, nguoc lai "$3,275". */
+export const usdRange = (a, b) => (a && b && b > a ? `${usd(a)} – ${usd(b)}` : usd(a || b));
 /** "$3.3k" cho pin ban do (gon). */
 export function usdShort(n) {
   const v = Number(n);

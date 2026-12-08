@@ -2,7 +2,7 @@
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
 import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index } from './apt-index.mjs';
-import { img, imgSmall, haversine, stripHtml, junkAlias } from './util.mjs';
+import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue } from './seo-auto.mjs';
@@ -75,7 +75,9 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     id, pid, name, h1: String(a.apartmentNameDisp || a.title || name).trim(), building: String(a.buildingName || '').trim(), floor: String(a.floorNo || '').trim(),
     district: it ? districtName(it.dslug, lang, a.districtName) : String(a.districtName || '').trim(), dslug: it?.dslug || '',
     address, lat, lng,
-    price: Number(a.price) || 0, area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
+    // Gia den: API chi tiet truoc, chua co thi lay tu chi muc (API danh sach).
+    price: Number(a.price) || 0, priceTo: priceTop(a.priceTo ?? a.offerPriceTo ?? it?.priceTo, a.price),
+    area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
     bathtub: !!a.hasBathtub, type: Number(a.apartmentType) || 0, furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
     photos: photosOf(a.photoList, a.photoList2, name),
     included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
@@ -112,7 +114,8 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const name = String(pd.projectName || '').trim();
   const sorted = units.slice().sort((p, q) => p.beds - q.beds || p.price - q.price);
   const prices = units.map((x) => x.price).filter(Boolean);
-  const facts = { total: units.length, min: prices.length ? Math.min(...prices) : 0, max: prices.length ? Math.max(...prices) : 0 };
+  const tops = units.filter((x) => x.price).map((x) => x.priceTo || x.price); // muc cao nhat tinh ca "gia den" cua tung can
+  const facts = { total: units.length, min: prices.length ? Math.min(...prices) : 0, max: tops.length ? Math.max(...tops) : 0 };
   const article = cleanHtml(ds.content || '');
   const articleLen = stripHtml((ds.content || '') + ' ' + (ds.description || '')).length;
   const indexReady = !!index();
