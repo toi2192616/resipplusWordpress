@@ -54,6 +54,8 @@ html { scrollbar-color: var(--road) var(--water); }
 .paper, .on-paper { --focus: var(--brass); scrollbar-color: #B4C1CC transparent; }
 /* The noi tren ban do va tam suong cung la mat giay: vien focus vang den chi dat 1,69:1 tren nen sang -> dung dong. */
 .leaflet-popup, .panel { --focus: var(--brass); }
+/* Moi ban do Leaflet (trang chu, chi tiet, lien he): nut +/- (z 1000) va lop ban do khong de len header / menu xo xuong (z 900). */
+.leaflet-container { isolation: isolate; }
 input, textarea { caret-color: var(--brass); }
 .lang-ja h1, .lang-ja h2, .lang-ja .ja-display { font-family: var(--f-ja); font-weight: 600; letter-spacing: .02em; line-height: 1.4; }
 [hidden] { display: none !important; }

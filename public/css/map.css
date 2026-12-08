@@ -143,7 +143,9 @@ body.pg-finder { overflow: hidden; }
 .finder__panel .ftr__in { width: auto; grid-template-columns: 1fr 1fr; gap: 28px; padding: 40px 32px 24px; }
 .finder__panel .ftr__brand { grid-column: 1 / -1; }
 .finder__panel .ftr__legal { width: auto; padding-inline: 32px; }
-.finder__map { position: relative; }
+/* isolation: moi lop ben trong ban do (nut Dark/Light map z 1001, nut +/- Leaflet z 1000, ghi chu z 500) chi xep chong trong khung nay,
+   khong de len header + menu xo xuong (z 900) - 8/12. */
+.finder__map { position: relative; isolation: isolate; }
 .finder__map .fmap { position: absolute; inset: 0; }
 .fmap__hint { position: absolute; left: 16px; bottom: 26px; z-index: 500; max-width: 300px; padding: 8px 12px; border-radius: 10px; background: rgba(13, 28, 39, .86); color: var(--silver); font-size: .75rem; line-height: 1.4; pointer-events: none; }
 .finder__toggle { display: none; }
