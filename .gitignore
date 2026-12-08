@@ -6,6 +6,8 @@ _office-legacy/
 TONG-QUAN-LOCAL.html
 # Chi muc can ho: server tu dung lai khi chay (~1 phut) va ghi de lien tuc -> khong commit (tranh xung dot khi git pull)
 data/apt-index.json
+# So dich vu Include cua can 5 du an (src/our-projects.mjs), tu doc lai moi 6 gio
+data/our-units.json
 node_modules/
 *.log
 .env

@@ -15,6 +15,34 @@
     L.marker([o.lat, o.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(o.name) + '</div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(map);
   }
 
+  /* ---------- Du an cua chung toi: ban do cac du an, bam ghim -> cuon toi the du an */
+  var ym = document.getElementById('ours-map'), yd = document.getElementById('ours-data');
+  if (ym && yd && window.L && window.PPMap) {
+    var pins = JSON.parse(yd.textContent || '{}').pins || [];
+    var ymap = PPMap.create(ym, { center: [21.03, 105.82], zoom: 12, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer: coarse)').matches });
+    var marks = [];
+    var pts = pins.map(function (x) {
+      var mk = L.marker([x.lat, x.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(x.n) + '</div>', iconSize: [0, 0] }), keyboard: false, title: x.n }).addTo(ymap);
+      mk.on('click', function () { var c = document.getElementById('p-' + x.id); if (!c) return; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('is-hot'); setTimeout(function () { c.classList.remove('is-hot'); }, 1600); });
+      marks.push(mk);
+      return [x.lat, x.lng];
+    });
+    // Du an gan nhau (vd. IPH canh Metropolis): nhan trung nhau -> lat nhan sau xuong duoi diem ghim.
+    var declutter = function () {
+      var placed = [];
+      marks.forEach(function (m) {
+        var e = m.getElement() && m.getElement().querySelector('.me-pin'); if (!e) return;
+        e.classList.remove('is-down');
+        var hit = function (r) { return placed.some(function (p) { return r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top; }); };
+        if (hit(e.getBoundingClientRect())) e.classList.add('is-down');
+        placed.push(e.getBoundingClientRect());
+      });
+    };
+    if (pts.length > 1) ymap.fitBounds(L.latLngBounds(pts), { padding: [80, 48] }); // ngang rong hon: nhan ten nam giua diem ghim
+    declutter();
+    ymap.on('zoomend', declutter);
+  }
+
   /* ---------- Danh sach da luu */
   var fav = document.querySelector('[data-fav]');
   if (fav && window.PPSaved) {

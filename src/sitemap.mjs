@@ -15,15 +15,24 @@ export async function sitemapFor(pathname) {
   const m = /^\/(?:sitemap\.xml|sitemaps\/sitemap_(\w+)\.xml)$/.exec(pathname);
   if (!m) return null;
   const name = m[1] || 'index';
+  const out = (xml) => local(withExtra(name, xml));
   if (name !== 'index' && !NAMES.has(name)) return null;
   const hit = store.get(name);
-  if (hit && Date.now() - hit.at < FRESH) return local(hit.body);
+  if (hit && Date.now() - hit.at < FRESH) return out(hit.body);
   try {
     const r = await fetch(`${ADMIN}${name === 'index' ? '/sitemap.xml' : `/sitemaps/sitemap_${name}.xml`}`, { headers: { Accept: 'application/xml, text/xml' }, redirect: 'manual', signal: AbortSignal.timeout(25000) });
     const body = r.status === 200 ? (await r.text()).replace(/^[﻿\s]+/, '') : '';
-    if (body && /<(urlset|sitemapindex)\b/.test(body.slice(0, 2000))) { store.set(name, { at: Date.now(), body }); return local(body); }
+    if (body && /<(urlset|sitemapindex)\b/.test(body.slice(0, 2000))) { store.set(name, { at: Date.now(), body }); return out(body); }
   } catch (e) { console.error('[sitemap]', name, e?.message || e); }
-  return hit && Date.now() - hit.at < STALE ? local(hit.body) : null;
+  return hit && Date.now() - hit.at < STALE ? out(hit.body) : null;
+}
+
+// Trang chi co tren ban thiet ke moi, Admin chua liet ke: them vao cuoi sitemap_pages neu chua co (8/12/2026).
+const EXTRA_PAGES = ['/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences'];
+function withExtra(name, xml) {
+  if (name !== 'pages') return xml;
+  const add = EXTRA_PAGES.filter((p) => !xml.includes(`${MAIN}${p}<`)).map((p) => `<url><loc>${MAIN}${p}</loc></url>`).join('');
+  return add ? xml.replace(/<\/urlset>\s*$/, add + '</urlset>') : xml;
 }
 
 const local = (xml) => (ORIGIN === MAIN ? xml : xml.split(`${MAIN}/`).join(`${ORIGIN}/`));

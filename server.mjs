@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT } from './src/i18n.mjs';
+import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT, OURS } from './src/i18n.mjs';
 import { getRedirectMap, redirectKey } from './src/api.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
 
@@ -30,6 +30,7 @@ const pageModules = {
   contact: () => import('./src/pages/contact.mjs'),
   favourite: () => import('./src/pages/favourite.mjs'),
   buildings: () => import('./src/pages/buildings.mjs'),
+  ours: () => import('./src/pages/ours.mjs'),
   service: () => import('./src/pages/service.mjs'),
 };
 
@@ -56,6 +57,7 @@ function route(lang, p) {
   if (s[0] === A && s.length === 1) return ['about', {}];
   if (s[0] === A && s.length === 2) return ['aboutSub', { seg: s[1] }];
   if (s[0] === C && s.length === 1) return ['contact', {}];
+  if (s[0] === OURS[lang] && s.length === 1) return ['ours', {}];
   if ((s[0] === 'danh-sach-yeu-thich' || s[0] === 'favourite') && s.length === 1) return ['favourite', {}];
   if (s[0] === 'buildings' && s.length === 1) return ['buildings', {}];
   // Dich vu / Chu nha: alias doi chieu theo ngon ngu trong pages/service.mjs (khong khop -> 404).
@@ -123,8 +125,8 @@ async function legacyTarget(pathname) {
 }
 
 // Goc chi co o ban Viet / chi o ban EN-JA / dung chung (giong inc/url-canonical.php).
-const ROOTS_VI = ['cho-thue-can-ho', 've-chung-toi', 'lien-he', 'biet-thu-cho-thue'];
-const ROOTS_EN = ['rental-apartment', 'about-us', 'contact', 'villa-for-rent'];
+const ROOTS_VI = ['cho-thue-can-ho', 've-chung-toi', 'lien-he', 'biet-thu-cho-thue', 'du-an-cua-chung-toi'];
+const ROOTS_EN = ['rental-apartment', 'about-us', 'contact', 'villa-for-rent', 'our-residences'];
 const ROOTS_SHARED = ['blogs', 'blog', 'service', 'owner', 'danh-sach-yeu-thich', 'favourite', 'street', 'easy-living', 'author', 'buildings'];
 // Trang tong quan da gop vao trang du an (28/11/2026, Lotte).
 const MERGED = new Map([

@@ -278,8 +278,8 @@ body.nav-open .cc { display: none; }
 .cc__more { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; min-height: 44px; color: var(--brass) !important; font-weight: 600; text-decoration: none; }
 .cc__more:hover { text-decoration: underline; }
 
-/* May tinh hep (1025-1279): menu 7 muc + 3 nut ngon ngu phai vua 1 hang */
-@media (min-width: 1025px) and (max-width: 1279px) {
+/* May tinh hep (1025-1379): menu 8 muc (them "Du an cua chung toi" 8/12/2026) + 3 nut ngon ngu phai vua 1 hang */
+@media (min-width: 1025px) and (max-width: 1379px) {
   .hdr__in { gap: 18px; padding: 0 20px; }
   .nav__a { padding: 0 8px; font-size: .875rem; }
   .nav__a[aria-current="page"]::after { left: 8px; right: 8px; }
@@ -287,9 +287,18 @@ body.nav-open .cc { display: none; }
   .langs a { padding: 0 8px; }
   .hdr__end { gap: 8px; }
 }
-@media (min-width: 1025px) and (max-width: 1179px) {
+@media (min-width: 1025px) and (max-width: 1199px) {
   .nav > li.nav__opt { display: none; }
   .brand span { font-size: 1.1rem; }
+}
+@media (min-width: 1025px) and (max-width: 1099px) {
+  .hdr__in { gap: 10px; padding: 0 12px; }
+  .hdr__nav { gap: 10px; }
+  .hdr__end { gap: 4px; }
+  .brand span { font-size: 1rem; }
+  .nav__a { padding: 0 5px; font-size: .8125rem; }
+  .nav__a[aria-current="page"]::after { left: 5px; right: 5px; }
+  .langs a { padding: 0 6px; }
 }
 @media (max-width: 1024px) {
   :root { --hdr: 58px; }

@@ -60,6 +60,7 @@ function header({ lang, nav, alts, menu }) {
       <ul class="nav">
         <li class="has-mega"><a class="nav__a" href="${p.province('ha-noi')}"${cur('areas', 'finder')}>${t('Căn hộ tại Hà Nội', 'Apartments in Hanoi', 'ハノイのアパートメント')}</a>${caret('mega-areas', t('Mở danh mục căn hộ', 'Open apartments menu', 'アパートメニューを開く'))}${megaAreas(lang, menu)}</li>
         <li class="nav__opt"><a class="nav__a" href="${p.buildings}"${cur('buildings')}>${t('Tòa nhà', 'Buildings', '建物一覧')}</a></li>
+        <li><a class="nav__a" href="${p.ours}"${cur('ours')}>${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</a></li>
         <li class="has-mega has-drop"><a class="nav__a" href="${esc(svc[0].href)}"${cur('service')}>${esc(L('Dịch vụ'))}</a>${caret('drop-svc', t('Mở menu dịch vụ', 'Open services menu', 'サービスメニューを開く'))}${dropMenu('drop-svc', L('Dịch vụ'), svc)}</li>
         <li class="has-mega has-drop"><a class="nav__a" href="${esc(own[0].href)}"${cur('owner')}>${esc(L('Chủ nhà'))}</a>${caret('drop-own', t('Mở menu chủ nhà', 'Open owners menu', 'オーナーメニューを開く'))}${dropMenu('drop-own', L('Chủ nhà'), own)}</li>
         <li><a class="nav__a" href="${p.blogs}"${cur('blogs')}>${t('Blog', 'Blog', 'ブログ')}</a></li>
@@ -134,6 +135,7 @@ export async function siteFooter(lang) {
       <p class="ftr__h">Property Plus</p>
       <ul class="ftr__links">
         <li><a href="${p.about}">${t('Về chúng tôi', 'About us', '企業情報')}</a></li>
+        <li><a href="${p.ours}">${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</a></li>
         <li><a href="${p.buildings}">${t('Tất cả tòa nhà', 'All buildings', 'すべての建物')}</a></li>
         <li><a href="${p.blogs}">Blog</a></li>
         <li><a href="${p.contact}">${t('Liên hệ', 'Contact', 'お問い合わせ')}</a></li>

@@ -3,6 +3,7 @@
 //   - Goc danh sach: vi "cho-thue-can-ho", en/ja "rental-apartment".
 //   - Toa nha: /{lang}/{root}/{tinh}/{quan}/{alias}-{id}; can ho: /{lang}/{root}/{tinh}/{quan}/{du-an}/{id}
 //   - Ve chung toi: vi "ve-chung-toi", en/ja "about-us"; lien he: vi "lien-he", en/ja "contact".
+//   - Du an cua chung toi: vi "du-an-cua-chung-toi", en/ja "our-residences".
 //   - Dung chung moi ngon ngu: blogs, blog, buildings, danh-sach-yeu-thich, service, owner, easy-living, author, street.
 export const LANGS = ['en', 'vi', 'ja'];
 export const DEFAULT_LANG = 'en';
@@ -13,6 +14,8 @@ export const tFor = (lang) => (vi, en, ja) => (lang === 'vi' ? vi : lang === 'ja
 export const ROOT = { vi: 'cho-thue-can-ho', en: 'rental-apartment', ja: 'rental-apartment' };
 export const ABOUT = { vi: 've-chung-toi', en: 'about-us', ja: 'about-us' };
 export const CONTACT = { vi: 'lien-he', en: 'contact', ja: 'contact' };
+// "Du an cua chung toi" (8/12/2026): dong can ho chung cu cao cap van hanh bang dich vu Property Plus.
+export const OURS = { vi: 'du-an-cua-chung-toi', en: 'our-residences', ja: 'our-residences' };
 export const LOCALE = { vi: 'vi_VN', en: 'en_US', ja: 'ja_JP' };
 export const NUM_LOCALE = { vi: 'vi-VN', en: 'en-US', ja: 'ja-JP' };
 
@@ -30,6 +33,7 @@ export function paths(lang) {
     about: `${pre}/${ABOUT[lang]}`,
     aboutSub: (alias, id) => `${pre}/${ABOUT[lang]}/${alias}-${id}`,
     contact: `${pre}/${CONTACT[lang]}`,
+    ours: `${pre}/${OURS[lang]}`,
     favourite: `${pre}/danh-sach-yeu-thich`,
     buildings: `${pre}/buildings`,
     service: (slug) => `${pre}/service/${slug}`,
@@ -43,7 +47,7 @@ export function swapRoot(path, from, to) {
   const segs = path.split('/');
   // segs[0] = '', segs[1] = lang, segs[2] = root
   if (segs[1] === from) segs[1] = to;
-  const map = { [ROOT[from]]: ROOT[to], [ABOUT[from]]: ABOUT[to], [CONTACT[from]]: CONTACT[to] };
+  const map = { [ROOT[from]]: ROOT[to], [ABOUT[from]]: ABOUT[to], [CONTACT[from]]: CONTACT[to], [OURS[from]]: OURS[to] };
   if (segs[2] && map[segs[2]]) segs[2] = map[segs[2]];
   const out = segs.join('/');
   return to === 'en' && out === '/en' ? '/' : out;
