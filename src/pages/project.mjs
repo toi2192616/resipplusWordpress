@@ -99,7 +99,7 @@ export default async function project({ lang, params, rawPath, url }) {
 
   const html = await layout({
     lang, title: m.title, desc: m.desc, canonical: m.canonical, alts: m.alts, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,
-    image: m.photos[0]?.big, nav: 'areas', map: !!near, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
+    image: m.photos[0]?.big, nav: 'areas', map: near ? 'lazy' : false, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
     jsonld: ld,
   });
   return { html };

@@ -34,9 +34,12 @@ function fileEntry(abs) {
   return st ? entry(abs, st, () => fs.readFileSync(abs)) : null;
 }
 
+// Ten CSS khong nam trong public/css (thu vien ngoai giu nguyen file goc).
+const CSS_ALIAS = { leaflet: 'vendor/leaflet-1.9.4/leaflet.min.css' };
+
 function bundleEntry(names) {
   if (!names.length || names.length > 12 || !names.every((n) => CSS_NAME.test(n))) return null;
-  const files = names.map((n) => path.join(PUBLIC, 'css', `${n}.css`));
+  const files = names.map((n) => path.join(PUBLIC, CSS_ALIAS[n] || path.join('css', `${n}.css`)));
   const st = files.map(stamp);
   if (st.some((x) => !x)) return null;
   return entry(`css:${names.join(',')}`, st.join('|'), () => Buffer.from(files.map((f) => fs.readFileSync(f, 'utf8')).join('\n')));

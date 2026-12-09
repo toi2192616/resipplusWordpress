@@ -4,6 +4,54 @@
   document.documentElement.classList.add('js');
   // CSS khong chan hien thi (font tieu de tieng Nhat tu Google): tai voi media="print" roi bat len o day.
   document.querySelectorAll('link[data-async-css]').forEach(function (l) { l.media = 'all'; });
+  // Anh hoan (layout.mjs deferImgs): nap 1 giay sau "load" hoac ngay lan dau nguoi dung cuon/cham/bam phim; sau do trinh duyet
+  // van tu tai luoi theo vi tri cuon (anh giu loading="lazy"). window.ppLoadImgs(el) nap ngay anh trong 1 vung (vd. mo popup).
+  (function () {
+    var done = 0;
+    function ld(im) {
+      var s = im.getAttribute('data-pp-srcset'); if (s) { im.srcset = s; im.removeAttribute('data-pp-srcset'); }
+      im.src = im.getAttribute('data-pp-src'); im.removeAttribute('data-pp-src');
+    }
+    window.ppLoadImgs = function (root) { (root || document).querySelectorAll('img[data-pp-src]').forEach(ld); };
+    function go() { if (done) return; done = 1; window.ppLoadImgs(document); }
+    if (!document.querySelector('img[data-pp-src]')) return;
+    if (document.readyState === 'complete') setTimeout(go, 1000);
+    else window.addEventListener('load', function () { setTimeout(go, 1000); }, { once: true });
+    ['scroll', 'wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, go, { once: true, passive: true }); });
+  })();
+  // Ban do nam duoi trang (layout map:'lazy', 9/12/2026 - giong theme WP pplusLoadWhenVisible): Leaflet + map-core.js (~150 KB)
+  // va manh ban do chi tai khi khung ban do con cach man hinh ~400px. ppMapWhenNear(el, init) -> ham "now()" de tai ngay
+  // (vd. bam nut tien ich truoc khi cuon toi ban do). Trang ban do o man hinh dau (map:true) da co san Leaflet -> init ngay.
+  (function () {
+    var urls = (document.body.getAttribute('data-map-js') || '').split(' ').filter(Boolean), wait = null;
+    function libs(cb) {
+      if (window.L && window.PPMap) return cb();
+      if (!wait) {
+        wait = [];
+        var i = 0;
+        (function next() {
+          if (i >= urls.length) { var q = wait; wait = 'done'; q.forEach(function (f) { f(); }); return; }
+          var s = document.createElement('script'); s.src = urls[i++]; s.onload = next;
+          s.onerror = function () { wait = null; }; // loi mang: lan cuon/bam sau thu lai
+          document.head.appendChild(s);
+        })();
+      }
+      if (wait === 'done') cb(); else if (wait) wait.push(cb);
+    }
+    window.ppMapWhenNear = function (el, init) {
+      var started = 0, io = null;
+      function now(after) {
+        libs(function () {
+          if (!started) { started = 1; if (io) { io.disconnect(); io = null; } init(); }
+          if (typeof after === 'function') after();
+        });
+      }
+      if (!urls.length || !('IntersectionObserver' in window)) { now(); return now; }
+      io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) now(); }, { rootMargin: '400px 0px' });
+      io.observe(el);
+      return now;
+    };
+  })();
   var lang = document.body.getAttribute('data-lang') || 'en';
   var T = function (vi, en, ja) { return lang === 'vi' ? vi : lang === 'ja' ? ja : en; };
 

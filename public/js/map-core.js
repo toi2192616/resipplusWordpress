@@ -21,7 +21,8 @@ window.PPMap = (function () {
     map.getPane('labels').classList.add('leaflet-labels-pane');
     map.getPane('labels').style.zIndex = 450;
     map.getPane('labels').style.pointerEvents = 'none';
-    setStyle(map, opts.style);
+    // opts.tiles === false: chua tai manh ban do (ban do dang an, vd. trang tim can tren dien thoai) - goi setStyle() khi hien.
+    if (opts.tiles !== false) setStyle(map, opts.style);
     return map;
   }
 

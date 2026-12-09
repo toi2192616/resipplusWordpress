@@ -170,7 +170,7 @@ export default async function ours({ lang }) {
     lang, title: T(COPY.title), desc: T(COPY.desc),
     canonical: p.ours, alts: { vi: paths('vi').ours, en: paths('en').ours, ja: paths('ja').ours }, robots: ROBOTS_INDEX,
     image: media.video ? `https://i.ytimg.com/vi/${media.video}/maxresdefault.jpg` : media.photos[0]?.big || shown.find((x) => x.photo)?.photo,
-    nav: 'ours', map: pins.length > 0, body,
+    nav: 'ours', map: pins.length > 0 ? 'lazy' : false, body,
     css: ['detail.css', 'map.css', 'service.css', 'pages.css'], js: ['detail.js', 'pages.js'], bodyClass: 'pg-ours pg-detail', jsonld: ld,
   });
   return { html };

@@ -29,8 +29,8 @@ export default async function blogs({ lang, query }) {
   const curCat = cats.find((c) => String(c.id) === catalogid);
   const list = (r.listBlog || []).filter((x) => x.id && x.alias && x.title).map((x) => ({ ...x, title: cleanTitle(x.title), subTitle: cleanTitle(x.subTitle) === cleanTitle(x.title) ? '' : String(x.subTitle || '').trim() }));
   const feature = page === 1 && !catalogid && list.length ? list.shift() : null;
-  const card = (x) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}">
-    <span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy" decoding="async">` : ''}</span>
+  const card = (x, i) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}">
+    <span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy"${i < 4 ? ' data-keep' : ''} decoding="async">` : ''}</span>
     <span class="bcard__t">${esc(x.title)}</span>
     ${x.subTitle ? `<span class="bcard__s">${esc(x.subTitle)}</span>` : ''}
   </a></li>`;

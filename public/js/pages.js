@@ -8,17 +8,18 @@
 
   /* ---------- Ban do van phong */
   var om = document.getElementById('omap'), od = document.getElementById('office-data');
-  if (om && od && window.L && window.PPMap) {
+  // 9/12/2026: ban do duoi trang -> Leaflet + manh ban do chi tai khi cuon toi gan (site.js ppMapWhenNear).
+  if (om && od && window.ppMapWhenNear) window.ppMapWhenNear(om, function () {
     var o = JSON.parse(od.textContent || '{}');
     var coarse = window.matchMedia('(pointer: coarse)').matches;
     var map = PPMap.create(om, { center: [o.lat, o.lng], zoom: 16, scrollWheelZoom: false, dragging: !coarse });
     L.marker([o.lat, o.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(o.name) + '</div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(map);
-  }
+  });
 
   /* ---------- Du an cua chung toi (phuong an A): danh sach du an <-> ban do lon (ghim ten + khoang gia, the noi nhu trang tim can) */
   var ym = document.getElementById('ours-map'), yd = document.getElementById('ours-data');
   var ylist = document.querySelector('[data-ours-list]');
-  if (ym && yd && ylist && window.L && window.PPMap) {
+  if (ym && yd && ylist && window.ppMapWhenNear) window.ppMapWhenNear(ym, function () {
     var ypins = JSON.parse(yd.textContent || '{}').pins || [];
     var ysmall = window.matchMedia('(max-width: 1024px)');
     var ymap = PPMap.create(ym, { center: [21.03, 105.82], zoom: 12, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer: coarse)').matches });
@@ -42,7 +43,7 @@
     ylist.addEventListener('mouseover', function (e) { var el = e.target.closest('.plate'); if (el) ylayer.highlight(Number(el.getAttribute('data-pid'))); });
     ylist.addEventListener('mouseleave', function () { ylayer.highlight(null); });
     ylist.addEventListener('focusin', function (e) { var el = e.target.closest('.plate'); if (el) ylayer.highlight(Number(el.getAttribute('data-pid'))); });
-  }
+  });
   // Hang video dich vu: bam moi nap YouTube (giong trang Dich vu, chi trong trang nay de khong dung o video cua khung anh).
   document.querySelectorAll('.ours__vids .vid[data-yt]').forEach(function (b) {
     b.addEventListener('click', function () {

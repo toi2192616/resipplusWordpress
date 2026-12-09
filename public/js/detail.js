@@ -106,33 +106,36 @@
   /* ---------------- Ban do quanh toa nha */
   var nd = document.getElementById('near-data');
   var el = document.getElementById('nmap');
-  if (nd && el && window.L && window.PPMap) {
+  // 9/12/2026: ban do nam duoi trang -> Leaflet + manh ban do chi tai khi cuon toi gan (site.js ppMapWhenNear).
+  if (nd && el && window.ppMapWhenNear) {
     var D = JSON.parse(nd.textContent || '{}');
     var me = D.me, list = D.near || [];
     var coarse = window.matchMedia('(pointer: coarse)').matches;
-    var map = PPMap.create(el, { center: [me.lat, me.lng], zoom: 16, scrollWheelZoom: false, dragging: !coarse, zoomPosition: 'topright' });
-    L.marker([me.lat, me.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(me.name) + '</div>', iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 5000 }).addTo(map);
-    var marks = [], btns = document.querySelectorAll('[data-near]');
-    var tip = L.popup({ className: 'fac-tip', closeButton: false, offset: [0, -8], autoPanPadding: [30, 30] });
+    var map = null, tip = null, marks = [], btns = document.querySelectorAll('[data-near]');
+    var load = window.ppMapWhenNear(el, function () {
+      map = PPMap.create(el, { center: [me.lat, me.lng], zoom: 16, scrollWheelZoom: false, dragging: !coarse, zoomPosition: 'topright' });
+      L.marker([me.lat, me.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(me.name) + '</div>', iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 5000 }).addTo(map);
+      tip = L.popup({ className: 'fac-tip', closeButton: false, offset: [0, -8], autoPanPadding: [30, 30] });
+      list.forEach(function (f, i) {
+        var m = L.marker([f.lat, f.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<button type="button" class="fac" aria-label="' + esc(f.n + ', ' + f.l + ', ' + f.w) + '"></button>', iconSize: [0, 0] }), keyboard: false });
+        m.on('click', function () { on(i, false); });
+        m.addTo(map); marks.push(m);
+      });
+      var pts = list.slice(0, 18).map(function (f) { return [f.lat, f.lng]; }); pts.push([me.lat, me.lng]);
+      map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16, animate: false });
+    });
     function on(i, pan) {
-      var f = list[i]; if (!f) return;
+      var f = list[i]; if (!f || !map) return;
       marks.forEach(function (m, j) { var e = m.getElement && m.getElement(); if (e) { var b = e.querySelector('.fac'); if (b) b.classList.toggle('is-on', j === i); } });
       btns.forEach(function (b) { b.classList.toggle('is-on', Number(b.getAttribute('data-near')) === i); });
       tip.setLatLng([f.lat, f.lng]).setContent('<b>' + esc(f.n) + '</b>' + esc(f.l) + ' · ' + esc(f.w) + (f.a ? '<br>' + esc(f.a) : '')).openOn(map);
       if (pan) map.panTo([f.lat, f.lng], { animate: true });
     }
-    list.forEach(function (f, i) {
-      var m = L.marker([f.lat, f.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<button type="button" class="fac" aria-label="' + esc(f.n + ', ' + f.l + ', ' + f.w) + '"></button>', iconSize: [0, 0] }), keyboard: false });
-      m.on('click', function () { on(i, false); });
-      m.addTo(map); marks.push(m);
-    });
-    var pts = list.slice(0, 18).map(function (f) { return [f.lat, f.lng]; }); pts.push([me.lat, me.lng]);
-    map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16, animate: false });
     btns.forEach(function (b) {
       b.addEventListener('click', function () {
         var i = Number(b.getAttribute('data-near'));
         if (window.matchMedia('(max-width: 1024px)').matches) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        on(i, true);
+        load(function () { on(i, true); }); // ban do chua tai (chua cuon toi) -> tai ngay roi moi chi diem
       });
       b.addEventListener('mouseenter', function () {
         var i = Number(b.getAttribute('data-near'));

@@ -77,7 +77,7 @@ export function plate(lang, g, i, o = {}) {
   const more = g.n - g.units.length;
   const range = g.min && g.max && g.max !== g.min ? `${usd(g.min)} – ${usd(g.max)}` : usd(g.min || g.max);
   return `<li class="plate" data-pid="${g.pid}" id="b-${g.pid}">
-  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></a>
+  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : `loading="lazy"${i < 4 && !o.lazy ? ' data-keep' : ''}`} decoding="async"></a>
   <div class="plate__body">
     <${h} class="plate__name"><a href="${esc(g.path)}">${esc(g.project)}</a></${h}>
     <p class="plate__meta">${esc(g.district)} · <span class="plate__range">${range}<small>${perMonth(lang)}</small></span></p>

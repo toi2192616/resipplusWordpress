@@ -18,7 +18,10 @@
 
   // Kieu hien thi (thu 4/12): 'dusk' = ban do toi + khung giay; 'day' = ban do sang + khung toi. Script dau trang da gan class tren body.
   var style = document.body.classList.contains('style-day') ? 'day' : 'dusk';
-  var map = PPMap.create(mapEl, { center: data.center, zoom: data.zoom, style: style, zoomSnap: 0.25 });
+  // 9/12/2026 (giong theme WP: ban do mobile chi tai khi bam nut "Ban do"): dien thoai an ban do sau nut "Ban do" nhung
+  // khung van du kich thuoc (visibility:hidden) nen Leaflet van tai manh ban do, gianh bang thong voi anh danh sach -> chi tai khi mo.
+  var map = PPMap.create(mapEl, { center: data.center, zoom: data.zoom, style: style, zoomSnap: 0.25, tiles: !mobile.matches });
+  function tiles() { if (!map._ppStyle) PPMap.setStyle(map, style); }
   var photoOf = function (pid) { var p = byId[pid]; return p && p.ph ? (/^https?:/.test(p.ph) ? p.ph : PHOTO + p.ph) : ''; };
   var byId = {};
   function index(pins) { byId = {}; pins.forEach(function (p) { byId[p.id] = p; }); }
@@ -138,7 +141,7 @@
     var on = !document.body.classList.contains('show-map');
     document.body.classList.toggle('show-map', on);
     tog.setAttribute('aria-pressed', String(on));
-    if (on) setTimeout(function () { map.invalidateSize(); }, 30);
+    if (on) { tiles(); setTimeout(function () { map.invalidateSize(); }, 30); }
   });
-  mobile.addEventListener('change', function () { document.body.classList.remove('show-map'); setTimeout(function () { map.invalidateSize(); }, 30); });
+  mobile.addEventListener('change', function () { document.body.classList.remove('show-map'); if (!mobile.matches) tiles(); setTimeout(function () { map.invalidateSize(); }, 30); });
 })();

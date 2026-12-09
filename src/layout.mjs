@@ -10,8 +10,9 @@ import { svcMenu, L as svcL } from './svc-data.mjs';
 import { consultants, conciergeHtml, chatIcon, telHref, fmtTel, ZALO_URL, MESSENGER_URL } from './concierge.mjs';
 import { asset, cssBundle } from './assets.mjs';
 
-export const LEAFLET_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
-export const LEAFLET_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+// Leaflet 1.9.4 tu phuc vu (9/12/2026, truoc la cdnjs): bo 1 ket noi ra ngoai chan hien thi (~0,5-0,9 s tren dien thoai).
+// CSS nam trong file CSS gop cua trang (ten 'leaflet', xem src/assets.mjs); file goc + giay phep o public/vendor/leaflet-1.9.4/.
+export const LEAFLET_JS = 'vendor/leaflet-1.9.4/leaflet.min.js';
 // Tieu de tieng Nhat: Shippori Mincho tu Google (bo chu Nhat chia ~120 lat, chi tai lat can dung), chi nap tren trang /ja.
 const JA_FONT = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&display=swap';
 const LANG_NAME = { ja: '日本語', en: 'EN', vi: 'VI' };
@@ -98,7 +99,7 @@ export async function siteFooter(lang) {
   return `<footer class="ftr">
   <div class="ftr__in">
     <div class="ftr__brand">
-      <a class="brand brand--ftr" href="${p.home}"><img src="/assets/img/logo-pin.png" alt="" width="30" height="36" loading="lazy"><span>Property Plus</span></a>
+      <a class="brand brand--ftr" href="${p.home}"><img src="/assets/img/logo-pin.png" alt="" width="30" height="36" loading="lazy" data-keep><span>Property Plus</span></a>
       <p class="ftr__co">${esc(String(c.companyName || '').trim())}</p>
       <p class="ftr__addr">${esc(String(c.address || '').trim())}</p>
       <ul class="ftr__social" aria-label="${t('Mạng xã hội và nhắn tin', 'Social media and chat', 'SNS・チャット')}">
@@ -150,14 +151,41 @@ export async function siteFooter(lang) {
 }
 
 /**
+ * Hoan anh duoi man hinh dau (9/12/2026, port tu theme WP Resi pplus_defer_lazy_imgs / ban Van phong 004cbfe):
+ * Chrome tai SOM ca anh loading="lazy" trong vong ~1250-3000px quanh man hinh (3000px khi mang cham - dung truong hop
+ * PageSpeed), nen hang chuc anh duoi trang van tai ngay tu dau, gianh bang thong voi anh lon dau trang (LCP).
+ * Anh lazy co width/height -> src = khung SVG trong cung ti le (khong nhay bo cuc), anh that o data-pp-src (+ <noscript>);
+ * site.js nap lai 1 GIAY sau "load" hoac ngay khi nguoi dung cuon/cham/bam phim. Googlebot van thay anh that (nap theo dong
+ * ho, khong can cuon). Anh co data-keep (khung anh dau trang, the du an dau danh sach) giu nguyen lazy cua trinh duyet.
+ */
+const LAZY_IMG = /<img\b[^>]*\bloading="lazy"[^>]*>/gi;
+function deferImgs(html) {
+  let n = 0;
+  const out = String(html || '').replace(LAZY_IMG, (tag) => {
+    if (/\sdata-(keep|pp-src)\b/.test(tag)) return tag;
+    const src = tag.match(/\ssrc="((?:https?:)?\/[^"]+)"/);
+    const w = tag.match(/\swidth="(\d+)"/), h = tag.match(/\sheight="(\d+)"/);
+    if (!src || !w || !h) return tag;
+    n++;
+    const ph = `data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 ${w[1]} ${h[1]}%27/%3E`;
+    const lazy = tag.replace(src[0], ` src="${ph}" data-pp-src="${src[1]}"`).replace(/\ssrcset="/, ' data-pp-srcset="');
+    return `${lazy}<noscript>${tag}</noscript>`;
+  });
+  return { html: out, n };
+}
+
+/**
  * layout({ lang, title, desc, canonical, alts, robots, image, ogType, jsonld[], nav, body, css[], js[], map, app, head, bodyClass })
  *  - alts: { vi, en, ja } duong dan cung trang o cac ngon ngu (hreflang + nut doi ngon ngu). Thieu -> nut tro ve trang chu ngon ngu do.
  *  - app: trang ban do toan man hinh (footer khong in o cuoi, trang tu chen vao cot danh sach).
+ *  - map: true = ban do o man hinh dau (Leaflet tai ngay); 'lazy' = ban do nam duoi trang: Leaflet + map-core.js chi tai khi
+ *    khung ban do sap lot vao man hinh (site.js ppMapWhenNear, 9/12/2026 - giong theme WP pplusLoadWhenVisible).
  */
 export async function layout(o) {
   const { lang = 'en', title, desc = '', alts = {}, nav = '', body, css = [], js = [], map = false, app = false, head = '', bodyClass = '' } = o;
   const t = tFor(lang);
-  const [menu, ft, cc] = await Promise.all([getNav(lang), app ? '' : siteFooter(lang), conciergeHtml(lang).catch(() => '')]);
+  const [menu, ft0, cc0] = await Promise.all([getNav(lang), app ? '' : siteFooter(lang), conciergeHtml(lang).catch(() => '')]);
+  const D = deferImgs(`<main id="main">${body}</main>\n${ft0}\n${cc0}`);
   const seo = seoHead({ lang, canonical: o.canonical, alts, robots: o.robots, title, desc, image: o.image, type: o.ogType, jsonld: o.jsonld || [] });
   return `<!doctype html>
 <html lang="${lang}">
@@ -171,19 +199,17 @@ ${seo}
 <link rel="icon" href="/assets/img/favicon.png">
 <link rel="preload" href="/assets/fonts/be-vietnam-pro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/prata-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-${map ? `<link rel="preconnect" href="https://app.propertyplus.com.vn"><link rel="preconnect" href="https://server.arcgisonline.com">` : ''}
+${map ? `<link rel="preconnect" href="https://app.propertyplus.com.vn">${map === true ? '<link rel="preconnect" href="https://server.arcgisonline.com">' : ''}` : ''}
 ${lang === 'ja' ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${JA_FONT}" media="print" data-async-css><noscript><link rel="stylesheet" href="${JA_FONT}"></noscript>` : ''}
-${map ? `<link rel="stylesheet" href="${LEAFLET_CSS}" crossorigin>` : ''}
-<link rel="stylesheet" href="${cssBundle(['fonts', 'site', ...css])}">
+<link rel="stylesheet" href="${cssBundle([...(map ? ['leaflet'] : []), 'fonts', 'site', ...css])}">
+${D.n ? '<noscript><style>img[data-pp-src]{display:none!important}</style></noscript>' : ''}
 ${head}
 </head>
-<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}" data-lang="${lang}">
+<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}" data-lang="${lang}"${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}>
 <a class="skip" href="#main">${t('Bỏ qua điều hướng', 'Skip to content', '本文へ移動')}</a>
 ${header({ lang, nav, alts, menu })}
-<main id="main">${body}</main>
-${ft}
-${cc}
-${map ? `<script src="${LEAFLET_JS}" crossorigin></script><script src="${asset('js/map-core.js')}"></script>` : ''}
+${D.html}
+${map === true ? `<script src="${asset(LEAFLET_JS)}"></script><script src="${asset('js/map-core.js')}"></script>` : ''}
 <script src="${asset('js/site.js')}" defer></script>
 ${js.map((j) => `<script src="${asset(`js/${j}`)}" defer></script>`).join('\n')}
 </body>

@@ -53,7 +53,7 @@ export default async function contact({ lang }) {
       'Contact Property Plus for free advice and fast quotes on apartments for rent in Hanoi. Hotline 08 5666 2566, 4th floor Kinh Do Building, 292 Tay Son, Dong Da.',
       'Property Plusへのお問い合わせ。ハノイのアパート賃貸について無料でご相談いただけ、迅速にお見積もりをお送りします。ホットライン 08 5666 2566。ハノイ市ドンダー区タイソン通り292番地 キンドービル4階。'),
     canonical: p.contact, alts: { vi: paths('vi').contact, en: paths('en').contact, ja: paths('ja').contact }, robots: ROBOTS_INDEX,
-    nav: 'contact', map: true, body, css: ['map.css', 'detail.css', 'pages.css'], js: ['pages.js'], bodyClass: 'pg-contact', jsonld: [ldBreadcrumb(crumbs)],
+    nav: 'contact', map: 'lazy', body, css: ['map.css', 'detail.css', 'pages.css'], js: ['pages.js'], bodyClass: 'pg-contact', jsonld: [ldBreadcrumb(crumbs)],
   });
   return { html };
 }
