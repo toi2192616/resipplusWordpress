@@ -23,7 +23,9 @@ const LS = new RegExp('[' + String.fromCharCode(0x2028) + String.fromCharCode(0x
 export const safeJson = (o) => JSON.stringify(o).replace(/</g, BS + 'u003c').replace(LS, (c) => BS + 'u' + c.charCodeAt(0).toString(16));
 export const jsonLdTag = (o) => `<script type="application/ld+json">${safeJson(o)}</script>`;
 
-export const ROBOTS_INDEX = 'index, follow, max-image-preview:large';
+export const DEFAULT_OG_IMAGE = '/assets/img/og-home.jpg';
+
+export const ROBOTS_INDEX ='index, follow, max-image-preview:large';
 export const ROBOTS_NOINDEX = 'noindex, follow';
 
 /** Thong tin doanh nghiep (giu nguyen inc/seo-head.php cua theme Resi). */
@@ -61,8 +63,11 @@ export function seoHead(o) {
   if (title) out.push(`<meta property="og:title" content="${esc(title)}">`);
   if (desc) out.push(`<meta property="og:description" content="${esc(desc)}">`);
   if (self) out.push(`<meta property="og:url" content="${esc(self)}">`);
-  if (image) out.push(`<meta property="og:image" content="${esc(abs(image))}">`);
-  out.push(`<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`);
+  // Trang khong co anh rieng -> anh chia se mac dinh (cung anh home-1920x1080 cua theme WP Resi), de Facebook/Zalo luon co anh.
+  const ogImage = image || DEFAULT_OG_IMAGE;
+  out.push(`<meta property="og:image" content="${esc(abs(ogImage))}">`);
+  if (!image) out.push('<meta property="og:image:width" content="1920"><meta property="og:image:height" content="980">');
+  out.push(`<meta name="twitter:card" content="summary_large_image">`);
   out.push('<meta name="geo.region" content="VN-HN"><meta name="geo.placename" content="Hà Nội">');
   for (const j of jsonld.filter(Boolean)) out.push(jsonLdTag(j));
   return out.join('\n');

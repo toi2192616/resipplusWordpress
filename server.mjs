@@ -211,7 +211,7 @@ const server = http.createServer(async (req, res) => {
     return send(req, res, out.status || 200, out.html, headers);
   } catch (e) {
     console.error('[500]', req.url, e);
-    send(req, res, 500, `<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Error</title><body style="font:16px system-ui;padding:40px"><h1>Something went wrong</h1><p>Please try again in a moment.</p><pre style="white-space:pre-wrap;color:#777">${String(e?.stack || e).replace(/</g, '&lt;')}</pre>`, { 'Content-Type': 'text/html; charset=utf-8' });
+    send(req, res, 500, `<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Error</title><body style="font:16px system-ui;padding:40px"><h1>Something went wrong</h1><p>Please try again in a moment.</p>${process.env.PP_DEBUG === '1' ? `<pre style="white-space:pre-wrap;color:#777">${String(e?.stack || e).replace(/</g, '&lt;')}</pre>` : ''}`, { 'Content-Type': 'text/html; charset=utf-8' });
   } finally {
     if (process.env.PP_LOG) console.log(req.method, req.url, Date.now() - t0 + 'ms');
   }

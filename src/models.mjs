@@ -94,6 +94,13 @@ export async function apartmentModel(lang, { province, district, project, id }, 
 }
 
 /* ------------------------------------------------------------------ Toa nha (du an) */
+// Tieu de Admin (ds.title) co phai tieu de rieng, hay chi lap lai ten toa? So sanh sau khi bo dau, ky tu dac biet.
+const normTitle = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); // giu ca chu Nhat/Han
+function isOwnTitle(title, name) {
+  const t = normTitle(title);
+  return !!t && t !== normTitle(name);
+}
+
 export async function projectModel(lang, { province, district, seg }, rawPath) {
   const { id } = parseAliasId(seg);
   if (!id) return { status: 404 };
@@ -137,7 +144,9 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     video: String(pd.videoUrl || '').trim(),
     videoMobile: String(pd.videoUrlMobile || '').trim(),
     units: sorted.map((x) => unitView(x, lang)), stats: facts,
-    title: String(pd.seoTitle || '').trim() || String(ds.metaTitle || '').trim() || String(ds.title || '').trim() || projectTitle(pd, lang),
+    // ds.title chi dung lam <title> khi Admin viet tieu de rieng (vd "Căn Hộ Cho Thuê Tại Pan Pacific - 01 Thanh Niên, Ba Đình").
+    // Neu ds.title chi la ten toa (vd "1/19 Liễu Giai Apt") thi dung mau projectTitle nhu theme WP Resi.
+    title: String(pd.seoTitle || '').trim() || String(ds.metaTitle || '').trim() || (isOwnTitle(ds.title, name) ? String(ds.title).trim() : '') || projectTitle(pd, lang),
     desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || projectDescription(pd, lang, facts, address),
     noindex: shell || adminNoindex,
   };
