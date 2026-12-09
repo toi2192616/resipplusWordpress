@@ -12,3 +12,5 @@ node_modules/
 *.log
 .env
 publish/
+# Anh base64 tach tu bai viet Admin (src/inline-img.mjs), web tu tao lai khi hien bai
+data/inline-img/

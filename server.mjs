@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT, OURS } from './src/i18n.mjs';
 import { getRedirectMap, redirectKey } from './src/api.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
+import { staticEntry, compressed } from './src/assets.mjs';
+import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 // Chay sau IIS (web.config: ASP.NET Core Module V2 out-of-process, hoac HttpPlatformHandler): IIS tu bat node.exe va cap cong
@@ -16,7 +18,7 @@ const IIS_PORT = process.env.ASPNETCORE_PORT || process.env.HTTP_PLATFORM_PORT |
 const PORT = Number(IIS_PORT || process.env.PORT || 3200);
 const PUBLIC = path.join(DIR, 'public');
 
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 
 const pageModules = {
   home: () => import('./src/pages/home.mjs'),
@@ -81,14 +83,25 @@ function send(req, res, status, body, headers = {}) {
 }
 const redirect = (res, to, status = 301) => { res.writeHead(status, { Location: to, 'Cache-Control': status === 301 ? 'public, max-age=3600' : 'no-cache' }); res.end(); };
 
-function serveStatic(req, res, pathname) {
-  let rel;
-  try { rel = decodeURIComponent(pathname.replace(/^\/assets\//, '')); } catch { return false; }
-  const file = path.normalize(path.join(PUBLIC, rel));
-  if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
-  const ext = path.extname(file).toLowerCase();
-  const cc = ['.css', '.js'].includes(ext) ? 'no-cache' : 'public, max-age=86400';
-  send(req, res, 200, fs.readFileSync(file), { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cc });
+// File tinh (src/assets.mjs): co ?v= -> giu 1 nam (immutable); khong co -> hoi lai bang ETag (304 neu khong doi).
+// Font: ten file co dinh, it doi -> 30 ngay. Nen br (neu trinh duyet nhan) hoac gzip, ban nen giu trong bo nho.
+function serveStatic(req, res, pathname, query = new URLSearchParams()) {
+  const hit = staticEntry(pathname, query);
+  if (!hit) return false;
+  const { ext, e } = hit;
+  const cc = query.has('v') ? 'public, max-age=31536000, immutable'
+    : ext === '.woff2' ? 'public, max-age=2592000'
+    : ['.css', '.js'].includes(ext) ? 'no-cache' : 'public, max-age=86400';
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cc, ETag: e.etag };
+  if (SITE_NOINDEX) headers['X-Robots-Tag'] = 'noindex, nofollow';
+  const zip = /text|json|javascript|svg|xml/.test(headers['Content-Type']) && e.body.length > 1024;
+  if (zip) headers.Vary = 'Accept-Encoding';
+  if (String(req.headers['if-none-match'] || '').split(/\s*,\s*/).includes(e.etag)) { res.writeHead(304, headers); res.end(); return true; }
+  const ae = String(req.headers['accept-encoding'] || '');
+  const kind = !zip ? '' : /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
+  const body = kind ? compressed(e, kind) : e.body;
+  res.writeHead(200, { ...headers, ...(kind ? { 'Content-Encoding': kind } : {}), 'Content-Length': body.length });
+  res.end(req.method === 'HEAD' ? undefined : body);
   return true;
 }
 
@@ -157,7 +170,14 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = url.pathname;
-    if (pathname.startsWith('/assets/')) { if (serveStatic(req, res, pathname)) return; return send(req, res, 404, 'Not found', { 'Content-Type': 'text/plain' }); }
+    if (pathname.startsWith('/assets/')) { if (serveStatic(req, res, pathname, url.searchParams)) return; return send(req, res, 404, 'Not found', { 'Content-Type': 'text/plain' }); }
+    // Anh base64 tach tu bai viet Admin (src/inline-img.mjs): ten = ma noi dung -> giu 1 nam.
+    if (pathname.startsWith('/media/i/')) {
+      const name = pathname.slice('/media/i/'.length);
+      const file = INLINE_NAME.test(name) ? path.join(INLINE_DIR, name) : '';
+      if (file && fs.existsSync(file)) return send(req, res, 200, fs.readFileSync(file), { 'Content-Type': MIME[path.extname(name)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' });
+      return send(req, res, 404, 'Not found', { 'Content-Type': 'text/plain' });
+    }
     // Trang tong quan ra soat (tools/local-review.mjs tao ra) - chi de xem tren may local, khong co khi NODE_ENV=production.
     if (pathname === '/tong-quan-local' && process.env.NODE_ENV !== 'production') {
       try { return send(req, res, 200, fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'TONG-QUAN-LOCAL.html')), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' }); }

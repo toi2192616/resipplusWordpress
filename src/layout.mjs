@@ -8,6 +8,7 @@ import { seoHead } from './seo.mjs';
 import { icon } from './page-parts.mjs';
 import { svcMenu, L as svcL } from './svc-data.mjs';
 import { consultants, conciergeHtml, chatIcon, telHref, fmtTel, ZALO_URL, MESSENGER_URL } from './concierge.mjs';
+import { asset, cssBundle } from './assets.mjs';
 
 export const LEAFLET_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
 export const LEAFLET_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
@@ -170,11 +171,10 @@ ${seo}
 <link rel="icon" href="/assets/img/favicon.png">
 <link rel="preload" href="/assets/fonts/be-vietnam-pro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/prata-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/fonts.css">
-${lang === 'ja' ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${JA_FONT}">` : ''}
+${map ? `<link rel="preconnect" href="https://app.propertyplus.com.vn"><link rel="preconnect" href="https://server.arcgisonline.com">` : ''}
+${lang === 'ja' ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${JA_FONT}" media="print" data-async-css><noscript><link rel="stylesheet" href="${JA_FONT}"></noscript>` : ''}
 ${map ? `<link rel="stylesheet" href="${LEAFLET_CSS}" crossorigin>` : ''}
-<link rel="stylesheet" href="/assets/css/site.css">
-${css.map((c) => `<link rel="stylesheet" href="/assets/css/${c}">`).join('\n')}
+<link rel="stylesheet" href="${cssBundle(['fonts', 'site', ...css])}">
 ${head}
 </head>
 <body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}" data-lang="${lang}">
@@ -183,9 +183,9 @@ ${header({ lang, nav, alts, menu })}
 <main id="main">${body}</main>
 ${ft}
 ${cc}
-${map ? `<script src="${LEAFLET_JS}" crossorigin></script><script src="/assets/js/map-core.js"></script>` : ''}
-<script src="/assets/js/site.js" defer></script>
-${js.map((j) => `<script src="/assets/js/${j}" defer></script>`).join('\n')}
+${map ? `<script src="${LEAFLET_JS}" crossorigin></script><script src="${asset('js/map-core.js')}"></script>` : ''}
+<script src="${asset('js/site.js')}" defer></script>
+${js.map((j) => `<script src="${asset(`js/${j}`)}" defer></script>`).join('\n')}
 </body>
 </html>`;
 }

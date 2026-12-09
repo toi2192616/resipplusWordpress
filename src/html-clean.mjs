@@ -1,5 +1,6 @@
 // Lam sach HTML tu CKEditor (mo ta toa nha, bai viet SEO): bo script/style/iframe/form, thuoc tinh on*, url javascript:, chuan hoa anh.
 import { ADMIN } from './util.mjs';
+import { extractInlineImages } from './inline-img.mjs';
 
 const SITE = /^https?:\/\/(?:www\.)?propertyplus\.com\.vn(?=\/|$)/i;
 
@@ -15,6 +16,8 @@ export function cleanHtml(html) {
   s = s.replace(/(<img\b[^>]*?\ssrc\s*=\s*)("|')(?!https?:|data:|\/\/)\/?([^"']+)\2/gi, (m, pre, q, u) => `${pre}${q}${ADMIN}/${u}${q}`);
   // (bo ca dau "/" tu dong cua <img ... />, neu khong thanh <img ... / loading=...>)
   s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => `<img${attrs.replace(/\s(width|height|loading|decoding)\s*=\s*("[^"]*"|'[^']*'|\d+|[a-z]+)/gi, '').replace(/\s*\/\s*$/, '')} loading="lazy" decoding="async">`);
+  // Anh base64 dan thang trong bai -> file rieng /media/i/... (HTML nhe, anh tai luoi), xem src/inline-img.mjs.
+  s = extractInlineImages(s);
   // Lien ket noi bo (propertyplus.vn) -> duong dan tuong doi, mo cung tab (giu suc manh lien ket noi bo);
   // lien ket ra ngoai -> tab moi + noopener.
   s = s.replace(/<a\b([^>]*?)href\s*=\s*("|')(https?:[^"']*)\2([^>]*)>/gi, (m, a, q, url, b) => {

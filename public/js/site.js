@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
+  // CSS khong chan hien thi (font tieu de tieng Nhat tu Google): tai voi media="print" roi bat len o day.
+  document.querySelectorAll('link[data-async-css]').forEach(function (l) { l.media = 'all'; });
   var lang = document.body.getAttribute('data-lang') || 'en';
   var T = function (vi, en, ja) { return lang === 'vi' ? vi : lang === 'ja' ? ja : en; };
 
