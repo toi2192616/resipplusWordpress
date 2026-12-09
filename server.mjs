@@ -10,6 +10,8 @@ import { getRedirectMap, redirectKey } from './src/api.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
 import { staticEntry, compressed } from './src/assets.mjs';
 import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
+import crypto from 'node:crypto';
+import { baseSecurityHeaders, cspHeader, clientIp, formLimited, apiLimited, crossSite } from './src/security.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 // Chay sau IIS (web.config: ASP.NET Core Module V2 out-of-process, hoac HttpPlatformHandler): IIS tu bat node.exe va cap cong
@@ -70,6 +72,7 @@ function route(lang, p) {
 function send(req, res, status, body, headers = {}) {
   if (SITE_NOINDEX) headers = { ...headers, 'X-Robots-Tag': 'noindex, nofollow' };
   const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  if (/text\/html/.test(String(headers['Content-Type'] || ''))) { const csp = cspHeader(buf.toString('utf8')); if (csp) headers = { ...headers, [csp[0]]: csp[1] }; }
   const ae = String(req.headers['accept-encoding'] || '');
   const ct = String(headers['Content-Type'] || '');
   const compressible = /text|json|javascript|svg|xml/.test(ct) && buf.length > 1024;
@@ -105,10 +108,27 @@ function serveStatic(req, res, pathname, query = new URLSearchParams()) {
   return true;
 }
 
+// Than request qua lon -> loi co status 413 (truoc 9/12 roi vao trang loi 500). Kiem Content-Length truoc khi doc.
+const tooLarge = () => Object.assign(new Error('body too large'), { status: 413 });
 async function readBody(req, limit = 100_000) {
+  if (Number(req.headers['content-length']) > limit) throw tooLarge();
   const chunks = []; let n = 0;
-  for await (const c of req) { n += c.length; if (n > limit) throw new Error('body too large'); chunks.push(c); }
+  for await (const c of req) { n += c.length; if (n > limit) throw tooLarge(); chunks.push(c); }
   return Buffer.concat(chunks).toString('utf8');
+}
+
+// Duong dan bat dau bang "//" (hoac "/\") bi URL hieu la "//ten-mien/..." -> ky tu la sau do lam new URL() nem loi (truoc 9/12:
+// "//%", "//[", "//:" va header Host sai deu ra trang 500 lo chi tiet ky thuat). Phan tich voi goc co dinh, khong dung header Host.
+function parseUrl(raw) {
+  const s = String(raw || '/');
+  const fixed = s.replace(/^[/\\]{2,}/, '/');
+  try { return { url: new URL(fixed, 'http://localhost'), collapsed: fixed !== s }; } catch { return null; }
+}
+
+// Trang loi chung: chi ghi chi tiet vao log may chu (kem ma loi de tra cuu), khach chi thay thong bao + ma loi.
+function errorPage(lang, id) {
+  const T = { vi: ['Đã có lỗi xảy ra', 'Vui lòng thử lại sau ít phút.', 'Về trang chủ', 'Mã lỗi'], ja: ['エラーが発生しました', '恐れ入りますが、しばらくしてから再度お試しください。', 'トップページへ', 'エラーコード'], en: ['Something went wrong', 'Please try again in a moment.', 'Back to home', 'Error code'] }[lang];
+  return `<!doctype html><html lang="${lang}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>${T[0]} | Property Plus</title><body style="font:16px/1.6 system-ui,sans-serif;margin:0;padding:48px 24px;color:#0D1C27;background:#F6F3EE"><main style="max-width:560px;margin:auto"><h1 style="font-size:26px;margin:0 0 8px">${T[0]}</h1><p>${T[1]}</p><p><a href="/${lang === 'en' ? '' : lang}" style="color:#9C7A3C">${T[2]}</a></p><p style="color:#777;font-size:13px">${T[3]}: ${id}</p></main>`;
 }
 
 // robots.txt: giu cac dong chan cua theme WP Resi (seo/robots.txt) + chan /api/ + dong Sitemap.
@@ -167,9 +187,15 @@ function canonicalPath(p) {
 
 const server = http.createServer(async (req, res) => {
   const t0 = Date.now();
+  let url = null;
+  for (const [k, v] of Object.entries(baseSecurityHeaders(req))) res.setHeader(k, v);
   try {
-    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const parsed = parseUrl(req.url);
+    if (!parsed) return send(req, res, 400, 'Bad request', { 'Content-Type': 'text/plain; charset=utf-8' });
+    url = parsed.url;
     const pathname = url.pathname;
+    // "//vi/..." -> 1 buoc 301 ve "/vi/..." (cung trang chu, khong de 2 URL cho 1 noi dung; dich luon la duong dan cung site).
+    if (parsed.collapsed) return redirect(res, pathname + url.search);
     if (pathname.startsWith('/assets/')) { if (serveStatic(req, res, pathname, url.searchParams)) return; return send(req, res, 404, 'Not found', { 'Content-Type': 'text/plain' }); }
     // Anh base64 tach tu bai viet Admin (src/inline-img.mjs): ten = ma noi dung -> giu 1 nam.
     if (pathname.startsWith('/media/i/')) {
@@ -195,9 +221,29 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/api/')) {
       const api = await import('./src/api-routes.mjs');
       const handler = api.routes[pathname];
-      if (!handler) return send(req, res, 404, '{"error":"not found"}', { 'Content-Type': 'application/json' });
-      const body = req.method === 'POST' ? await readBody(req, pathname === '/api/owner-register' ? 8_000_000 : 100_000) : ''; // dang ky cho thue: kem anh base64
+      const J = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+      if (!handler) return send(req, res, 404, '{"error":"not found"}', J);
       const lang = ['vi', 'en', 'ja'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
+      const tl = (vi, en, ja) => (lang === 'vi' ? vi : lang === 'ja' ? ja : en);
+      // Bao mat 9/12: form chi nhan POST tu chinh site + gioi han so lan; cac API con lai chi doc (GET/HEAD) + gioi han/phut.
+      const ip = clientIp(req);
+      if (api.FORM_ROUTES.has(pathname)) {
+        if (req.method !== 'POST') return send(req, res, 405, '{"ok":false,"message":"POST only"}', { ...J, Allow: 'POST' });
+        if (crossSite(req)) return send(req, res, 403, JSON.stringify({ ok: false, message: 'forbidden' }), J);
+        if (formLimited(ip)) {
+          console.warn('[form-limit]', pathname, ip);
+          return send(req, res, 429, JSON.stringify({ ok: false, message: tl('Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau ít phút hoặc gọi cho chúng tôi.', 'Too many requests. Please try again in a few minutes or call us.', '送信回数が上限に達しました。しばらくしてから再度お試しいただくか、お電話でお問い合わせください。') }), { ...J, 'Retry-After': '600' });
+        }
+      } else if (req.method !== 'GET' && req.method !== 'HEAD') {
+        return send(req, res, 405, '{"error":"method"}', { ...J, Allow: 'GET, HEAD' });
+      }
+      if (apiLimited(ip)) return send(req, res, 429, '{"error":"rate"}', { ...J, 'Retry-After': '60' });
+      let body = '';
+      try { body = req.method === 'POST' ? await readBody(req, pathname === '/api/owner-register' ? 8_000_000 : 100_000) : ''; } // dang ky cho thue: kem anh base64
+      catch (e) {
+        if (e.status !== 413) throw e;
+        return send(req, res, 413, JSON.stringify({ ok: false, message: tl('Dữ liệu gửi lên quá lớn. Vui lòng bớt ảnh hoặc chọn ảnh nhỏ hơn.', 'The upload is too large. Please send fewer or smaller photos.', '送信データが大きすぎます。写真の枚数を減らすか、サイズの小さい写真をお選びください。') }), J);
+      }
       const out = await handler({ req, url, body, lang });
       return send(req, res, out.status || 200, JSON.stringify(out.json), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': out.cache ? `public, max-age=${out.cache}` : 'no-store', 'X-Robots-Tag': 'noindex' });
     }
@@ -230,8 +276,14 @@ const server = http.createServer(async (req, res) => {
     if (out.status === 503) headers['Retry-After'] = '120';
     return send(req, res, out.status || 200, out.html, headers);
   } catch (e) {
-    console.error('[500]', req.url, e);
-    send(req, res, 500, `<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Error</title><body style="font:16px system-ui;padding:40px"><h1>Something went wrong</h1><p>Please try again in a moment.</p><pre style="white-space:pre-wrap;color:#777">${String(e?.stack || e).replace(/</g, '&lt;')}</pre>`, { 'Content-Type': 'text/html; charset=utf-8' });
+    // 9/12: khong in chi tiet loi (stack, duong dan thu muc may chu) ra trang nua - chi ghi log kem ma loi.
+    const id = crypto.randomBytes(4).toString('hex');
+    console.error(`[500 ${id}]`, new Date().toISOString(), req.method, req.url, e);
+    if (res.headersSent) { res.destroy(); return; }
+    const p = url?.pathname || '';
+    if (p.startsWith('/api/')) return send(req, res, 500, JSON.stringify({ ok: false, error: 'server', id }), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    const lang = /^\/vi(\/|$)/.test(p) ? 'vi' : /^\/ja(\/|$)/.test(p) ? 'ja' : 'en';
+    send(req, res, 500, errorPage(lang, id), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
   } finally {
     if (process.env.PP_LOG) console.log(req.method, req.url, Date.now() - t0 + 'ms');
   }

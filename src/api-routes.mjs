@@ -14,13 +14,16 @@ async function scopeOf(lang, url) {
   return scopeFromReference(rf, dslug);
 }
 
+// base = duong dan trang dang xem (link phan trang). Chi nhan duong dan cung site ("/..."), khong nhan "//host", "javascript:"...
+const sameSitePath = (b) => { b = String(b || ''); return /^\/(?![/\\])[^\s<>"']*$/.test(b) ? b : ''; };
+
 async function finder({ url, lang }) {
   const f = parseQuery(Object.fromEntries(url.searchParams));
   const scope = await scopeOf(lang, url);
   const r = await runFinder(lang, f, scope);
   if (!r.ok) return { status: 502, json: { error: 'upstream' } };
   const view = await import('./finder-view.mjs');
-  return { json: { total: r.total, buildings: r.buildings, page: r.page, pages: r.pages, html: view.resultsHtml(lang, f, r, url.searchParams.get('base') || ''), summary: view.summaryText(lang, f, r), pins: r.pagePins || r.pins } };
+  return { json: { total: r.total, buildings: r.buildings, page: r.page, pages: r.pages, html: view.resultsHtml(lang, f, r, sameSitePath(url.searchParams.get('base'))), summary: view.summaryText(lang, f, r), pins: r.pagePins || r.pins } };
 }
 
 /** Thong tin gon cua cac can trong danh sach yeu thich (localStorage, id can). */
@@ -81,4 +84,6 @@ const svcForm = (kind) => async ({ body, lang }) => {
   }
 };
 
+// Form gui lead: chi POST, tu chinh site, gioi han so lan (server.mjs + src/security.mjs).
+export const FORM_ROUTES = new Set(['/api/advise', '/api/svc-register', '/api/owner-register']);
 export const routes = { '/api/finder': finder, '/api/units': units, '/api/advise': advise, '/api/pins': pins, '/api/near': near, '/api/svc-register': svcForm('service'), '/api/owner-register': svcForm('owner') };
