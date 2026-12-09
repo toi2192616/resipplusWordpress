@@ -14,3 +14,5 @@ node_modules/
 publish/
 # Anh base64 tach tu bai viet Admin (src/inline-img.mjs), web tu tao lai khi hien bai
 data/inline-img/
+# node.exe dong goi vao zip (ban va bao mat tai tu nodejs.org, ~83 MB, tools/publish.mjs) - khong commit
+runtime/
