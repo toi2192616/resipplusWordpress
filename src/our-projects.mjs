@@ -1,78 +1,97 @@
-// "Du an cua chung toi" (8/12/2026): dong san pham chu dao cua Property Plus - can ho trong cac khu chung cu cao cap nhat,
-// van hanh bang dich vu cua PP (buong phong, giat la, internet, truyen hinh, quan gia, hotline 24/7).
-//
-// Chon can KHONG can truong moi o backend: can thuoc 1 trong cac du an duoi day VA o muc "Da gom trong gia thue"
-// (Can ho dang web -> Dich vu, cot Include) co tu MIN_INCLUDED dich vu tro len. Loi lap can o cac du an nay va tich dich vu
-// vao Include -> can tu len trang. (Hau het can hien chi co 1 dich vu mac dinh "Hotline 24/7" -> chua tinh.)
-//
-// Danh sach Include chi co trong API chi tiet can (_GetDetail, ~0,1-0,9 MB/can) -> doc o nen cho rieng cac can cua
-// 5 du an nay, moi can 6 gio 1 lan, toi da 3 yeu cau cung luc; chi giu so dich vu, luu data/our-units.json.
+// "Du an cua chung toi" - du lieu theo 2 nut tich o Admin back4resi (quy tac Loi 10/12/2026):
+//  - Du an tich "Du an cua chung toi" (Project.IsOurProject) -> du an len trang cung TAT CA can dang trong cua du an.
+//  - Can tich "Can cua chung toi" (Apartment.IsOurApartment), du an KHONG tich -> du an len trang, CHI kem cac can da tich.
+// Can da tich la "bo loc" rieng cua dong san pham: cung can chung cu nhung gia da gom goi dich vu (vd 2.000-2.500 USD thay vi
+// 1.200-1.400 khi thue thuong). API da an can da tich khoi tim kiem thuong (_GetApartments); chi lay duoc theo danh sach ID qua
+// Apartment/_GetApartmentInputDto (endpoint cua trang yeu thich, tra ca can da tich kem isOurApartment / isOurProject).
+// Chua co API "liet ke can da tich" -> o nen quet ID 1..(ID lon nhat + MARGIN), CHUNK ID / lan goi (~40 lan), moi PP_OURS_TTL
+// phut (mac dinh 30), luu data/our-units.json. Khoang gia tren trang = tu cac can hien tren trang (khong dung Project.MinPrice).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN } from './util.mjs';
-import { index, projectPath, aptPath, districtName } from './apt-index.mjs';
+import { index, compact, projectPath, aptPath, districtName } from './apt-index.mjs';
 import { unitView } from './finder-query.mjs';
 
-/** Thu tu = thu tu hien tren trang (Loi, 8/12/2026). Id = projectId cua Admin. */
-export const OUR_PROJECTS = [
-  { pid: 1, name: 'Vinhomes Metropolis' },
-  { pid: 82, name: 'Starlake Tay Ho Tay' },
-  { pid: 3, name: 'Times City' },
-  { pid: 15, name: 'Ciputra' },
-  { pid: 32, name: 'Indochina Plaza Hanoi (IPH)' },
+/** Thu tu uu tien khi hien (Loi, 8/12/2026) + ten VI/JA cho cau gioi thieu. Du an khac xep sau theo so can.
+ *  Danh sach nay KHONG quyet dinh du an nao len trang - nut tich o Admin quyet dinh. */
+const KNOWN = [
+  { pid: 1, vi: 'Vinhomes Metropolis', ja: 'ヴィンホームズ・メトロポリス' },
+  { pid: 82, vi: 'Starlake Tây Hồ Tây', ja: 'スターレイク・タイホータイ' },
+  { pid: 3, vi: 'Times City', ja: 'タイムズシティ' },
+  { pid: 15, vi: 'Ciputra', ja: 'シプトラ' },
+  { pid: 32, vi: 'Indochina Plaza', ja: 'インドシナプラザ' },
 ];
-export const MIN_INCLUDED = Number(process.env.PP_OURS_MIN_INCLUDED || 3);
+const rank = (pid) => { const i = KNOWN.findIndex((k) => k.pid === pid); return i < 0 ? 999 : i; };
 
-const PIDS = new Set(OUR_PROJECTS.map((x) => x.pid));
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'our-units.json');
-const TTL = Number(process.env.PP_OURS_TTL || 360) * 60_000;
+const TTL = Number(process.env.PP_OURS_TTL || 30) * 60_000;
+const CHUNK = 200;  // Admin tra trang loi khi URL qua dai (~300 ID)
+const MARGIN = 500; // quet them tren ID lon nhat da biet: can moi tao
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
 
-let state = null;   // { units: { [id]: { n, at } } }
+let state = null;   // { at, units: { [id]: can gon (nhu chi muc) } }
 let running = null;
 
 function load() {
-  try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { units: {} }; }
+  try {
+    const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+    // Bo file kieu cu (8/12: { units: { id: { n, at } } } = so dich vu Include)
+    if (j && j.units && Object.values(j.units).every((u) => u && u.id)) return { at: Number(j.at) || 0, units: j.units };
+  } catch { /* chua co */ }
+  return { at: 0, units: {} };
 }
 function save() {
   try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(state)); } catch (e) { console.warn('[ours] save', e.message); }
 }
 
-/** So dich vu "Da gom trong gia thue" cua 1 can; undefined = loi tam thoi (giu so cu). */
-async function includedCount(id) {
-  try {
-    const r = await fetch(`${ADMIN}/vi/Apartment/_GetDetail?id=${id}`, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(25000) });
-    if (r.status >= 300 && r.status < 400) return 0; // can khong con
-    if (!r.ok) return undefined;
-    const j = await r.json();
-    return (j?.result?.apartmentDetail?.serviceIncludedList || []).filter((s) => String(s?.serviceName || '').trim()).length;
-  } catch { return undefined; }
+async function byIds(ids) {
+  const r = await fetch(`${ADMIN}/en/Apartment/_GetApartmentInputDto?inputstring=${ids.join(',')}`, {
+    method: 'POST', headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(30000),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (!Array.isArray(j?.result?.listApartments)) throw new Error('khong co listApartments');
+  return j.result.listApartments;
 }
 
-/** Lam moi o nen cac can het han (khong chan trang). */
+/** Quet lai o nen khi het han (khong chan trang). */
 export function refreshOurUnits() {
   if (running) return running;
   if (!state) state = load();
+  if (Date.now() - state.at < TTL) return Promise.resolve();
   const s = index();
   if (!s) return Promise.resolve();
-  const ids = s.items.filter((x) => PIDS.has(x.pid)).map((x) => x.id);
-  const now = Date.now();
-  const todo = ids.filter((id) => !state.units[id] || now - state.units[id].at > TTL);
-  if (!todo.length) return Promise.resolve();
+  let top = 0;
+  for (const x of s.items) if (x.id > top) top = x.id;
+  for (const k of Object.keys(state.units)) if (Number(k) > top) top = Number(k);
+  top += MARGIN;
+  const chunks = [];
+  for (let a = 1; a <= top; a += CHUNK) chunks.push(Array.from({ length: Math.min(CHUNK, top - a + 1) }, (_, i) => a + i));
   running = (async () => {
-    let i = 0;
+    const t0 = Date.now();
+    const found = {};
+    const failed = [];
+    let next = 0;
     const worker = async () => {
-      while (i < todo.length) {
-        const id = todo[i++];
-        const n = await includedCount(id);
-        if (n !== undefined) state.units[id] = { n, at: Date.now() };
+      while (next < chunks.length) {
+        const c = chunks[next++];
+        let rows = null;
+        for (let a = 0; a < 2 && !rows; a++) { try { rows = await byIds(c); } catch { await new Promise((r) => setTimeout(r, 1000)); } }
+        if (!rows) { failed.push(c); continue; }
+        for (const o of rows) {
+          if (!o.isOurApartment || Number(o.apartmentType) === 3) continue;
+          const x = compact(o, 0);
+          if (x.id) found[x.id] = x;
+        }
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    const live = new Set(ids.map(String));
-    for (const k of Object.keys(state.units)) if (!live.has(k)) delete state.units[k];
+    // Khoi nao loi thi giu can cu trong khoi do (Admin cham khong lam trang mat can), quet lai sau 5 phut
+    for (const c of failed) for (const id of c) if (state.units[id] && !found[id]) found[id] = state.units[id];
+    state = { at: failed.length ? Date.now() - TTL + 5 * 60_000 : Date.now(), units: found };
     save();
+    console.log(`[ours] ${Object.keys(found).length} can da tich, ${chunks.length} lan goi${failed.length ? `, ${failed.length} loi` : ''}, ${Math.round((Date.now() - t0) / 1000)}s`);
   })().catch((e) => console.warn('[ours] refresh', e.message)).finally(() => { running = null; });
   return running;
 }
@@ -81,52 +100,60 @@ const span = (arr) => { const v = arr.filter((x) => x > 0); return v.length ? [M
 const roomsOf = (list) => { const m = new Map(); list.forEach((x) => m.set(x.beds || 0, (m.get(x.beds || 0) || 0) + 1)); return [...m].sort((a, b) => a[0] - b[0]).map(([beds, n]) => ({ beds, n })); };
 const typeOf = (list) => { const c = {}; list.forEach((x) => { if (x.type) c[x.type] = (c[x.type] || 0) + 1; }); const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return k ? Number(k) : 0; };
 
-/** 3 dong can tren the du an: can Property Plus (du dich vu Include) truoc, roi can dat nhat cua tung loai phong (nhieu phong ngu
- *  truoc) - cung thu tu "gia cao -> thap" cua trang tim can, the hien dong cao cap cua du an. */
-function sampleUnits(list, isPP) {
-  const out = list.filter(isPP).sort((a, b) => b.price - a.price).slice(0, 3);
-  for (const { beds } of roomsOf(list).reverse()) {
-    if (out.length >= 3) break;
-    const c = list.filter((x) => (x.beds || 0) === beds && !out.includes(x) && x.price).sort((a, b) => b.price - a.price)[0];
+/** Can mau them cho du an da tich (khi can da tich < 3): can dat nhat cua tung loai phong, nhieu phong ngu truoc. */
+function samples(rest, k) {
+  const out = [];
+  for (const { beds } of roomsOf(rest).reverse()) {
+    if (out.length >= k) break;
+    const c = rest.filter((x) => (x.beds || 0) === beds && x.price).sort((a, b) => b.price - a.price)[0];
     if (c) out.push(c);
   }
-  return out.sort((a, b) => (isPP(b) - isPP(a)) || (b.price - a.price));
+  return out;
+}
+
+/** Ten du an cho cau gioi thieu: VI/JA dung ten quen thuoc neu co, con lai ten API. */
+export function ourNames(projects, lang) {
+  return projects.map((g) => KNOWN.find((k) => k.pid === g.pid)?.[lang] || g.name);
 }
 
 /**
- * Du lieu cho trang: du an (ten, quan, anh, so can, khoang gia, loai phong, 3 can mau, toa do, duong dan)
- * + can PP dang trong + tong (so can, gia thap nhat / cao nhat).
+ * Du lieu cho trang: du an (ten, quan, anh, so can, khoang gia, loai phong, can hien tren the, toa do, duong dan)
+ * + tong (so can, gia thap nhat / cao nhat). Can da tich co pp: true (nhan "PP", xep truoc).
  */
 export function ourData(lang) {
   if (!state) state = load();
   const s = index();
   refreshOurUnits();
-  const items = s ? s.items.filter((x) => PIDS.has(x.pid)) : [];
-  const isPP = (x) => (state.units[x.id]?.n || 0) >= MIN_INCLUDED;
-  const projects = OUR_PROJECTS.map(({ pid, name }) => {
-    const list = items.filter((x) => x.pid === pid);
+  const all = s ? s.items : [];
+  const ticked = Object.values(state.units);
+  const tickedIds = new Set(ticked.map((x) => x.id));
+  const ourPids = new Set([...all, ...ticked].filter((x) => x.ourP && x.pid).map((x) => x.pid));
+  const pids = [...new Set([...ticked.map((x) => x.pid).filter(Boolean), ...ourPids])];
+  const projects = pids.map((pid) => {
+    const mine = ticked.filter((x) => x.pid === pid).sort((a, b) => b.price - a.price);
+    const whole = ourPids.has(pid);
+    const rest = whole ? all.filter((x) => x.pid === pid && !tickedIds.has(x.id)) : [];
+    const list = [...mine, ...rest];
     const first = list.find((x) => x.photo) || list[0];
     const geo = list.find((x) => x.lat && x.lng);
     const lo = list.map((x) => x.price).filter(Boolean), hi = list.map((x) => x.priceTo || x.price).filter(Boolean);
+    const shownUnits = [...mine, ...samples(rest, 3 - mine.length)];
     return {
-      pid, name: first?.project || name, project: first?.project || name, n: list.length,
-      district: first?.dslug ? districtName(first.dslug, lang, first.dname) : '', dslug: first?.dslug || '',
-      photo: first?.photo || '', photoSmall: first?.photoSmall || first?.photo || '', lat: geo?.lat || 0, lng: geo?.lng || 0,
-      path: first ? projectPath(first, lang) : '',
+      pid, whole, name: first.project, project: first.project, n: list.length, pp: mine.length,
+      district: first.dslug ? districtName(first.dslug, lang, first.dname) : '', dslug: first.dslug || '',
+      photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', lat: geo?.lat || 0, lng: geo?.lng || 0,
+      // Du an chi len trang vi 1 can da tich: trang du an khong co can do (API an) -> dan thang toi can
+      path: !whole && mine.length === 1 ? aptPath(mine[0], lang) : projectPath(first, lang),
       min: lo.length ? Math.min(...lo) : 0, max: hi.length ? Math.max(...hi) : 0,
-      rooms: roomsOf(list), type: typeOf(list), pp: list.filter(isPP).length,
-      units: sampleUnits(list, isPP).map((x) => ({ ...unitView(x, lang), pp: isPP(x) })),
+      rooms: roomsOf(list), type: typeOf(list),
+      units: shownUnits.map((x) => ({ ...unitView(x, lang), pp: tickedIds.has(x.id) })),
       b: span(list.map((x) => x.beds)), a: span(list.map((x) => Math.round(x.area))),
     };
-  });
-  const units = items
-    .filter(isPP)
-    .sort((a, b) => OUR_PROJECTS.findIndex((p) => p.pid === a.pid) - OUR_PROJECTS.findIndex((p) => p.pid === b.pid) || b.price - a.price)
-    .map((x) => ({ ...x, path: aptPath(x, lang) }));
+  }).sort((a, b) => rank(a.pid) - rank(b.pid) || b.pp - a.pp || b.n - a.n);
   const withPrice = projects.filter((x) => x.min);
   return {
-    projects, units, checked: Object.keys(state.units).length,
-    total: items.length,
+    projects, ticked: ticked.length,
+    total: projects.reduce((n, x) => n + x.n, 0),
     min: withPrice.length ? Math.min(...withPrice.map((x) => x.min)) : 0,
     max: withPrice.length ? Math.max(...withPrice.map((x) => x.max)) : 0,
   };

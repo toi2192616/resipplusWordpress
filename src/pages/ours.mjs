@@ -3,7 +3,8 @@
 // the gia "tu - den" (cot phai), "Mot lua chon o giua", "Da gom trong gia thue" (icon + video dich vu), roi danh sach du an kieu
 // trang tim can + ban do lon dinh khi cuon (ghim ten + khoang gia), con so, cau hoi, form xem nha.
 // Gia: chi khoang gia niem yet cua can (nhu moi trang), KHONG bang gia / chi phi tung khoan (Loi).
-// Du lieu: src/our-projects.mjs (5 du an; can co >= MIN_INCLUDED dich vu Include = can PP, nhan "PP").
+// Du lieu: src/our-projects.mjs - theo nut tich Admin (10/12/2026): du an tich -> moi can; chi can tich -> du an + dung cac can do.
+// Ten du an trong mo ta / gioi thieu lay theo cac du an dang hien.
 import { esc } from '../util.mjs';
 import { usdRange } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
@@ -12,7 +13,7 @@ import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, safeJson, abs } from '../seo.mj
 import { icon, num, perMonth } from '../page-parts.mjs';
 import { gallery, priceCard, viewingBlock, contactPhone } from '../detail-parts.mjs';
 import { plate } from '../finder-view.mjs';
-import { ourData } from '../our-projects.mjs';
+import { ourData, ourNames } from '../our-projects.mjs';
 import { oursMedia } from '../ours-media.mjs';
 
 const sv = (d) => `<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -29,20 +30,29 @@ const ic = {
 
 const COPY = {
   title: ['Dự Án Của Chúng Tôi – Chung Cư Cao Cấp Kèm Dịch Vụ | Property Plus', 'Our Residences – Serviced Condominiums in Hanoi | Property Plus', '自社運営物件｜ハノイの高級コンドミニアム（清掃・サポート付き）｜Property Plus'],
-  desc: ['Căn hộ tại Vinhomes Metropolis, Starlake, Times City, Ciputra, Indochina Plaza do Property Plus vận hành: buồng phòng, internet, truyền hình, hotline 24/7.',
-    'Apartments in Vinhomes Metropolis, Starlake, Times City, Ciputra and Indochina Plaza, run by Property Plus with housekeeping, internet, TV and a 24/7 hotline.',
-    'ヴィンホームズ・メトロポリス、スターレイク、タイムズシティ、シプトラ、インドシナプラザの物件を、清掃・インターネット・テレビ・24時間サポート付きでご提供しております。'],
   menu: ['Dự án của chúng tôi', 'Our residences', '自社運営物件'],
   h1: ['Căn hộ chung cư cao cấp, vận hành bằng dịch vụ của Property Plus', 'Hanoi’s finest condominiums, run with Property Plus service', 'ハノイ屈指のコンドミニアムを、プロパティプラスのサービスとともに'],
   intro: [
     ['Chúng tôi chọn những căn hộ đẹp nhất tại các khu chung cư cao cấp bậc nhất Hà Nội và vận hành chúng bằng dịch vụ của chính Property Plus. Bạn có không gian rộng rãi, vị trí đắc địa của chung cư cao cấp, cùng sự chăm sóc chu đáo của một căn hộ dịch vụ.',
       'We choose the best homes in Hanoi’s most sought-after condominiums and run them with our own service. You get the space and address of a premium condominium, with the care of a serviced apartment.',
       'ハノイで最も人気の高いコンドミニアムから選りすぐりのお部屋をご用意し、プロパティプラスが自らサービスを運営しております。高級コンドミニアムならではの広さと立地に、サービスアパートと同じきめ細やかなサポートを添えてお届けいたします。'],
-    ['Các căn nằm tại Vinhomes Metropolis, Starlake Tây Hồ Tây, Times City, Ciputra và Indochina Plaza – những khu có hạ tầng, an ninh và tiện ích tốt nhất thành phố. Property Plus lo buồng phòng, giặt là, internet, truyền hình, bảo trì và hỗ trợ 24/7 bằng tiếng Nhật, tiếng Anh, tiếng Việt, để bạn chỉ việc dọn đến ở.',
-      'The homes are in Vinhomes Metropolis, Starlake Tay Ho Tay, Times City, Ciputra and Indochina Plaza, the complexes with the city’s best facilities, security and amenities. Property Plus takes care of housekeeping, laundry, internet, TV, repairs and 24/7 support in Japanese, English and Vietnamese, so all you need to do is move in.',
-      'お部屋は、ヴィンホームズ・メトロポリス、スターレイク・タイホータイ、タイムズシティ、シプトラ、インドシナプラザといった、設備・セキュリティ・周辺環境ともに市内屈指のコンドミニアムにございます。清掃・洗濯・インターネット・テレビ・メンテナンス、そして日本語・英語・ベトナム語による24時間サポートはプロパティプラスが担当いたしますので、お客様は安心してご入居いただけます。'],
   ],
 };
+
+// "A, B và C" / "A, B and C" / "A、B、C"
+const joinNames = (n, lang) => (n.length < 2 ? n[0] || '' : lang === 'ja' ? n.join('、') : `${n.slice(0, -1).join(', ')} ${lang === 'vi' ? 'và' : 'and'} ${n[n.length - 1]}`);
+/** Mo ta trang + doan gioi thieu thu 2 theo cac du an dang hien (nut tich Admin), khong viet cung ten du an. */
+function namedCopy(t, lang, names) {
+  const L = joinNames(names.slice(0, 5), lang), one = names.length === 1;
+  const desc = names.length
+    ? t(`Căn hộ tại ${L} do Property Plus vận hành: buồng phòng, internet, truyền hình, hotline 24/7.`, `Apartments in ${L}, run by Property Plus with housekeeping, internet, TV and a 24/7 hotline.`, `${L}の物件を、清掃・インターネット・テレビ・24時間サポート付きでご提供しております。`)
+    : t('Căn hộ chung cư cao cấp tại Hà Nội do Property Plus vận hành: buồng phòng, internet, truyền hình, hotline 24/7.', 'Premium condominium apartments in Hanoi, run by Property Plus with housekeeping, internet, TV and a 24/7 hotline.', 'ハノイの高級コンドミニアムを、清掃・インターネット・テレビ・24時間サポート付きでご提供しております。');
+  const where = names.length
+    ? t(`Các căn nằm tại ${joinNames(names, lang)} – ${one ? 'khu chung cư' : 'những khu'} có hạ tầng, an ninh và tiện ích tốt nhất thành phố.`, `The homes are in ${joinNames(names, lang)}, ${one ? 'a complex' : 'the complexes'} with the city’s best facilities, security and amenities.`, `お部屋は、${joinNames(names, lang)}${one ? 'という' : 'といった'}、設備・セキュリティ・周辺環境ともに市内屈指のコンドミニアムにございます。`)
+    : t('Các căn nằm tại những khu chung cư có hạ tầng, an ninh và tiện ích tốt nhất thành phố.', 'The homes are in complexes with the city’s best facilities, security and amenities.', 'お部屋は、設備・セキュリティ・周辺環境ともに市内屈指のコンドミニアムにございます。');
+  const care = t(' Property Plus lo buồng phòng, giặt là, internet, truyền hình, bảo trì và hỗ trợ 24/7 bằng tiếng Nhật, tiếng Anh, tiếng Việt, để bạn chỉ việc dọn đến ở.', ' Property Plus takes care of housekeeping, laundry, internet, TV, repairs and 24/7 support in Japanese, English and Vietnamese, so all you need to do is move in.', '清掃・洗濯・インターネット・テレビ・メンテナンス、そして日本語・英語・ベトナム語による24時間サポートはプロパティプラスが担当いたしますので、お客様は安心してご入居いただけます。');
+  return { desc, intro2: where + care };
+}
 
 // "Da gom trong gia thue": goi dich vu chuan cua dong san pham, cung ten nhom voi muc Include cua Admin
 // (id dich vu 4 Don phong, 5 Giat la, 3 Internet, 7 Truyen hinh, 12 Quan ly boi PP, 8 Han muc dien nuoc, 11 Phi quan ly toa nha, 13 Hotline).
@@ -63,6 +73,7 @@ export default async function ours({ lang }) {
   const d = ourData(lang);
   const [media, phone] = await Promise.all([oursMedia(lang), contactPhone(lang)]);
   const shown = d.projects.filter((x) => x.n && x.path);
+  const named = namedCopy(t, lang, ourNames(shown, lang));
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: T(COPY.menu), url: p.ours }];
 
   const nProj = shown.length || d.projects.length;
@@ -77,7 +88,7 @@ export default async function ours({ lang }) {
     <h1 class="dhead__h1">${esc(T(COPY.h1))}</h1>
     ${districts.length ? `<p class="dhead__sub">${icon.pin}<span>${esc(t(`${nProj} dự án tại ${districts.join(', ')}, Hà Nội`, `${nProj} residences in ${districts.join(', ')}, Hanoi`, `ハノイ・${districts.join('、')}の${nProj}プロジェクト`))}</span></p>` : ''}
     ${homesT ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${perMonth(lang)}</small></li>` : ''}</ul>` : ''}
-    <div class="ours__intro">${COPY.intro.map((x) => `<p>${esc(T(x))}</p>`).join('')}</div>
+    <div class="ours__intro">${COPY.intro.map((x) => `<p>${esc(T(x))}</p>`).join('')}<p>${esc(named.intro2)}</p></div>
     <p class="ours__jump"><a class="btn btn--gold" href="#ours-prj">${icon.pin}<span>${t('Xem các dự án trên bản đồ', 'See the residences on the map', '地図でプロジェクトを見る')}</span>${icon.arrow}</a></p>
   </header>`;
 
@@ -115,7 +126,12 @@ export default async function ours({ lang }) {
       </div>
     </div>
     <script type="application/json" id="ours-data">${safeJson({ pins })}</script>
-  </section>` : '';
+  </section>` : `<section class="ours__where" id="ours-prj" aria-labelledby="ours-prj-h">
+    <div class="wrap">
+      <h2 id="ours-prj-h" class="dsec__h">${t('Các dự án của chúng tôi', 'Where our residences are', '運営中のプロジェクト')}</h2>
+      <p class="ours__lead">${t('Danh sách căn đang được cập nhật. Bạn để lại yêu cầu ở cuối trang, chuyên viên sẽ gửi các căn phù hợp đang trống.', 'Our list of homes is being updated. Leave a request at the bottom of the page and a consultant will send you the homes available now.', '現在、物件情報を更新しております。ページ下部のフォームからお問い合わせいただければ、担当者よりご案内可能なお部屋をお送りいたします。')}</p>
+    </div>
+  </section>`;
 
   const stats = `<section class="dsec" aria-labelledby="ours-num">
     <h2 id="ours-num" class="sr">${t('Property Plus qua những con số', 'Property Plus in numbers', '数字で見るプロパティプラス')}</h2>
@@ -167,7 +183,7 @@ export default async function ours({ lang }) {
   if (shown.length) ld.push({ '@context': 'https://schema.org', '@type': 'ItemList', name: T(COPY.menu), itemListElement: shown.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, url: abs(x.path) })) });
 
   const html = await layout({
-    lang, title: T(COPY.title), desc: T(COPY.desc),
+    lang, title: T(COPY.title), desc: named.desc,
     canonical: p.ours, alts: { vi: paths('vi').ours, en: paths('en').ours, ja: paths('ja').ours }, robots: ROBOTS_INDEX,
     image: media.video ? `https://i.ytimg.com/vi/${media.video}/maxresdefault.jpg` : media.photos[0]?.big || shown.find((x) => x.photo)?.photo,
     nav: 'ours', map: pins.length > 0 ? 'lazy' : false, body,
