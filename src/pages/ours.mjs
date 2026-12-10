@@ -78,7 +78,7 @@ export default async function ours({ lang }) {
 
   const nProj = shown.length || d.projects.length;
   const districts = [...new Set(shown.map((x) => x.district).filter(Boolean))];
-  const homesT = d.total ? t(`${num(d.total, lang)} căn đang trống tại ${nProj} dự án`, `${num(d.total, lang)} homes available in ${nProj} residences`, `${nProj}プロジェクト・空室${num(d.total, lang)}件`) : '';
+  const homesT = d.total ? t(`${num(d.total, lang)} căn đang trống tại ${nProj} dự án`, `${num(d.total, lang)} ${d.total === 1 ? 'home' : 'homes'} available in ${nProj} ${nProj === 1 ? 'residence' : 'residences'}`, `${nProj}プロジェクト・空室${num(d.total, lang)}件`) : '';
   const range = d.min ? usdRange(d.min, d.max) : '';
   const card = priceCard(lang, { price: d.min, priceMax: d.max, meta: esc(homesT), phone });
 
@@ -86,7 +86,7 @@ export default async function ours({ lang }) {
     ${crumbsHtml(lang, crumbs)}
     <p class="svc__eyebrow ours__eyebrow">${esc(T(COPY.menu))}</p>
     <h1 class="dhead__h1">${esc(T(COPY.h1))}</h1>
-    ${districts.length ? `<p class="dhead__sub">${icon.pin}<span>${esc(t(`${nProj} dự án tại ${districts.join(', ')}, Hà Nội`, `${nProj} residences in ${districts.join(', ')}, Hanoi`, `ハノイ・${districts.join('、')}の${nProj}プロジェクト`))}</span></p>` : ''}
+    ${districts.length ? `<p class="dhead__sub">${icon.pin}<span>${esc(t(`${nProj} dự án tại ${districts.join(', ')}, Hà Nội`, `${nProj} ${nProj === 1 ? 'residence' : 'residences'} in ${districts.join(', ')}, Hanoi`, `ハノイ・${districts.join('、')}の${nProj}プロジェクト`))}</span></p>` : ''}
     ${homesT ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${perMonth(lang)}</small></li>` : ''}</ul>` : ''}
     <div class="ours__intro">${COPY.intro.map((x) => `<p>${esc(T(x))}</p>`).join('')}<p>${esc(named.intro2)}</p></div>
     <p class="ours__jump"><a class="btn btn--gold" href="#ours-prj">${icon.pin}<span>${t('Xem các dự án trên bản đồ', 'See the residences on the map', '地図でプロジェクトを見る')}</span>${icon.arrow}</a></p>

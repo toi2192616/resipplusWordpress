@@ -4,8 +4,9 @@
 // Can da tich la "bo loc" rieng cua dong san pham: cung can chung cu nhung gia da gom goi dich vu (vd 2.000-2.500 USD thay vi
 // 1.200-1.400 khi thue thuong). API da an can da tich khoi tim kiem thuong (_GetApartments); chi lay duoc theo danh sach ID qua
 // Apartment/_GetApartmentInputDto (endpoint cua trang yeu thich, tra ca can da tich kem isOurApartment / isOurProject).
-// Chua co API "liet ke can da tich" -> o nen quet ID 1..(ID lon nhat + MARGIN), CHUNK ID / lan goi (~40 lan), moi PP_OURS_TTL
-// phut (mac dinh 30), luu data/our-units.json. Khoang gia tren trang = tu cac can hien tren trang (khong dung Project.MinPrice).
+// Chua co API "liet ke can da tich" -> o nen quet ID 1..(ID lon nhat + MARGIN), CHUNK ID / lan goi (~40 lan, ~10 s), moi PP_OURS_TTL
+// phut (mac dinh 10), luu data/our-units.json. Cung lan quet lay luon du an da tich (isOurProject tren moi dong) -> tich / bo tich
+// du an cung hien sau <= 10 phut, khong phai cho chi muc 60 phut. Khoang gia = tu cac can hien tren trang (khong dung Project.MinPrice).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,21 +26,22 @@ const KNOWN = [
 const rank = (pid) => { const i = KNOWN.findIndex((k) => k.pid === pid); return i < 0 ? 999 : i; };
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'our-units.json');
-const TTL = Number(process.env.PP_OURS_TTL || 30) * 60_000;
+const TTL = Number(process.env.PP_OURS_TTL || 10) * 60_000;
 const CHUNK = 200;  // Admin tra trang loi khi URL qua dai (~300 ID)
 const MARGIN = 500; // quet them tren ID lon nhat da biet: can moi tao
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
 
-let state = null;   // { at, units: { [id]: can gon (nhu chi muc) } }
+let state = null;   // { at, units: { [id]: can gon (nhu chi muc) }, pids: [du an da tich] }
 let running = null;
 
 function load() {
   try {
     const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
     // Bo file kieu cu (8/12: { units: { id: { n, at } } } = so dich vu Include)
-    if (j && j.units && Object.values(j.units).every((u) => u && u.id)) return { at: Number(j.at) || 0, units: j.units };
+    // Ban 10/12 sang chua co pids -> quet lai ngay
+    if (j && j.units && Object.values(j.units).every((u) => u && u.id)) return { at: Array.isArray(j.pids) ? Number(j.at) || 0 : 0, units: j.units, pids: j.pids || [] };
   } catch { /* chua co */ }
-  return { at: 0, units: {} };
+  return { at: 0, units: {}, pids: [] };
 }
 function save() {
   try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(state)); } catch (e) { console.warn('[ours] save', e.message); }
@@ -71,6 +73,7 @@ export function refreshOurUnits() {
   running = (async () => {
     const t0 = Date.now();
     const found = {};
+    const pids = new Set();
     const failed = [];
     let next = 0;
     const worker = async () => {
@@ -80,7 +83,9 @@ export function refreshOurUnits() {
         for (let a = 0; a < 2 && !rows; a++) { try { rows = await byIds(c); } catch { await new Promise((r) => setTimeout(r, 1000)); } }
         if (!rows) { failed.push(c); continue; }
         for (const o of rows) {
-          if (!o.isOurApartment || Number(o.apartmentType) === 3) continue;
+          if (Number(o.apartmentType) === 3) continue;
+          if (o.isOurProject && Number(o.projectId)) pids.add(Number(o.projectId));
+          if (!o.isOurApartment) continue;
           const x = compact(o, 0);
           if (x.id) found[x.id] = x;
         }
@@ -89,9 +94,10 @@ export function refreshOurUnits() {
     await Promise.all([worker(), worker(), worker()]);
     // Khoi nao loi thi giu can cu trong khoi do (Admin cham khong lam trang mat can), quet lai sau 5 phut
     for (const c of failed) for (const id of c) if (state.units[id] && !found[id]) found[id] = state.units[id];
-    state = { at: failed.length ? Date.now() - TTL + 5 * 60_000 : Date.now(), units: found };
+    if (failed.length) for (const p of state.pids || []) pids.add(p);
+    state = { at: failed.length ? Date.now() - TTL + 2 * 60_000 : Date.now(), units: found, pids: [...pids] };
     save();
-    console.log(`[ours] ${Object.keys(found).length} can da tich, ${chunks.length} lan goi${failed.length ? `, ${failed.length} loi` : ''}, ${Math.round((Date.now() - t0) / 1000)}s`);
+    console.log(`[ours] ${Object.keys(found).length} can + ${pids.size} du an da tich, ${chunks.length} lan goi${failed.length ? `, ${failed.length} loi` : ''}, ${Math.round((Date.now() - t0) / 1000)}s`);
   })().catch((e) => console.warn('[ours] refresh', e.message)).finally(() => { running = null; });
   return running;
 }
@@ -127,7 +133,8 @@ export function ourData(lang) {
   const all = s ? s.items : [];
   const ticked = Object.values(state.units);
   const tickedIds = new Set(ticked.map((x) => x.id));
-  const ourPids = new Set([...all, ...ticked].filter((x) => x.ourP && x.pid).map((x) => x.pid));
+  // Du an da tich: lay tu lan quet (moi 10 phut); chua quet xong lan nao thi tam lay theo chi muc
+  const ourPids = new Set(state.at ? state.pids : [...all, ...ticked].filter((x) => x.ourP && x.pid).map((x) => x.pid));
   const pids = [...new Set([...ticked.map((x) => x.pid).filter(Boolean), ...ourPids])];
   const projects = pids.map((pid) => {
     const mine = ticked.filter((x) => x.pid === pid).sort((a, b) => b.price - a.price);
@@ -142,8 +149,8 @@ export function ourData(lang) {
       pid, whole, name: first.project, project: first.project, n: list.length, pp: mine.length,
       district: first.dslug ? districtName(first.dslug, lang, first.dname) : '', dslug: first.dslug || '',
       photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', lat: geo?.lat || 0, lng: geo?.lng || 0,
-      // Du an chi len trang vi 1 can da tich: trang du an khong co can do (API an) -> dan thang toi can
-      path: !whole && mine.length === 1 ? aptPath(mine[0], lang) : projectPath(first, lang),
+      // Du an chi len trang vi co can da tich: trang du an KHONG co cac can do (API an) -> dan toi can dat nhat
+      path: whole ? projectPath(first, lang) : aptPath(mine[0], lang),
       min: lo.length ? Math.min(...lo) : 0, max: hi.length ? Math.max(...hi) : 0,
       rooms: roomsOf(list), type: typeOf(list),
       units: shownUnits.map((x) => ({ ...unitView(x, lang), pp: tickedIds.has(x.id) })),
