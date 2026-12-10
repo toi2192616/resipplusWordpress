@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN } from './util.mjs';
-import { index, compact, projectPath, aptPath, districtName } from './apt-index.mjs';
+import { index, compact, projectPath, districtName } from './apt-index.mjs';
 import { unitView } from './finder-query.mjs';
 
 /** Thu tu uu tien khi hien (Loi, 8/12/2026) + ten VI/JA cho cau gioi thieu. Du an khac xep sau theo so can.
@@ -122,11 +122,8 @@ export function ourNames(projects, lang) {
   return projects.map((g) => KNOWN.find((k) => k.pid === g.pid)?.[lang] || g.name);
 }
 
-/**
- * Du lieu cho trang: du an (ten, quan, anh, so can, khoang gia, loai phong, can hien tren the, toa do, duong dan)
- * + tong (so can, gia thap nhat / cao nhat). Can da tich co pp: true (nhan "PP", xep truoc).
- */
-export function ourData(lang) {
+// Tap du lieu chung: can da tich, du an da tich, chi muc
+function groups() {
   if (!state) state = load();
   const s = index();
   refreshOurUnits();
@@ -135,13 +132,42 @@ export function ourData(lang) {
   const tickedIds = new Set(ticked.map((x) => x.id));
   // Du an da tich: lay tu lan quet (moi 10 phut); chua quet xong lan nao thi tam lay theo chi muc
   const ourPids = new Set(state.at ? state.pids : [...all, ...ticked].filter((x) => x.ourP && x.pid).map((x) => x.pid));
-  const pids = [...new Set([...ticked.map((x) => x.pid).filter(Boolean), ...ourPids])];
-  const projects = pids.map((pid) => {
-    const mine = ticked.filter((x) => x.pid === pid).sort((a, b) => b.price - a.price);
-    const whole = ourPids.has(pid);
-    const rest = whole ? all.filter((x) => x.pid === pid && !tickedIds.has(x.id)) : [];
+  const pids = new Set([...ticked.map((x) => x.pid).filter(Boolean), ...ourPids]);
+  return { all, ticked, tickedIds, ourPids, pids };
+}
+/** Can "cua chung toi" cua 1 du an: can da tich (dat truoc) + ca can thuong neu du an duoc tich. */
+function listOf(G, pid) {
+  const mine = G.ticked.filter((x) => x.pid === pid).sort((a, b) => b.price - a.price);
+  const whole = G.ourPids.has(pid);
+  const rest = whole ? G.all.filter((x) => x.pid === pid && !G.tickedIds.has(x.id)) : [];
+  return { mine, rest, whole };
+}
+/** Trang du an che do "Du an cua chung toi" (?pp=1): chi cac can tren. null = du an khong co tren trang. */
+export function ourProjectUnits(pid, lang) {
+  const G = groups();
+  if (!G.pids.has(pid)) return null;
+  const { mine, rest, whole } = listOf(G, pid);
+  return { whole, units: [...mine, ...rest].map((x) => ({ ...unitView(x, lang), pp: G.tickedIds.has(x.id) })) };
+}
+/** Can da tich (ban gon nhu chi muc) - trang chi tiet can dung khi can khong con trong chi muc. */
+export function ourUnit(id) {
+  if (!state) state = load();
+  return state.units[id] || null;
+}
+/** Duong dan trang du an o che do "Du an cua chung toi". */
+export const ourProjectPath = (it, lang) => { const p = projectPath(it, lang); return p ? `${p}?pp=1` : ''; };
+
+/**
+ * Du lieu cho trang: du an (ten, quan, anh, so can, khoang gia, loai phong, can hien tren the, toa do, duong dan)
+ * + tong (so can, gia thap nhat / cao nhat). Can da tich co pp: true (nhan "PP", xep truoc).
+ */
+export function ourData(lang) {
+  const G = groups();
+  const projects = [...G.pids].map((pid) => {
+    const { mine, rest, whole } = listOf(G, pid);
     const list = [...mine, ...rest];
     const first = list.find((x) => x.photo) || list[0];
+    if (!first) return null;
     const geo = list.find((x) => x.lat && x.lng);
     const lo = list.map((x) => x.price).filter(Boolean), hi = list.map((x) => x.priceTo || x.price).filter(Boolean);
     const shownUnits = [...mine, ...samples(rest, 3 - mine.length)];
@@ -149,17 +175,17 @@ export function ourData(lang) {
       pid, whole, name: first.project, project: first.project, n: list.length, pp: mine.length,
       district: first.dslug ? districtName(first.dslug, lang, first.dname) : '', dslug: first.dslug || '',
       photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', lat: geo?.lat || 0, lng: geo?.lng || 0,
-      // Du an chi len trang vi co can da tich: trang du an KHONG co cac can do (API an) -> dan toi can dat nhat
-      path: whole ? projectPath(first, lang) : aptPath(mine[0], lang),
+      // Trang du an che do ?pp=1: thong tin du an + chi cac can cua chung toi (trang du an thuong khong co can da tich)
+      path: ourProjectPath(first, lang),
       min: lo.length ? Math.min(...lo) : 0, max: hi.length ? Math.max(...hi) : 0,
       rooms: roomsOf(list), type: typeOf(list),
-      units: shownUnits.map((x) => ({ ...unitView(x, lang), pp: tickedIds.has(x.id) })),
+      units: shownUnits.map((x) => ({ ...unitView(x, lang), pp: G.tickedIds.has(x.id) })),
       b: span(list.map((x) => x.beds)), a: span(list.map((x) => Math.round(x.area))),
     };
-  }).sort((a, b) => rank(a.pid) - rank(b.pid) || b.pp - a.pp || b.n - a.n);
+  }).filter(Boolean).sort((a, b) => rank(a.pid) - rank(b.pid) || b.pp - a.pp || b.n - a.n);
   const withPrice = projects.filter((x) => x.min);
   return {
-    projects, ticked: ticked.length,
+    projects, ticked: G.ticked.length,
     total: projects.reduce((n, x) => n + x.n, 0),
     min: withPrice.length ? Math.min(...withPrice.map((x) => x.min)) : 0,
     max: withPrice.length ? Math.max(...withPrice.map((x) => x.max)) : 0,

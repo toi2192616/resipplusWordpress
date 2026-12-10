@@ -57,6 +57,9 @@
 .dhead__tail { display: block; margin-top: 8px; font: 500 var(--fs-small)/1.4 var(--f-ui); color: var(--ink-2); letter-spacing: 0; }
 .dhead__sub { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: var(--ink-2); }
 .dhead__sub svg { flex: none; margin-top: 3px; color: var(--brass); }
+.u__pp { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: var(--water); color: var(--lantern); font: 600 .6875rem/1.5 var(--f-ui); letter-spacing: .06em; vertical-align: 1px; }
+.dhead__pp { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; max-width: 70ch; color: var(--ink-2); }
+.dhead__pp .u__pp { flex: none; margin: 3px 0 0; }
 .dhead__intro { margin-top: 18px; max-width: 70ch; color: var(--ink-2); }
 .dstrip { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 20px; padding: 16px 0; border-block: 1px solid var(--line); }
 .dstrip li { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }

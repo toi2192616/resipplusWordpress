@@ -7,6 +7,7 @@ import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
+import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 
 // Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
 export const FACILITY = {
@@ -54,7 +55,9 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   if (d === undefined) return { status: 503 };
   const a = d?.apartmentDetail;
   if (!a?.apartmentId || Number(a.apartmentType) === 3) return { status: 404 };
-  const it = unitById(id);
+  // Can da tich "Can cua chung toi" khong co trong chi muc (API an khoi tim kiem) -> lay tu lan quet cua trang Du an cua chung toi
+  const ticked = !!a.isOurApartment;
+  const it = unitById(id) || ourUnit(id);
   // Dang chuan: duong dan trong chi muc (alias EN cho en/ja, alias VI cho vi). Khong co trong chi muc -> tu API.
   let canonical = it ? aptPath(it, lang) : '';
   if (!canonical) {
@@ -68,8 +71,11 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', pid).catch(() => null);
   const address = addressFor(lang, String(a.address || ''), String(lite?.address || ''));
   const name = String(a.projectName || '').trim();
-  const siblings = unitsOfProject(pid).filter((x) => x.id !== id).sort((p, q) => Math.abs(p.beds - a.bedRoomQty) - Math.abs(q.beds - a.bedRoomQty) || q.price - p.price).slice(0, 6).map((x) => unitView(x, lang));
-  const projPath = it ? projectPath(it, lang) : '';
+  // Can da tich: "can khac" + link toa nha = che do Du an cua chung toi (?pp=1) cua du an
+  const ours = ticked ? ourProjectUnits(pid, lang) : null;
+  const pool = ours ? ours.units : unitsOfProject(pid).map((x) => unitView(x, lang));
+  const siblings = pool.filter((x) => x.id !== id).sort((p, q) => Math.abs(p.beds - a.bedRoomQty) - Math.abs(q.beds - a.bedRoomQty) || q.price - p.price).slice(0, 6);
+  const projPath = it ? (ours ? ourProjectPath(it, lang) : projectPath(it, lang)) : '';
   return {
     status: 200, canonical, alts,
     id, pid, name, h1: String(a.apartmentNameDisp || a.title || name).trim(), building: String(a.buildingName || '').trim(), floor: String(a.floorNo || '').trim(),
@@ -86,7 +92,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     video: String(a.videoUrl || '').trim(),
     videoMobile: String(a.videoUrlMobile || '').trim(),
     consultants: (d.listUser || []).map((u) => ({ name: String(u.title || '').trim(), role: String(u.content || '').trim(), photo: img(u.img) })).filter((u) => u.name),
-    projectPath: projPath, siblings, siblingTotal: Math.max(0, unitsOfProject(pid).length - 1),
+    projectPath: projPath, siblings, siblingTotal: Math.max(0, pool.length - 1),
     title: String(a.seoTitle || '').trim() || apartmentTitle(a, lang),
     desc: String(a.seoDescription || '').trim() || apartmentDescription(a, lang, address),
     noindex: !!a.seoNoIndex && a.seoNoIndex !== 'false' && a.seoNoIndex !== '0',

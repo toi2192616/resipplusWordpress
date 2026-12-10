@@ -148,7 +148,7 @@
       fetch('/api/advise?lang=' + lang, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          msg.hidden = false; msg.textContent = j.message || '';
+          msg.hidden = false; msg.textContent = (j.message || '') + (j.ok && j.dryRun ? T(' (Bản chạy thử: chưa gửi tới chuyên viên.)', ' (Test mode: not sent to a consultant.)', '（テスト版のため、担当者には送信されておりません。）') : '');
           msg.className = 'vform__msg ' + (j.ok ? 'is-ok' : 'is-err');
           if (j.ok) f.reset();
           else if (j.field) { var el = f.querySelector('[name="' + j.field + '"]'); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } }

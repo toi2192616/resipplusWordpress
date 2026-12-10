@@ -228,7 +228,6 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 .ours__plates .plate__range { white-space: nowrap; }
 .ours__map { position: sticky; top: calc(var(--hdr) + 20px); }
 .ours__map .omap { height: calc(100dvh - var(--hdr) - 40px); min-height: 520px; max-height: 860px; border-radius: var(--r-lg); overflow: hidden; }
-.u__pp { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: var(--water); color: var(--lantern); font: 600 .6875rem/1.5 var(--f-ui); letter-spacing: .06em; vertical-align: 1px; }
 .ours__ppkey { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: .875rem; }
 
 /* Con so, cau hoi, form */

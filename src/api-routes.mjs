@@ -3,6 +3,7 @@ import { parseQuery, runFinder, scopeFromReference } from './finder-query.mjs';
 import { index, aptPath, projectPath, districtName } from './apt-index.mjs';
 import { getReference } from './api.mjs';
 import { enSlugOf } from './apt-index.mjs';
+import { ourUnit, ourProjectPath } from './our-projects.mjs';
 
 /** Pham vi an cua trang khu vuc (?scope=alias), de loc tiep tren trang do khong lam rong pham vi. */
 async function scopeOf(lang, url) {
@@ -32,11 +33,16 @@ async function units({ url, lang }) {
   const s = index();
   if (!s) return { json: { items: [], pending: true } };
   const by = new Map(s.items.map((x) => [x.id, x]));
-  const items = ids.map((id) => by.get(id)).filter(Boolean).map((x) => ({
-    id: x.id, pid: x.pid, project: x.project, floor: x.floor, price: x.price, priceTo: x.priceTo || 0, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
-    photo: x.photoSmall || x.photo, district: districtName(x.dslug, lang, x.dname), path: aptPath(x, lang), projectPath: projectPath(x, lang),
-  }));
-  return { json: { items, missing: ids.filter((id) => !by.has(id)) } };
+  // Can da tich "Can cua chung toi" (10/12/2026) khong co trong chi muc -> lay tu danh sach cua trang Du an cua chung toi
+  const get = (id) => by.get(id) || ourUnit(id);
+  const items = ids.map(get).filter(Boolean).map((x) => {
+    const pp = !by.has(x.id);
+    return {
+      id: x.id, pid: x.pid, project: x.project, floor: x.floor, price: x.price, priceTo: x.priceTo || 0, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
+      photo: x.photoSmall || x.photo, district: districtName(x.dslug, lang, x.dname), path: aptPath(x, lang), projectPath: pp ? ourProjectPath(x, lang) : projectPath(x, lang), pp,
+    };
+  });
+  return { json: { items, missing: ids.filter((id) => !get(id)) } };
 }
 
 async function advise({ body, lang }) {

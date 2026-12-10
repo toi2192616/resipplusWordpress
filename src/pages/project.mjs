@@ -1,5 +1,7 @@
 // Trang toa nha (du an): /{lang}/{goc}/{tinh}/{quan}/{alias}-{pid}. Du lieu: Project/Detail (models.projectModel) + chi muc can.
 // H1 giong site goc: "{tieu de} | Gia Thue mm/yyyy" (phan ngay in nho). Moi can dang trong cua toa, nhom theo so phong ngu.
+// ?pp=1 (tu trang Du an cua chung toi, 10/12/2026): cung thong tin du an nhung CHI cac can cua chung toi (can da tich, hoac moi can
+// neu du an duoc tich); canonical van la trang du an thuong.
 import { esc, usd } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
@@ -10,6 +12,7 @@ import { icon, num, unavailableBody } from '../page-parts.mjs';
 import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine } from '../detail-parts.mjs';
 import { stripHtml } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
+import { ourProjectUnits } from '../our-projects.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -22,7 +25,20 @@ export default async function project({ lang, params, rawPath, url }) {
 
   const [nav, phone] = await Promise.all([getNav(lang), contactPhone(lang)]);
   const dHref = districtHref(lang, nav, m.dslug);
-  const crumbs = [
+  // Che do "Du an cua chung toi": thay danh sach can + so lieu bang cac can cua chung toi
+  const ours = url.searchParams.get('pp') === '1' ? ourProjectUnits(m.id, lang) : null;
+  if (ours) {
+    const units = ours.units.slice().sort((p, q) => p.beds - q.beds || q.pp - p.pp || p.price - q.price);
+    const lo = units.map((x) => x.price).filter(Boolean), hi = units.filter((x) => x.price).map((x) => x.priceTo || x.price);
+    m.units = units;
+    m.stats = { total: units.length, min: lo.length ? Math.min(...lo) : 0, max: hi.length ? Math.max(...hi) : 0 };
+  }
+  const oursName = t('Dự án của chúng tôi', 'Our residences', '自社運営物件');
+  const crumbs = ours ? [
+    { name: t('Trang chủ', 'Home', 'ホーム'), url: p.home },
+    { name: oursName, url: p.ours },
+    { name: m.name, url: m.canonical },
+  ] : [
     { name: t('Trang chủ', 'Home', 'ホーム'), url: p.home },
     { name: t('Căn hộ cho thuê', 'Apartments for rent', '賃貸アパート'), url: p.list },
     { name: t('Hà Nội', 'Hanoi', 'ハノイ'), url: p.province('ha-noi') },
@@ -64,6 +80,10 @@ export default async function project({ lang, params, rawPath, url }) {
   const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3 }) : { html: '', toc: '' };
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
+  const oursNote = ours ? `<p class="dhead__pp"><span class="u__pp">PP</span><span>${esc(t(
+    `Bạn đang xem các căn do Property Plus vận hành tại ${m.name}: giá thuê đã gồm dịch vụ buồng phòng, internet, truyền hình và hotline 24/7.`,
+    `You are viewing our residences at ${m.name}: run by Property Plus, with housekeeping, internet, TV and a 24/7 hotline included in the rent.`,
+    `${m.name}の自社運営物件を表示しております。プロパティプラスが運営し、清掃・インターネット・テレビ・24時間ホットラインが賃料に含まれております。`))}</span></p>` : '';
   const body = `${gallery(lang, m.photos, m.video, m.videoMobile)}
 <div class="paper dpage">
   <div class="wrap dpage__in">
@@ -73,10 +93,11 @@ export default async function project({ lang, params, rawPath, url }) {
         <h1 class="dhead__h1">${esc(h1Main)}<span class="dhead__tail"><span class="sr"> | </span>${esc(h1Tail)}</span></h1>
         <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
         ${s.total ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${t('/tháng', '/month', '/月')}</small></li>` : ''}</ul>` : ''}
+        ${oursNote}
         ${m.intro ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
       </header>
       <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone })}</div>
-      <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}</section>
+      <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}</section>
       ${facts || priceInfo ? `<section class="dsec" aria-labelledby="s-bld"><h2 id="s-bld" class="dsec__h">${t('Tòa nhà', 'The building', '建物の概要')}</h2>${facts}${priceInfo}</section>` : ''}
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
@@ -98,8 +119,10 @@ export default async function project({ lang, params, rawPath, url }) {
   if (m.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: m.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: stripHtml(q.a) } })) });
 
   const html = await layout({
-    lang, title: m.title, desc: m.desc, canonical: m.canonical, alts: m.alts, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,
-    image: m.photos[0]?.big, nav: 'areas', map: near ? 'lazy' : false, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
+    lang, title: m.title, desc: m.desc, canonical: m.canonical, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+    // ?pp=1: doi ngon ngu van o che do nay; canonical = trang du an thuong
+    alts: ours ? Object.fromEntries(Object.entries(m.alts).map(([l, v]) => [l, `${v}?pp=1`])) : m.alts,
+    image: m.photos[0]?.big, nav: ours ? 'ours' : 'areas', map: near ? 'lazy' : false, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
     jsonld: ld,
   });
   return { html };

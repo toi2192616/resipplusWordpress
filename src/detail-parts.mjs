@@ -164,7 +164,7 @@ export function unitRows(lang, units, { showBuilding = false } = {}) {
   return `<ul class="urows">${units.map((u) => `<li><a class="urow" href="${esc(u.path)}">
     ${u.photoSmall || u.photo ? `<span class="urow__ph"><img src="${esc(u.photoSmall || u.photo)}" alt="" width="120" height="90" loading="lazy" decoding="async"></span>` : '<span class="urow__ph"></span>'}
     <span class="urow__b">
-      <span class="urow__t">${u.beds ? t(`${u.beds} phòng ngủ`, `${u.beds} bedroom${u.beds > 1 ? 's' : ''}`, `${u.beds}LDK`) : t('Studio', 'Studio', 'スタジオ')}${u.area ? ` · ${num(u.area, lang)} m²` : ''}</span>
+      <span class="urow__t">${u.pp ? '<span class="u__pp">PP</span>' : ''}${u.beds ? t(`${u.beds} phòng ngủ`, `${u.beds} bedroom${u.beds > 1 ? 's' : ''}`, `${u.beds}LDK`) : t('Studio', 'Studio', 'スタジオ')}${u.area ? ` · ${num(u.area, lang)} m²` : ''}</span>
       <span class="urow__m">${[showBuilding ? u.project : '', u.floor ? t(`Tầng ${u.floor}`, `Floor ${u.floor}`, `${u.floor}階`) : '', u.baths ? t(`${u.baths} phòng tắm`, `${u.baths} bath`, `バス${u.baths}`) : ''].filter(Boolean).map(esc).join(' · ')}</span>
     </span>
     <span class="urow__p num">${u.price ? `${usdRange(u.price, u.priceTo)}<small>${perMonth(lang)}</small>` : t('Liên hệ', 'On request', 'お問い合わせ')}</span>

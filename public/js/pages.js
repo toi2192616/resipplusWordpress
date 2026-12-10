@@ -58,28 +58,36 @@
     });
   });
 
-  /* ---------- Danh sach da luu */
+  /* ---------- Danh sach da luu
+     ?ids=1,2 (10/12/2026): xem dung danh sach do (link chuyen vien nhan trong FavoriteLink) - chi xem, khong dung danh sach cua trinh duyet. */
   var fav = document.querySelector('[data-fav]');
   if (fav && window.PPSaved) {
     var listEl = fav.querySelector('[data-fav-list]'), emptyEl = fav.querySelector('[data-fav-empty]'), sendEl = fav.querySelector('[data-fav-send]');
+    var sharedIds = (new URLSearchParams(location.search).get('ids') || '').split(',').map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; }).slice(0, 40);
+    var shared = sharedIds.length > 0;
     var render = function (items) {
       if (!items.length) { listEl.innerHTML = ''; emptyEl.hidden = false; sendEl.hidden = true; return; }
       emptyEl.hidden = true; sendEl.hidden = false;
       listEl.innerHTML = '<ul class="urows">' + items.map(function (u) {
         var beds = u.beds ? T(u.beds + ' phòng ngủ', u.beds + ' bedroom' + (u.beds > 1 ? 's' : ''), u.beds + 'LDK') : T('Studio', 'Studio', 'スタジオ');
+        var pp = u.pp ? '<span class="u__pp">PP</span>' : '';
         return '<li class="fav__i"><a class="urow" href="' + esc(u.path) + '">' +
           '<span class="urow__ph">' + (u.photo ? '<img src="' + esc(u.photo) + '" alt="" width="120" height="90" loading="lazy">' : '') + '</span>' +
-          '<span class="urow__b"><span class="urow__t">' + esc(u.project) + '</span><span class="urow__m">' + esc([beds, u.area ? u.area + ' m²' : '', u.floor ? T('Tầng ', 'Floor ', '') + u.floor + (lang === 'ja' ? '階' : '') : '', u.district].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="urow__b"><span class="urow__t">' + pp + esc(u.project) + '</span><span class="urow__m">' + esc([beds, u.area ? u.area + ' m²' : '', u.floor ? T('Tầng ', 'Floor ', '') + u.floor + (lang === 'ja' ? '階' : '') : '', u.district].filter(Boolean).join(' · ')) + '</span></span>' +
           '<span class="urow__p num">' + (u.price ? usd(u.price) + (u.priceTo > u.price ? ' – ' + usd(u.priceTo) : '') + '<small>' + T('/tháng', '/month', '/月') + '</small>' : '') + '</span></a>' +
-          '<button type="button" class="fav__rm" data-rm="' + u.id + '" aria-label="' + esc(T('Bỏ lưu ', 'Remove ', '削除：') + u.project) + '">' + T('Bỏ', 'Remove', '削除') + '</button></li>';
+          (shared ? '' : '<button type="button" class="fav__rm" data-rm="' + u.id + '" aria-label="' + esc(T('Bỏ lưu ', 'Remove ', '削除：') + u.project) + '">' + T('Bỏ', 'Remove', '削除') + '</button>') + '</li>';
       }).join('') + '</ul>';
       // Ten + tang + ID (khong dan URL day du: o loi nhan gioi han 1.500 ky tu, chuyen vien tra ID tren Admin).
       var lines = items.map(function (u) { return '- ' + u.project + (u.floor ? T(', tầng ', ', floor ', '、') + u.floor + (lang === 'ja' ? '階' : '') : '') + ' (ID ' + u.id + ')'; }).join('\n');
       var ta = sendEl.querySelector('textarea');
-      if (ta && !ta.value) ta.value = (T('Tôi muốn xem các căn sau:\n', 'I would like to view these homes:\n', '以下の物件の内見を希望いたします：\n') + lines).slice(0, 1500);
+      // defaultValue: sau khi gui, form.reset() khong xoa mat danh sach trong loi nhan
+      if (ta && !ta.value) ta.value = ta.defaultValue = (T('Tôi muốn xem các căn sau:\n', 'I would like to view these homes:\n', '以下の物件の内見を希望いたします：\n') + lines).slice(0, 1500);
+      // Link gui kem cho chuyen vien: mo ra dung danh sach nay (truoc day la /danh-sach-yeu-thich trong - danh sach nam o trinh duyet khach)
+      var link = sendEl.querySelector('input[name="FavoriteLink"]');
+      if (link) link.value = location.origin + location.pathname + '?ids=' + items.map(function (u) { return u.id; }).join(',');
     };
     var load = function () {
-      var ids = window.PPSaved.get();
+      var ids = shared ? sharedIds : window.PPSaved.get();
       if (!ids.length) { render([]); return; }
       fetch('/api/units?lang=' + lang + '&ids=' + ids.join(','))
         .then(function (r) { return r.json(); })
