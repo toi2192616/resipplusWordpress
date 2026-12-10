@@ -40,6 +40,9 @@ for (const f of files) {
 // Chi muc can ho dung san (khong commit) -> lan chay dau ban do du toa ngay; server tu lam moi sau do.
 const idx = path.join(ROOT, 'data', 'apt-index.json');
 if (fs.existsSync(idx)) fs.copyFileSync(idx, path.join(APP, 'data', 'apt-index.json'));
+// Du an nao dang noindex (src/project-robots.mjs, khong commit, hieu luc 7 ngay) -> sitemap_products sach ngay lan chay dau.
+const robots = path.join(ROOT, 'data', 'project-robots.json');
+if (fs.existsSync(robots)) fs.copyFileSync(robots, path.join(APP, 'data', 'project-robots.json'));
 fs.copyFileSync(NODE_EXE, path.join(APP, 'node.exe'));
 fs.copyFileSync(path.join(ROOT, 'deploy', 'iis', 'web.config'), path.join(APP, 'web.config'));
 // Huong dan: UTF-8 co BOM de Notepad tren Windows Server cu doc dung tieng Viet.
