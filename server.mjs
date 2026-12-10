@@ -173,6 +173,9 @@ function canonicalPath(p) {
   let c = '/' + p.replace(/^\/+|\/+$/g, '');
   const dbl = c.indexOf('//');
   if (dbl > 0) c = c.slice(0, dbl);
+  // "/EN/...", "/Vi/..." -> chu thuong (web WP tra 200 trung lap; o day 1 buoc 301 ve URL chuan, 10/12/2026).
+  const lp = /^\/(vi|en|ja)(?=\/|$)/i.exec(c);
+  if (lp && lp[1] !== lp[1].toLowerCase()) c = '/' + lp[1].toLowerCase() + c.slice(lp[0].length);
   if (c === '/en') return '/';
   if (/^\/(vi|en|ja)(\/|$)/.test(c)) {
     c = c.replace(/^\/vi\/biet-thu-cho-thue(?=\/|$)/, '/vi/cho-thue-can-ho').replace(/^\/(en|ja)\/villa-for-rent(?=\/|$)/, '/$1/rental-apartment');
@@ -212,7 +215,9 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/favicon.ico') return serveStatic(req, res, '/assets/img/favicon.png') || send(req, res, 404, '');
     if (pathname === '/robots.txt') return send(req, res, 200, robotsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     if (/^\/(sitemap\.xml|sitemaps\/sitemap_(products|posts|pages|quan|type|villa)\.xml)$/.test(pathname)) {
-      const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname);
+      // URL cu da chuyen huong (bang 301 + trang da gop) -> ghi thang URL dich trong sitemap (giong theme WP).
+      const redirectOf = async (p) => MERGED.get(redirectKey(p)) || (await legacyTarget(p));
+      const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf });
       if (xml) return send(req, res, 200, xml, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       return send(req, res, 503, 'Sitemap temporarily unavailable', { 'Content-Type': 'text/plain', 'Retry-After': '300' });
     }
@@ -248,6 +253,8 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, out.status || 200, JSON.stringify(out.json), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': out.cache ? `public, max-age=${out.cache}` : 'no-store', 'X-Robots-Tag': 'noindex' });
     }
 
+    // "/index.php" (trang chu WordPress cu, web WP tra 200) -> 301 ve trang chu.
+    if (pathname === '/index.php') return redirect(res, '/' + url.search);
     // URL cu (bang LogUrlSite / snapshot) -> 1 buoc 301 sang URL moi. Tra ca duong dan co duoi ".html" cua web cu.
     const legacy = await legacyTarget(pathname);
     if (legacy) return redirect(res, legacy + url.search);

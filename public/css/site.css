@@ -184,7 +184,7 @@ input, textarea { caret-color: var(--brass); }
 .ftr__social a { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-dk); border-radius: 10px; color: var(--mist); }
 .ftr__social a:hover { color: var(--lantern); border-color: var(--lantern); }
 .ftr__legal { width: min(100% - 56px, 1240px); margin: 0 auto; padding: 18px 0 28px; border-top: 1px solid var(--road); font-size: var(--fs-xs); color: var(--silver); }
-.ftr__map { opacity: .7; }
+.ftr__map { opacity: .85; } /* .7 = tuong phan 3.9:1 (Lighthouse), .85 = 5.2:1 */
 
 /* ---------- Trang trang thai (404 / 503) ---------- */
 .state { padding: 96px 0 120px; max-width: 720px; }

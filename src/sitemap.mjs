@@ -5,17 +5,21 @@
 // Cache trong bo nho: < 30 phut dung ngay; Admin loi -> ban cu (toi da 7 ngay); chua co gi -> null (server tra 503 + Retry-After).
 import { ADMIN } from './util.mjs';
 import { ORIGIN } from './seo.mjs';
+import { index, unitsOfProject } from './apt-index.mjs';
+import { projectNoindex } from './project-robots.mjs';
+import { warmProjectRobots } from './models.mjs';
 
 const NAMES = new Set(['products', 'posts', 'pages', 'quan', 'type', 'villa']);
 const FRESH = 30 * 60 * 1000, STALE = 7 * 24 * 3600 * 1000;
 const MAIN = 'https://propertyplus.com.vn';
 const store = new Map(); // name -> { at, body }
 
-export async function sitemapFor(pathname) {
+/** opts.redirectOf(path) -> duong dich (bang chuyen huong cua server.mjs) hoac null. */
+export async function sitemapFor(pathname, opts = {}) {
   const m = /^\/(?:sitemap\.xml|sitemaps\/sitemap_(\w+)\.xml)$/.exec(pathname);
   if (!m) return null;
   const name = m[1] || 'index';
-  const out = (xml) => local(withExtra(name, xml));
+  const out = async (xml) => local(await tidy(name, withExtra(name, xml), opts.redirectOf));
   if (name !== 'index' && !NAMES.has(name)) return null;
   const hit = store.get(name);
   if (hit && Date.now() - hit.at < FRESH) return out(hit.body);
@@ -28,7 +32,8 @@ export async function sitemapFor(pathname) {
 }
 
 // Trang chi co tren ban thiet ke moi, Admin chua liet ke: them vao cuoi sitemap_pages neu chua co (8/12/2026).
-const EXTRA_PAGES = ['/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences'];
+// /buildings: web chinh (WP) cung tu them 3 trang nay vao sitemap_pages (Admin chua liet ke).
+const EXTRA_PAGES = ['/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences', '/vi/buildings', '/en/buildings', '/ja/buildings'];
 function withExtra(name, xml) {
   if (name !== 'pages') return xml;
   const add = EXTRA_PAGES.filter((p) => !xml.includes(`${MAIN}${p}<`)).map((p) => `<url><loc>${MAIN}${p}</loc></url>`).join('');
@@ -36,3 +41,69 @@ function withExtra(name, xml) {
 }
 
 const local = (xml) => (ORIGIN === MAIN ? xml : xml.split(`${MAIN}/`).join(`${ORIGIN}/`));
+
+// ---- Lam sach sitemap cua Admin (10/12/2026, chuyen tu theme WP inc/landing-hygiene.php pplus_sitemap_clean_urls + them loc du an rong).
+// Admin dang liet ke: bai tin noi bo/video (loai 90-92: "silent-connection", JA "12345"...) trong sitemap quan/type (lap lai o ca 2 file),
+// 3 trang Villa-* (410), vai alias 404, URL co ky tu TAB ("granda-trung-hoa-apartment\t-782"), dau cach tieng Nhat, URL cu da 301,
+// va tu 12/2026 ca 287 du an CHUA CO CAN nao (855 URL). Du an chua co can ma CO bai viet (>= 200 ky tu) van index -> chi bo URL du an chua
+// co can MA trang da duoc ghi nhan la noindex (src/project-robots.mjs, ghi khi trang duoc mo; chua biet -> giu).
+// Trang moi loai >= 90 van tu noindex (finder.mjs) du chua co trong danh sach duoi.
+const DENY = {
+  en: ['03-bedrooms-apartment-for-rent-in-r2-royal-city-ready-to-move-in', '12', 'a-great-day', 'book-donation-at-the-children-hopital',
+    'experience-of-japanese-people-in-hanoi', 'fdfdf', 'international-standard-service', 'japanese-peoples-experience-of-renting-a-house',
+    'mr-pham-van-loi-chairman-of-the-board-of-directors-applies-technology-to-renting-apartments', 'ms-tran-thi-hoa-general-director-analyzes-apartment-rental-trends',
+    'ms-tran-thi-hoa-general-director-commented-on-the-rental-real-estate-market', 'pioneering-technology', 'professional-care',
+    'professional-working-culture-at-property-plus-company-office', 'quality-comes-from-dedication', 'rules-for-ringing-the-doorbell', 'silent-connection',
+    'team-building-at-co-to-beach', 'teambuilding-da-nang-beach', 'technical-maintenance-247', 'the-journey-of-fresh-lychee', 'villa-ciputra', 'villa-starlake',
+    'villa-west-lake', 'villa-tay-ho-tay', 'voluntary-blood-donation'],
+  ja: ['1', '12', '123', '1234', '12345', '123456', '1234567', '12345678', '123456789', '1234567890', '12345678901', '123456789012', '1324567890', '2345644',
+    '24365', 'co-to-', 'pham-van-loi', 'property-plus-', 'r2--3-', 'tran-thi-hoa-', 'villa-ciputra', 'villa-tay-ho-tay', 'villa-west-lake', 'villa-starlake'],
+  vi: ['villa-ciputra', 'villa-tay-ho-tay', 'villa-west-lake', 'villa-starlake'],
+};
+const DENY_SET = Object.fromEntries(Object.entries(DENY).map(([l, a]) => [l, new Set(a)]));
+const ODD_SPACE = /[   -​  　]/g;
+const xmlEsc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xmlUnesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+
+async function tidy(name, xml, redirectOf) {
+  if (!xml.includes('<url>')) return xml;
+  const blocks = xml.match(/<url>[\s\S]*?<\/url>/g) || [];
+  const head = xml.slice(0, xml.indexOf('<url>')), tail = xml.slice(xml.lastIndexOf('</url>') + 6);
+  const ready = name === 'products' && !!index();
+  const seen = new Set(), keep = [], unknown = [];
+  for (let b of blocks) {
+    const m = /<loc>\s*([^<]+?)\s*<\/loc>/.exec(b);
+    if (!m) { keep.push(b); continue; }
+    let loc = xmlUnesc(m[1]).replace(/[\t\r\n]+/g, '').replace(ODD_SPACE, (c) => encodeURIComponent(c));
+    const pathOnly = loc.replace(/^https?:\/\/[^/]+/i, '');
+    if (redirectOf) {
+      let to = null;
+      try { to = await redirectOf(decodeURIComponent(pathOnly)); } catch { to = null; }
+      if (to && to !== pathOnly) {
+        // Trang tong quan da gop vao trang du an (Lotte): URL du an da co trong sitemap_products -> bo khoi quan/type.
+        if ((name === 'quan' || name === 'type') && /-\d+\/?$/.test(to)) continue;
+        loc = /^https?:\/\//i.test(to) ? to : MAIN + '/' + to.replace(/^\/+/, '');
+      }
+    }
+    let key;
+    try { key = decodeURIComponent(loc).toLowerCase(); } catch { key = loc.toLowerCase(); }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (name === 'quan' || name === 'type') {
+      const d = /\/(vi|en|ja)\/[^/]+\/[^/]+\/([^/]+?)\/?$/.exec(key);
+      if (d && DENY_SET[d[1]]?.has(d[2])) continue;
+    }
+    if (ready) {
+      const pid = Number((/-(\d+)\/?$/.exec(loc) || [])[1]);
+      const lg = (/^https?:\/\/[^/]+\/(vi|en|ja)\//.exec(loc) || [])[1];
+      if (pid && lg && unitsOfProject(pid).length === 0) {
+        const n = projectNoindex(lg, pid);
+        if (n === true) continue;
+        if (n === null) unknown.push({ lang: lg, pid });
+      }
+    }
+    keep.push(b.replace(m[0], `<loc>${xmlEsc(loc)}</loc>`));
+  }
+  if (unknown.length) warmProjectRobots(unknown); // chay nen; lan lay sitemap sau se sach
+  return head + keep.join('') + tail;
+}

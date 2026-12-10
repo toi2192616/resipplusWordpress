@@ -49,10 +49,13 @@ window.PPMap = (function () {
     o = o || {};
     var named = o.names === 'always' || (hot && o.names); // 'always': trang chu, ten luon hien
     var ranged = (named || (typeof o.range === 'function' ? o.range() : o.range)) && p.max && p.max > p.p;
-    var label = esc(p.name) + ', ' + (ranged ? usd(p.p) + ' – ' + usd(p.max) : T('từ ', 'from ', '') + usd(p.p) + (lang === 'ja' ? '〜' : '')) + (p.n > 1 ? ' · ' + p.n + T(' căn', ' homes', '件') : '');
+    var detail = (ranged ? usd(p.p) + ' – ' + usd(p.max) : T('từ ', 'from ', '') + usd(p.p) + (lang === 'ja' ? '〜' : '')) + (p.n > 1 ? ' · ' + p.n + T(' căn', ' homes', '件') : '');
+    var vis = ranged ? rangeShort(p.p, p.max) : usdShort(p.p) + (p.n > 1 ? '·' + p.n : '');
+    // Nhan doc man hinh phai CHUA chu dang hien tren ghim (ten + "$1.9k–4.2k") roi moi toi chi tiet (Lighthouse label-content-name-mismatch).
+    var label = esc((named ? p.name + ' ' + vis : vis + ' ' + p.name) + ', ' + detail);
     var price = ranged ? esc(rangeShort(p.p, p.max)) : esc(usdShort(p.p)) + (p.n > 1 ? '<small>·' + p.n + '</small>' : '');
     var html = '<button type="button" class="pin' + (hot ? ' is-hot' : '') + (named ? ' pin--named' : '') + '" data-pid="' + p.id + '" aria-label="' + label + '">' +
-      (named ? '<span class="pin__name">' + esc(p.name) + '</span>' : '') + '<span class="pin__p">' + price + '</span></button>';
+      (named ? '<span class="pin__name">' + esc(p.name) + '</span> ' : '') + '<span class="pin__p">' + price + '</span></button>';
     return L.divIcon({ className: 'pin-wrap', html: html, iconSize: [0, 0] });
   }
 

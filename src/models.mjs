@@ -2,6 +2,7 @@
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
 import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index } from './apt-index.mjs';
+import { noteProjectRobots } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
@@ -100,13 +101,42 @@ export async function apartmentModel(lang, { province, district, project, id }, 
 }
 
 /* ------------------------------------------------------------------ Toa nha (du an) */
+/** Quy tac noindex trang du an, dung chung projectModel + warmProjectRobots: "vo" = chua co can + bai < 200 ky tu; hoac Admin tat index. */
+function projectRobotsRule(pd, ds, nUnits) {
+  const articleLen = stripHtml((ds.content || '') + ' ' + (ds.description || '')).length;
+  return { shell: nUnits === 0 && articleLen < 200, adminNoindex: [pd, ds].some((s) => s && s.seoNoIndex && s.seoNoIndex !== 'false' && s.seoNoIndex !== '0') };
+}
+
+// 10/12/2026: sitemap_products chi bo duoc du an noindex khi da biet (project-robots). Du an chua ai mo trang -> hoi Admin truoc
+// (2 luong, chi cac du an chua co can va chua biet), de Google khong nhan URL noindex trong sitemap. Moi lan chi 1 dot chay.
+let warming = null;
+export function warmProjectRobots(list) {
+  if (warming || !index() || !list.length) return warming;
+  const q = list.slice();
+  const worker = async () => {
+    for (let x = q.shift(); x; x = q.shift()) {
+      try {
+        const d = await getProject(x.lang, x.pid);
+        if (d === undefined) continue; // API loi: de dot sau
+        const pd = d?.projectDetail;
+        if (!pd?.projectId || Number(pd.projectResiType) === 3) { noteProjectRobots(x.lang, x.pid, true); continue; }
+        const r = projectRobotsRule(pd, d.dataSelected || {}, unitsOfProject(x.pid).length);
+        noteProjectRobots(x.lang, x.pid, r.shell || r.adminNoindex);
+      } catch (e) { console.warn('[project-robots] warm', x.lang, x.pid, e.message); }
+    }
+  };
+  const t0 = Date.now();
+  warming = Promise.all([worker(), worker()]).then(() => console.log(`[project-robots] warm ${list.length} trang du an trong ${Math.round((Date.now() - t0) / 1000)} s`)).finally(() => { warming = null; });
+  return warming;
+}
+
 export async function projectModel(lang, { province, district, seg }, rawPath) {
   const { id } = parseAliasId(seg);
   if (!id) return { status: 404 };
   const d = await getProject(lang, id);
   if (d === undefined) return { status: 503 };
   const pd = d?.projectDetail;
-  if (!pd?.projectId || Number(pd.projectResiType) === 3) return { status: 404 };
+  if (!pd?.projectId || Number(pd.projectResiType) === 3) { if (d !== undefined) noteProjectRobots(lang, id, true); return { status: 404 }; }
   const units = unitsOfProject(id);
   const u0 = units[0];
   let canonical = u0 ? projectPath(u0, lang) : rawPath;
@@ -123,10 +153,11 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const tops = units.filter((x) => x.price).map((x) => x.priceTo || x.price); // muc cao nhat tinh ca "gia den" cua tung can
   const facts = { total: units.length, min: prices.length ? Math.min(...prices) : 0, max: tops.length ? Math.max(...tops) : 0 };
   const article = cleanHtml(ds.content || '');
-  const articleLen = stripHtml((ds.content || '') + ' ' + (ds.description || '')).length;
   const indexReady = !!index();
-  const shell = indexReady && units.length === 0 && articleLen < 200;
-  const adminNoindex = [pd, ds].some((s) => s && s.seoNoIndex && s.seoNoIndex !== 'false' && s.seoNoIndex !== '0');
+  const rule = projectRobotsRule(pd, ds, units.length);
+  const shell = indexReady && rule.shell;
+  const adminNoindex = rule.adminNoindex;
+  if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
   return {
     status: 200, canonical, alts, id, name, address, lat, lng,
     district: u0 ? districtName(u0.dslug, lang, pd.districtName) : String(pd.districtName || '').trim(), dslug: u0?.dslug || enSlugOf(district),

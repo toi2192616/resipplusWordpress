@@ -64,7 +64,10 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     `${r.total} căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật, ảnh thật, xem trên bản đồ.`,
     `${r.total} serviced apartments and condominiums for rent in Hanoi with real prices and photos, on a map.`,
     `ハノイの賃貸サービスアパート・コンドミニアム${r.total}件を、実際の賃料と写真で地図からお探しいただけます。`);
-  const robots = filtered || ds?.isIndex === false ? ROBOTS_NOINDEX : ROBOTS_INDEX;
+  // Bai tin noi bo/video Admin luu chung bang voi trang dich (loai 90-92: "silent-connection", JA "12345"...) ma chua co bai viet that
+  // (< 200 ky tu) -> noindex du Admin de isIndex = true (giong theme WP inc/landing-hygiene.php, 20/11/2026). Viet bai >= 200 ky tu -> tu index lai.
+  const newsShell = Number(ds?.loai) >= 90 && stripHtml(`${ds?.content || ''} ${ds?.description || ''}`).replace(/\s+/g, ' ').trim().length < 200;
+  const robots = filtered || ds?.isIndex === false || newsShell ? ROBOTS_NOINDEX : ROBOTS_INDEX;
   const altOf = (l) => {
     if (!params.province) return paths(l).list;
     if (!params.alias) return paths(l).province(params.province);

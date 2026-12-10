@@ -52,12 +52,15 @@ export const allDistricts = () => [...directory().district.entries()].map(([slug
 // ---------- Duong dan theo ngon ngu ----------
 const viFallback = new Map(); // projectId -> duong dan VI cua 1 can bat ky (du an moi chua co trong danh ba)
 /** Duong dan can ho. en/ja dung alias EN (ban JA cua API tra alias rac; JA _GetDetail chap nhan alias EN). */
+// Ten du an trong Admin co the dinh TAB/xuong dong ("Granda Trung Hoa Apartment\t" -> urlHerf ".../granda-trung-hoa-apartment<TAB>-782"):
+// bo cac ky tu do khoi duong dan (giong theme WP sua sitemap 1/12/2026), ca voi chi muc cu da luu tren dia.
+const cleanHref = (h) => String(h || '').replace(/[\t\r\n]+/g, '');
 export function aptPath(it, lang) {
-  if (lang !== 'vi') return `/${lang}/${it.href}`;
+  if (lang !== 'vi') return `/${lang}/${cleanHref(it.href)}`;
   const p = directory().viPath.get(it.pid);
   if (p) return `/vi/${p.replace(/-\d+$/, '')}/${it.id}`;
   const f = viFallback.get(it.pid);
-  return f ? `/vi/${f.split('/').slice(0, 4).join('/')}/${it.id}` : `/en/${it.href}`;
+  return f ? `/vi/${f.split('/').slice(0, 4).join('/')}/${it.id}` : `/en/${cleanHref(it.href)}`;
 }
 /** Duong dan toa nha (du an). */
 export function projectPath(it, lang) {
@@ -68,8 +71,24 @@ export function projectPath(it, lang) {
     if (f) return `/vi/${f.split('/').slice(0, 4).join('/')}-${it.pid}`;
     return '';
   }
-  const s = it.href.split('/');
+  if (lang === 'ja' && state?.jaPath?.[it.pid]) return `/ja/${state.jaPath[it.pid]}`;
+  const s = cleanHref(it.href).split('/');
   return s.length >= 5 ? `/${lang}/${s.slice(0, 4).join('/')}-${it.pid}` : '';
+}
+
+// URL du an tieng Nhat: web chinh + Admin dung slug theo TEN TIENG NHAT (vd ".../-199", ".../mirr-apartment-931"), khac slug EN
+// o ~10% du an (59/564, kiem 10/12/2026). Lay tu sitemap_products cua Admin (cung nguon voi web chinh) moi lan dung chi muc.
+async function jaProjectPaths() {
+  const r = await fetch(`${ADMIN}/sitemaps/sitemap_products.xml`, { headers: { Accept: 'application/xml, text/xml', 'User-Agent': UA }, redirect: 'manual', signal: AbortSignal.timeout(25000) });
+  if (r.status !== 200) throw new Error('HTTP ' + r.status);
+  const out = {};
+  for (const m of (await r.text()).matchAll(/<loc>\s*https?:\/\/[^/<]+\/ja\/([^<]+?)\s*<\/loc>/g)) {
+    let p = cleanHref(m[1].replace(/&amp;/g, '&')).replace(/\/+$/, '');
+    try { p = decodeURIComponent(p); } catch { /* giu nguyen */ }
+    const id = /-(\d+)$/.exec(p);
+    if (id && p.split('/').length === 4) out[id[1]] = p;
+  }
+  return out;
 }
 
 // ---------- Dung chi muc ----------
@@ -85,7 +104,7 @@ async function post(lang, body, timeout = 25000) {
 
 /** 1 dong API (listApartments) -> ban gon. ourP: du an duoc tich "Du an cua chung toi" (Admin, 10/12/2026). */
 export const compact = (o, order) => {
-  const href = String(o.urlHerf || '').trim().replace(/^\/+|\/+$/g, '');
+  const href = cleanHref(String(o.urlHerf || '').trim()).replace(/^\/+|\/+$/g, '');
   const photo = img((o.photoList || [])[0]);
   return {
     id: Number(o.apartmentId), pid: Number(o.projectId) || 0, order,
@@ -102,23 +121,35 @@ export const compact = (o, order) => {
 
 async function build() {
   const t0 = Date.now();
-  const base = { province: 'Hà Nội', apartmentTypeList: '1,2', price_sort_type: 3 };
-  const first = await post('en', { ...base, skip: 0 });
-  const total = Number(first?.total_count) || 0;
-  if (!total) throw new Error('total 0');
-  const pages = [first.listApartments || []];
-  const skips = [];
-  for (let s = 12; s < total; s += 12) skips.push(s);
-  let next = 0;
-  const worker = async () => {
-    while (next < skips.length) {
-      const i = next++;
-      let res = null;
-      for (let a = 0; a < 3 && !res; a++) { try { res = await post('en', { ...base, skip: skips[i] }); } catch { await new Promise((r) => setTimeout(r, 800)); } }
-      pages[i + 1] = res?.listApartments || [];
-    }
+  // API phan trang 12 dong/lan, sap xep KHONG co khoa phu duy nhat (ngay dang/gia trung nhau) + 1 can lap nhieu dong (total_count
+  // 2590 dong ~ 2160 can) -> moi luot quet lap ~400 dong va BO SOT vai chuc can ngau nhien (do 10/12/2026: 1 luot 2093-2151 can,
+  // hop 2 luot bat ky = 2161 = hop 3 luot). Vd. du an 2012 (1 can) bi coi la "vo" -> noindex + roi khoi sitemap.
+  // -> quet luot chinh "moi nhat" (giu thu tu hien thi) + 1 luot "gia tang dan" chi de bu can bi sot.
+  const sweep = async (sortType) => {
+    const base = { province: 'Hà Nội', apartmentTypeList: '1,2', price_sort_type: sortType };
+    const first = await post('en', { ...base, skip: 0 });
+    const total = Number(first?.total_count) || 0;
+    if (!total) throw new Error('total 0');
+    const pages = [first.listApartments || []];
+    const skips = [];
+    for (let s = 12; s < total; s += 12) skips.push(s);
+    let next = 0;
+    const worker = async () => {
+      while (next < skips.length) {
+        const i = next++;
+        let res = null;
+        for (let a = 0; a < 3 && !res; a++) { try { res = await post('en', { ...base, skip: skips[i] }); } catch { await new Promise((r) => setTimeout(r, 800)); } }
+        pages[i + 1] = res?.listApartments || [];
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    return { total, pages };
   };
-  await Promise.all([worker(), worker(), worker()]);
+  const main = await sweep(3);
+  let extra = [];
+  try { extra = (await sweep(1)).pages; } catch (e) { console.warn('[index] luot bu', e.message); }
+  const total = main.total;
+  const pages = [...main.pages, ...extra];
   const seen = new Set(); const items = [];
   let order = 0;
   for (const pg of pages) for (const o of pg || []) {
@@ -132,9 +163,11 @@ async function build() {
   for (const pid of missing) {
     try { const r = await post('vi', { apartmentTypeList: '1,2', project_id: pid, skip: 0 }); const h = String(r?.listApartments?.[0]?.urlHerf || '').replace(/^\/+|\/+$/g, ''); if (h) viFallback.set(pid, h); } catch { /* bo qua */ }
   }
-  const out = { built: Date.now(), total, items, viFallback: Object.fromEntries(viFallback) };
+  let jaPath = state?.jaPath || {};
+  try { const j = await jaProjectPaths(); if (Object.keys(j).length > 100) jaPath = j; } catch (e) { console.warn('[index] URL du an JA:', e.message); }
+  const out = { built: Date.now(), total, items, viFallback: Object.fromEntries(viFallback), jaPath };
   try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(out)); } catch (e) { console.warn('[index] save', e.message); }
-  console.log(`[index] ${items.length}/${total} can, ${pages.length} lan goi, ${Math.round((Date.now() - t0) / 1000)}s`);
+  console.log(`[index] ${items.length} can (${total} dong API), ${pages.length} lan goi (${extra.length} luot bu), ${Math.round((Date.now() - t0) / 1000)}s`);
   return out;
 }
 
@@ -142,6 +175,8 @@ function load() {
   try {
     const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
     for (const [k, v] of Object.entries(j.viFallback || {})) viFallback.set(Number(k), v);
+    // Ban luu truoc 10/12/2026 (1 luot quet, chua co URL du an JA): van dung tam nhung lam moi ngay.
+    if (j.items?.length && !j.jaPath) j.stale = true;
     return j.items?.length ? j : null;
   } catch { return null; }
 }
@@ -150,7 +185,7 @@ function load() {
 export function index() {
   if (!ENABLED) return null;
   if (!state) state = load();
-  if ((!state || Date.now() - state.built > TTL) && !building) {
+  if ((!state || state.stale || Date.now() - state.built > TTL) && !building) {
     building = build().then((s) => { state = s; }).catch((e) => console.warn('[index] build fail', e.message)).finally(() => { building = null; });
   }
   return state;

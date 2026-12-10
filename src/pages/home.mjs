@@ -13,6 +13,7 @@ import { budgetLabel } from '../finder-view.mjs';
 import { getNav } from '../menu.mjs';
 import { districtHref as distHref } from '../detail-parts.mjs';
 import { icon, num, perMonth } from '../page-parts.mjs';
+import { asset } from '../assets.mjs';
 
 // Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang) - kich thuoc that de tranh nhay bo cuc.
 export const CLIENTS = [
@@ -115,7 +116,7 @@ export default async function home({ lang }) {
       `現在、ハノイ市内${num(inv.buildings, lang)}棟で${num(total, lang)}件のサービスアパート・コンドミニアムをご案内しております。賃料も写真もすべて実際のものです。`)
     : t('Căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật và ảnh thật trên bản đồ.', 'Serviced apartments and condominiums for rent in Hanoi, with real prices and photos on a map.', 'ハノイのサービスアパート・コンドミニアムを、実際の賃料と写真とともに地図でご覧いただけます。');
   const hero = `<section class="hero" aria-labelledby="hero-h1">
-  <div id="hmap" class="hero__map" role="region" aria-label="${t('Bản đồ căn hộ Hà Nội', 'Map of residences in Hanoi', 'ハノイの物件マップ')}"></div>
+  <div id="hmap" class="hero__map" role="region" aria-label="${t('Bản đồ căn hộ Hà Nội', 'Map of residences in Hanoi', 'ハノイの物件マップ')}"><picture class="hero__poster"><source media="(max-width: 1024px)" srcset="${asset('img/home-map-m.webp')}" width="618" height="1148"><img src="${asset('img/home-map-d.webp')}" alt="" width="1350" height="876" fetchpriority="high" decoding="async"></picture></div>
   ${pins.length ? `<script type="application/json" id="hmap-pins">${safeJson({ pins, districts: (inv?.districts || []).filter((d) => d.lat && d.lng).map((d) => ({ slug: d.slug, name: d.name, n: d.n, b: d.b, min: d.min, lat: d.lat, lng: d.lng, href: districtHref(d.slug) })) })}</script>
   <div class="herosw" role="group" aria-label="${t('Thử kiểu bản đồ trang chủ', 'Preview a map style', '地図スタイルの比較')}"><span class="herosw__k">${t('Thử kiểu', 'Style', 'スタイル')}</span><button type="button" data-hero-set="lantern">${t('Đèn Hồ Tây', 'Lights', '灯り')}</button><button type="button" data-hero-set="district">${t('Khu vực', 'Districts', 'エリア')}</button><button type="button" data-hero-set="spotlight">${t('Tâm điểm', 'Spotlight', '注目の建物')}</button></div>` : ''}
   <div class="hero__panel">

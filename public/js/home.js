@@ -24,6 +24,9 @@
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var T = PPMap.T;
   var map = PPMap.create(el, { center: [21.058, 105.826], zoom: 14, scrollWheelZoom: false, dragging: !(small && coarse), touchZoom: true, zoomPosition: 'topright', zoomSnap: 0.25 });
+  // Anh nen tinh .hero__poster (LCP, tools/home-poster.mjs): go khi lop nen that tai xong; Esri loi -> giu anh lam ban do tam.
+  var poster = el.querySelector('.hero__poster');
+  if (poster) { var base = (map._ppTiles || [])[0]; if (base) base.once('load', function () { poster.remove(); }); else poster.remove(); }
 
   // 4/12: trang chu khong de tim can -> ban do chi tao khong khi. Du lieu nhung san trong #hmap-pins:
   //   pins = ~18 toa cao cap theo thu tu uu tien (luxury Admin truoc), districts = moi quan (toa do giua, so can, gia tu).

@@ -16,7 +16,9 @@ const BASE = {
   'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
   'img-src': ['*', 'data:', 'blob:'],
   'media-src': ["'self'", 'https:'],
-  'connect-src': ["'self'"],
+  // Cloudflare Web Analytics: Cloudflare TU CHEN <script src=static.cloudflareinsights.com/beacon.min.js> vao HTML o bien (khong co trong
+  // ma nguon), beacon gui so lieu ve cloudflareinsights.com. CSP chan -> loi Console, PageSpeed tru diem "Phuong phap hay nhat" (loikaka 10/12).
+  'connect-src': ["'self'", 'https://cloudflareinsights.com'],
   'frame-src': ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com'],
   'worker-src': ["'self'", 'blob:'],
   'object-src': ["'none'"],
@@ -42,7 +44,9 @@ export function cspFor(html) {
     d['connect-src'].push('https:');
     d['frame-src'].push('https:');
   } else {
-    d['script-src'] = ["'self'", ...inlineHashes(html)];
+    // nonce moi lan tai trang: Cloudflare doc nonce trong header CSP va gan vao doan script inline no tu chen o bien (JS Detections
+    // "window.__CF$cv$params...", doi theo tung request nen khong bam hash truoc duoc). Ma nguon site khong dung nonce nay.
+    d['script-src'] = ["'self'", `'nonce-${crypto.randomBytes(16).toString('base64')}'`, 'https://static.cloudflareinsights.com', ...inlineHashes(html)];
   }
   return Object.entries(d).map(([k, v]) => `${k} ${v.join(' ')}`).join('; ');
 }

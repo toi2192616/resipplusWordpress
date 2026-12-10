@@ -74,7 +74,7 @@
     var frame = function (id) {
       var f = document.createElement('iframe');
       f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0&playsinline=1';
-      f.title = vbtn.getAttribute('aria-label') || 'Video';
+      f.title = vbtn.getAttribute('data-title') || vbtn.getAttribute('aria-label') || 'Video';
       f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
       f.setAttribute('allowfullscreen', '');
       return f;
@@ -86,7 +86,7 @@
         if (!vdlg) {
           vdlg = document.createElement('dialog');
           vdlg.className = 'lbx vbx';
-          vdlg.setAttribute('aria-label', vbtn.getAttribute('aria-label') || 'Video');
+          vdlg.setAttribute('aria-label', vbtn.getAttribute('data-title') || vbtn.getAttribute('aria-label') || 'Video');
           vdlg.innerHTML = '<div class="vbx__in"></div><button type="button" class="lbx__btn lbx__close" aria-label="' + T('Đóng', 'Close', '閉じる') + '">' + ICON.close + '</button>';
           document.body.appendChild(vdlg);
           vdlg.querySelector('.lbx__close').addEventListener('click', function () { vdlg.close(); });

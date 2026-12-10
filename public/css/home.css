@@ -1,6 +1,8 @@
 /* Trang chu. Man hinh dau: ban do toi toan khung, cot trai (tieu de + o tim) tren lop nuoc ho mo dan sang phai. */
 .hero { position: relative; height: calc(100svh - var(--hdr)); min-height: 620px; max-height: 940px; overflow: hidden; background: var(--water); isolation: isolate; }
 .hero__map { position: absolute; inset: 0; z-index: 0; }
+/* Anh nen ban do tinh (tools/home-poster.mjs): hien ngay khi HTML ve, Leaflet ve ban do that de len, home.js go khi nen da tai. */
+.hero__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: min(820px, 64vw); z-index: 1; pointer-events: none; background: linear-gradient(90deg, var(--water) 0%, rgba(13, 28, 39, .93) 52%, rgba(13, 28, 39, 0) 100%); }
 .hero__panel { position: relative; z-index: 2; width: min(540px, 44vw); height: 100%; padding: 40px 0 40px clamp(24px, 4.5vw, 72px); display: flex; flex-direction: column; justify-content: center; gap: 22px; pointer-events: none; }
 .hero__panel > * { pointer-events: auto; }

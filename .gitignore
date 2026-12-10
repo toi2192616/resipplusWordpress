@@ -16,3 +16,5 @@ publish/
 data/inline-img/
 # node.exe dong goi vao zip (ban va bao mat tai tu nodejs.org, ~83 MB, tools/publish.mjs) - khong commit
 runtime/
+# Trang du an nao dang noindex (src/project-robots.mjs), server tu ghi khi trang du an duoc mo + khi sitemap hoi truoc
+data/project-robots.json

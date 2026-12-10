@@ -72,14 +72,15 @@ function peopleBand(lang, cc, p) {
   </section>`;
 }
 
-const steps = (items, cls = '') => `<ol class="steps${cls}">${items.map(([ico, h, d], i) => `<li class="steps__i"><span class="steps__n num">${String(i + 1).padStart(2, '0')}</span>${ico ? `<span class="steps__ic">${ic[ico]}</span>` : ''}<h3 class="steps__h">${esc(h)}</h3><p>${esc(d)}</p></li>`).join('')}</ol>`;
+// lvl: muc tieu de cua tung buoc. Khoi dau trang (chua co h2 nao phia tren) dung h2 de khong nhay h1 -> h3 (Lighthouse heading-order).
+const steps = (items, cls = '', lvl = 3) => `<ol class="steps${cls}">${items.map(([ico, h, d], i) => `<li class="steps__i"><span class="steps__n num">${String(i + 1).padStart(2, '0')}</span>${ico ? `<span class="steps__ic">${ic[ico]}</span>` : ''}<h${lvl} class="steps__h">${esc(h)}</h${lvl}><p>${esc(d)}</p></li>`).join('')}</ol>`;
 
 function body1(L) {
   return `<section class="svc__sec">${steps([
     ['care', L('Chăm sóc khách hàng'), L('Xử lý tất cả các vấn đề khách hàng gặp phải trong suốt quá trình sử dụng dịch vụ của Property Plus')],
     ['doc', L('Giải quyết thủ tục hành chính'), L('Đại diện khách hàng làm việc với chính quyền sở tại về việc lưu trú và các thủ tục hành chính')],
     ['card', L('Hỗ trợ quản lý tài chính căn hộ'), L('Đảm bảo các loại hóa đơn dịch vụ được thanh toán đúng hạn')],
-  ], ' steps--3')}</section>
+  ], ' steps--3', 2)}</section>
   <section class="svc__sec svc__sec--band" aria-labelledby="svc-flow">
     <h2 id="svc-flow" class="svc__h2">${esc(sc(L('QUY TRÌNH CHĂM SÓC KHÁCH HÀNG')))}</h2>
     ${steps([
@@ -100,7 +101,7 @@ function body2(lang, L) {
     ['bath', L('Dọn dẹp phòng tắm'), L('Dọn dẹp phòng tắm, diệt khuẩn, cọ rửa sạch sẽ')],
     ['kitchen', L('Dọn dẹp khu vực bếp'), L('Rửa bát, lau chùi khu vực bếp')],
     ['vacuum', L('Hút bụi'), L('Hút bụi sàn và lau sạch các bề mặt trong nhà, ban công và lô gia')],
-  ], ' steps--3')}</section>
+  ], ' steps--3', 2)}</section>
   <section class="svc__sec svc__sec--band" aria-labelledby="svc-q">
     <h2 id="svc-q" class="svc__h2">${esc(sc(join(lang, L('CAM KẾT'), L('CHẤT LƯỢNG'))))}</h2>
     <p class="svc__lead">${esc(L('Đảm bảo sau khi dọn phòng'))}</p>
