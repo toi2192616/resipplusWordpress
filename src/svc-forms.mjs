@@ -1,10 +1,13 @@
 // Form "Dang ky dich vu" (/service/...-4) va "Dang ky cho thue nha" (/owner/...). MAC DINH CHAY THU: khong gui lead that.
-// Chi khi PP_LIVE_FORMS=1 moi chuyen tiep sang API that voi DUNG payload cua theme WP Resi:
-//   - {lang}/Service/IssueLeaseApartmentService (inc/service-register-route.php)
+// Chi khi PP_LIVE_FORMS=1 moi chuyen tiep sang API that:
+//   - Dang ky dich vu: gom cac lua chon + thong tin can thanh 1 doan chu, gui nhu form tu van ({vi|en}/Favourite/IssueLeaseApartment,
+//     AdviseContent). Ly do (thu that 10/12): Service/IssueLeaseApartmentService doi ten truong khac (NameProject, People, Price...)
+//     nen Admin nhan trong du an/tang/dich vu - ca web chinh WP cung mat tu 09/2026. Loi (10/12): "chon cac truong chi la rut gon thanh text".
 //   - {lang}/Owner/IssueNewApartment (inc/owner-register-route.php) - kem PhotoList base64.
 // Kiem tra giong goc: email hop le + so dien thoai 9-11 chu so + dong y dieu khoan.
 import { ADMIN } from './util.mjs';
 import { tFor } from './i18n.mjs';
+import { postAdmin } from './advise.mjs';
 
 const CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(8) + String.fromCharCode(11, 12) + String.fromCharCode(14) + '-' + String.fromCharCode(31) + ']', 'g');
 const clean = (s, max = 150) => String(s ?? '').replace(CTRL, '').trim().slice(0, max);
@@ -29,15 +32,24 @@ export default async function svcForm({ kind, lang, body }) {
 
   let url, payload, okMsg, info;
   if (kind === 'service') {
-    const price = (Array.isArray(d.InputPrice) ? d.InputPrice : []).slice(0, 30).map((r) => ({ name: clean(r?.name, 120), type: Number(r?.type) || 0, value: clean(r?.value, 120) })).filter((r) => r.name);
-    payload = {
-      OwnerName: name, OwnerEmail: email, OwnerMobile: phone,
-      ProjectName: clean(d.ProjectName), BuildingName: clean(d.BuildingName), Area: clean(d.Area, 20), FloorNo: clean(d.FloorNo, 20),
-      RoomNo: clean(d.RoomNo, 20), BedroomQty: clean(d.BedroomQty, 5), PersonQty: clean(d.PersonQty, 5), DongYDieuKhoan: true, InputPrice: price,
-    };
-    url = `${ADMIN}/${lang}/Service/IssueLeaseApartmentService`;
+    const price = (Array.isArray(d.InputPrice) ? d.InputPrice : []).slice(0, 30).map((r) => ({ name: clean(r?.name, 120), value: clean(r?.value, 120) })).filter((r) => r.name);
+    const apt = [
+      [t('Tên dự án', 'Project', 'プロジェクト名'), clean(d.ProjectName)],
+      [t('Tòa nhà', 'Building', '建物名'), clean(d.BuildingName)],
+      [t('Tầng', 'Floor', '階'), clean(d.FloorNo, 20)],
+      [t('Số phòng', 'Unit no.', '部屋番号'), clean(d.RoomNo, 20)],
+      [t('Diện tích', 'Area', '面積'), clean(d.Area, 20) && clean(d.Area, 20) + ' m²'],
+      [t('Số phòng ngủ', 'Bedrooms', '寝室数'), clean(d.BedroomQty, 5)],
+      [t('Số người ở', 'Occupants', '入居人数'), clean(d.PersonQty, 5)],
+    ].filter(([, v]) => v);
+    const lines = [t('Đăng ký sử dụng dịch vụ Property Plus cho căn hộ của tôi.', 'I would like to register Property Plus services for my apartment.', '所有するお部屋について、プロパティプラスのサービスの利用を申し込みます。')];
+    if (apt.length) lines.push('', t('Căn hộ:', 'Apartment:', 'お部屋の情報：'), ...apt.map(([k, v]) => `- ${k}: ${v}`));
+    if (price.length) lines.push('', t('Dịch vụ chọn:', 'Services chosen:', 'ご希望のサービス：'), ...price.map((r) => `- ${r.name}: ${r.value || '-'}`));
+    const link = clean(d.FavoriteLink, 300);
+    payload = { OwnerName: name, OwnerEmail: email, OwnerMobile: phone, AdviseContent: lines.join('\n').slice(0, 2500), FavoriteLink: /^https?:\/\//.test(link) ? link : '' };
+    url = `${ADMIN}/${lang === 'en' ? 'en' : 'vi'}/Favourite/IssueLeaseApartment`;
     okMsg = t('Đăng ký dịch vụ thành công, chúng tôi sẽ liên hệ lại sớm nhất!', 'Your service registration was successful, we will contact you soon!', 'サービスのお申込みを承りました。担当者より追ってご連絡いたします。');
-    info = { options: price.length };
+    info = { options: price.length, chars: payload.AdviseContent.length };
   } else {
     const photos = (Array.isArray(d.PhotoList) ? d.PhotoList : []).filter((x) => typeof x === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(x)).slice(0, MAX_PHOTOS);
     payload = {
@@ -57,12 +69,7 @@ export default async function svcForm({ kind, lang, body }) {
     return { json: { ok: true, dryRun: true, message: okMsg } };
   }
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), kind === 'owner' ? 20000 : 10000);
-    const r = await fetch(url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(payload) });
-    clearTimeout(timer);
-    const j = r.ok ? await r.json().catch(() => null) : null;
-    if (!j?.success) throw new Error('HTTP ' + r.status);
+    await postAdmin(url, payload, kind === 'owner' ? 20000 : 10000);
     return { json: { ok: true, message: okMsg } };
   } catch (e) {
     console.warn(`[${kind}-register] live send failed:`, e.message);

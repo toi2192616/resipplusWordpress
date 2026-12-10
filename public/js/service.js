@@ -75,8 +75,11 @@
       body.DongYDieuKhoan = !!f.querySelector('[name="DongYDieuKhoan"]:checked');
       if (kind === 'svc') {
         body.InputPrice = Array.prototype.map.call(f.querySelectorAll('[data-svc-name]'), function (el) {
-          return { name: el.getAttribute('data-svc-name'), type: Number(el.getAttribute('data-svc-type')) || 0, value: el.value };
+          // Gui chu dang hien (vd "Có", "01 buổi/ tuần"), khong gui ma 1/0: server gom thanh doan chu gui cho chuyen vien.
+          var v = el.tagName === 'SELECT' ? ((el.options[el.selectedIndex] || {}).text || '') : el.value;
+          return { name: el.getAttribute('data-svc-name'), type: Number(el.getAttribute('data-svc-type')) || 0, value: v };
         });
+        body.FavoriteLink = location.origin + location.pathname + location.search;
       } else {
         body.IsNegotiatePrice = !!f.querySelector('[name="IsNegotiatePrice"]:checked');
         body.PhotoList = photos.slice();

@@ -142,7 +142,8 @@
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var body = {}; new FormData(f).forEach(function (v, k) { body[k] = String(v); });
-      if (!body.FavoriteLink) body.FavoriteLink = location.href;
+      // Link cho chuyen vien bam mo duoc: o an chi co duong dan (/en/contact) -> lay dia chi day du cua trang dang xem (giu ?pp=1, bo #).
+      if (!/^https?:\/\//.test(body.FavoriteLink || '')) body.FavoriteLink = location.origin + location.pathname + location.search;
       f.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
       btn.disabled = true; btn.classList.add('is-busy');
       fetch('/api/advise?lang=' + lang, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

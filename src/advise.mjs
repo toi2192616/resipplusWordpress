@@ -39,18 +39,32 @@ export default async function advise({ lang, body }) {
     return { json: { ok: true, dryRun: true, message: okMsg } };
   }
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 10000);
-    const r = await fetch(`${ADMIN}/${lang === 'en' ? 'en' : 'vi'}/Favourite/IssueLeaseApartment`, {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    clearTimeout(timer);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    await postAdmin(`${ADMIN}/${lang === 'en' ? 'en' : 'vi'}/Favourite/IssueLeaseApartment`, payload, 10000);
     return { json: { ok: true, message: okMsg } };
   } catch (e) {
     console.warn('[advise] live send failed:', e.message);
     return { status: 502, json: { ok: false, message: t('Chưa gửi được, vui lòng thử lại hoặc gọi cho chúng tôi.', 'We could not send this. Please try again or call us.', '送信できませんでした。お手数ですが、再度お試しいただくかお電話ください。') } };
+  }
+}
+
+// Gui sang Admin (Web.Public, ABP). Admin LUON tra HTTP 200, ke ca khi luu that bai:
+// { success, result: Notify { code: 1 = Success, 0 = Error, message, detail } } -> phai doc result.code, khong chi HTTP
+// (thu that 10/12: chi kiem tra HTTP thi web bao "da gui" ca khi Admin khong luu). Loi -> nem Error (khong ghi du lieu ca nhan).
+export async function postAdmin(url, payload, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const j = await r.json().catch(() => null);
+    const res = j && j.result && typeof j.result === 'object' ? j.result : null;
+    const code = res ? (res.code ?? res.Code) : undefined;
+    const ok = r.ok && !!j && j.success !== false && (code === undefined || Number(code) === 1 || /^success$/i.test(String(code)));
+    if (!ok) throw new Error(`HTTP ${r.status}, success=${j && j.success}, code=${code}, ${String((res && (res.message || res.detail)) || (j && j.error && j.error.message) || '').slice(0, 160)}`);
+  } finally {
+    clearTimeout(timer);
   }
 }
