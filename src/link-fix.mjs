@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { paths, ABOUT } from './i18n.mjs';
-import { unitsOfProject, unitById, projectPath, aptPath, sitemapProjectPath, enSlugOf, allDistricts } from './apt-index.mjs';
+import { unitsOfProject, unitById, projectPath, aptPath, sitemapProjectPath, enSlugOf, allDistricts, index } from './apt-index.mjs';
 import { getRedirectMap, redirectKey, getReference, getBlog } from './api.mjs';
 import { svcHref } from './svc-data.mjs';
 
@@ -56,6 +56,22 @@ function districtFromSlug(slug, lang) {
   return best.length === 1 ? landingOf(best[0], lang) : null;
 }
 
+// Can da go khoi web ("/can-ho/Royal-City--Toa-R2--Tang-24-126"): ten toa nam truoc "--" -> trang toa (khi khop DUNG 1 toa).
+const slugify = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let byName = null, byNameAt = 0;
+function buildingByName(slug, lang) {
+  const name = slugify(String(slug).split('--')[0]);
+  if (!name || !String(slug).includes('--')) return null;
+  const st = index();
+  if (!byName || byNameAt !== st.items.length) {
+    byName = new Map(); byNameAt = st.items.length;
+    for (const it of st.items) { const k = slugify(it.project); const v = byName.get(k); byName.set(k, v === undefined || v === it.pid ? it.pid : 0); }
+  }
+  const pid = byName.get(name);
+  return pid ? bpath(pid, lang) || null : null;
+}
+const unitPath = (seg, lang) => { const m = /-(\d+)$/.exec(seg || ''); if (!m) return null; const it = unitById(Number(m[1])); return it ? aptPath(it, lang) : buildingByName(seg, lang); };
+
 /** Duong dan (khong query/hash) -> URL chuan o ngon ngu `lang`; '' = bo link; null = khong doi. */
 function mapPath(p, lang) {
   const P = paths(lang);
@@ -68,12 +84,15 @@ function mapPath(p, lang) {
   } else s[0] = s[0].toLowerCase();
   const root = (s[1] || '').toLowerCase();
   let m;
-  if ((root === 'du-an' || root === 'project' || root === 'projects') && (m = /-(\d+)$/.exec(s[2] || ''))) return bpath(Number(m[1]), lang) || null;
-  // Link thoi web Angular: "/can-ho/{ten}-{id can}" (can ho), "/can-ho?filter=..." (trang tim), "/can-hos/{ten quan}-{id}", "/dich-vu/{ten}".
-  if (root === 'can-ho') {
-    if (s.length === 2) return P.list;
-    if (s.length === 3 && (m = /-(\d+)$/.exec(s[2]))) { const it = unitById(Number(m[1])); return it ? aptPath(it, lang) : null; }
+  if ((root === 'du-an' || root === 'project' || root === 'projects') && /-\d+$/.test(s[2] || '')) {
+    // "/en/project/{toa cha}-{id}/{toa con}-{id}" (link thoi Angular): uu tien toa o doan cuoi.
+    for (const seg of [...s.slice(2)].reverse()) { if ((m = /-(\d+)$/.exec(seg))) { const b = bpath(Number(m[1]), lang); if (b) return b; } }
     return null;
+  }
+  // Link thoi web Angular: "/can-ho/{ten}-{id can}" (can ho), "/can-ho?filter=..." (trang tim), "/can-hos/{ten quan}-{id}", "/dich-vu/{ten}".
+  if (root === 'can-ho' || root === 'apartment') {
+    if (s.length === 2) return P.list;
+    return s.length === 3 ? unitPath(s[2], lang) : null;
   }
   if ((root === 'can-hos' || root === 'apartments') && s.length === 3) return districtFromSlug(s[2], lang);
   if (root === 'dich-vu' && s.length <= 3) {
@@ -105,6 +124,14 @@ function mapPath(p, lang) {
 
 /** 1 href noi bo -> href moi ('' = bo link, null = giu nguyen). */
 export function fixHref(href, lang, redirects) {
+  // Link co ten mien: "https://propertyplus.com.vn/..." (dung -> chi doi khi can sua) hoac thieu "https://" ("propertyplus.com.vn/en/...",
+  // trinh duyet hieu la duong dan tuong doi -> 404) -> xu ly nhu duong dan.
+  // (Admin luu ca dang "/en/propertyplus.com.vn/en/project/..." - da bi ghep san tien to ngon ngu.)
+  const dm = /^(?:\/(?:vi|en|ja)\/)?(https?:)?(\/\/)?(?:www\.)?propertyplus\.com\.vn(\/[^\s]*)?$/i.exec(href);
+  if (dm) {
+    const r = fixHref(dm[3] || '/', lang, redirects);
+    return r !== null ? r : dm[1] || dm[2] ? null : dm[3] || '/';
+  }
   const m = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(href);
   if (!m || !m[1].startsWith('/') || m[1].startsWith('//')) return null;
   let p = m[1].replace(/(?<=.)https?:\/\/.*$/i, ''), q = m[2] || ''; // Admin dan 2 URL lien nhau ("...-36https://...-36") -> lay URL dau
