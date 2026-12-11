@@ -3,7 +3,7 @@
 import { esc } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, business, safeJson } from '../seo.mjs';
+import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, business, safeJson, ldPage, ldOrganization } from '../seo.mjs';
 import { getFooter } from '../api.mjs';
 import { icon, viewingForm } from '../page-parts.mjs';
 import { LINE_URL } from '../detail-parts.mjs';
@@ -47,13 +47,15 @@ export default async function contact({ lang }) {
   </div>
 </div>`;
 
+  const title = t('Liên hệ | Property Plus', 'Contact | Property Plus', 'お問い合わせ | Property Plus');
   const html = await layout({
-    lang, title: t('Liên hệ | Property Plus', 'Contact | Property Plus', 'お問い合わせ | Property Plus'),
+    lang, title,
     desc: t('Liên hệ Property Plus để được tư vấn miễn phí và báo giá nhanh căn hộ cho thuê tại Hà Nội. Hotline 08 5666 2566, văn phòng tầng 4 tòa nhà Kinh Đô, 292 Tây Sơn, Đống Đa.',
       'Contact Property Plus for free advice and fast quotes on apartments for rent in Hanoi. Hotline 08 5666 2566, 4th floor Kinh Do Building, 292 Tay Son, Dong Da.',
       'Property Plusへのお問い合わせ。ハノイのアパート賃貸について無料でご相談いただけ、迅速にお見積もりをお送りします。ホットライン 08 5666 2566。ハノイ市ドンダー区タイソン通り292番地 キンドービル4階。'),
     canonical: p.contact, alts: { vi: paths('vi').contact, en: paths('en').contact, ja: paths('ja').contact }, robots: ROBOTS_INDEX,
-    nav: 'contact', map: 'lazy', body, css: ['map.css', 'detail.css', 'pages.css'], js: ['pages.js'], bodyClass: 'pg-contact', jsonld: [ldBreadcrumb(crumbs)],
+    nav: 'contact', map: 'lazy', body, css: ['map.css', 'detail.css', 'pages.css'], js: ['pages.js'], bodyClass: 'pg-contact',
+    jsonld: [ldBreadcrumb(crumbs), ldPage('ContactPage', { url: p.contact, name: title, lang }), ldOrganization(lang)],
   });
   return { html };
 }

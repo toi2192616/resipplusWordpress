@@ -126,6 +126,26 @@ export function ldOrganization(lang) {
   };
 }
 
+// GEO 11/12/2026: cac trang tinh truoc chi co BreadcrumbList. Nay noi vao thuc the Property Plus de AI/Google biet trang thuoc ai.
+const ORG_REF = () => ({ '@type': 'Organization', '@id': ORIGIN + '/#organization', name: SITE_NAME, url: ORIGIN + '/' });
+
+/** Trang tong hop / lien he: type = 'ContactPage' | 'CollectionPage'; items [{ path, name }] -> ItemList (vd. danh sach bai viet). */
+export function ldPage(type, { url, name, desc, lang, items }) {
+  const o = { '@context': 'https://schema.org', '@type': type, url: abs(url), name, inLanguage: LANG_TAG[lang], about: ORG_REF() };
+  if (desc) o.description = desc;
+  const list = (items || []).filter((b) => b.path);
+  if (list.length) o.mainEntity = { '@type': 'ItemList', itemListElement: list.map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(b.path), name: b.name })) };
+  return o;
+}
+
+/** Trang dich vu / chu nha: Service do Property Plus cung cap tai Ha Noi. */
+export function ldService({ url, name, desc, lang, serviceType }) {
+  return {
+    '@context': 'https://schema.org', '@type': 'Service', '@id': abs(url) + '#service', url: abs(url), name,
+    ...(desc ? { description: desc } : {}), serviceType, inLanguage: LANG_TAG[lang], provider: ORG_REF(), areaServed: { '@type': 'City', name: 'Hà Nội' },
+  };
+}
+
 /** Can ho cho thue: Accommodation (Apartment) + Offer gia/thang (chi dung so lieu API). */
 export function ldApartment(a, lang, url) {
   return {

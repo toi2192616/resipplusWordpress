@@ -5,7 +5,7 @@
 import { esc, img } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml } from '../seo.mjs';
+import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, ldService } from '../seo.mjs';
 import { apiGet } from '../api.mjs';
 import { icon } from '../page-parts.mjs';
 import { L as Lf, join, SERVICES, OWNERS, svcHref, resolveSvc, svcDesc } from '../svc-data.mjs';
@@ -310,10 +310,12 @@ export default async function service({ lang, params }) {
   </div>
 </div>`;
 
+  const desc = svcDesc(lang, kind, n);
+  const svcLd = ldService({ url: canonical, name: title, desc, lang, serviceType: kind === 'service' ? 'Apartment services for tenants' : 'Apartment leasing and management for owners' });
   const html = await layout({
-    lang, title: /property/i.test(title) ? title : `${title} | Property Plus`, desc: svcDesc(lang, kind, n),
+    lang, title: /property/i.test(title) ? title : `${title} | Property Plus`, desc,
     canonical, alts, robots: ROBOTS_INDEX, nav: kind, body, css: ['pages.css', 'service.css'], js: ['service.js'],
-    bodyClass: `pg-${kind}`, jsonld: [ldBreadcrumb(crumbs)],
+    bodyClass: `pg-${kind}`, jsonld: [ldBreadcrumb(crumbs), svcLd],
   });
   return { html };
 }

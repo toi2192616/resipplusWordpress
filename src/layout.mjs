@@ -181,12 +181,26 @@ function deferImgs(html) {
  *  - map: true = ban do o man hinh dau (Leaflet tai ngay); 'lazy' = ban do nam duoi trang: Leaflet + map-core.js chi tai khi
  *    khung ban do sap lot vao man hinh (site.js ppMapWhenNear, 9/12/2026 - giong theme WP pplusLoadWhenVisible).
  */
+// og:image 11/12/2026: 270 trang (trang chu, danh sach, khu vuc, dich vu, cam nang...) khong co anh khi chia se (Facebook, LINE, Zalo)
+// -> trang khong truyen anh rieng lay anh NOI DUNG dau tien; bo icon/svg, logo, logo khach hang, anh nhan vien, anh nen ban do.
+// Khong co anh nao (lien he, danh ba toa nha, chinh sach) -> anh thuong hieu public/img/og-{lang}.png (tools/og-default.mjs).
+const SKIP_IMG = /^data:|\.svg(\?|$)|\/img\/(logo|clients|staff|home-map|favicon)/i;
+function firstPhoto(html) {
+  for (const m of String(html || '').matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)) {
+    let s = m[1].replace(/&amp;/g, '&');
+    if (SKIP_IMG.test(s)) continue;
+    try { s = encodeURI(decodeURI(s)); } catch { /* giu nguyen */ } // ten file co dau cach / dau tieng Viet
+    return s;
+  }
+  return '';
+}
+
 export async function layout(o) {
   const { lang = 'en', title, desc = '', alts = {}, nav = '', body, css = [], js = [], map = false, app = false, head = '', bodyClass = '' } = o;
   const t = tFor(lang);
   const [menu, ft0, cc0] = await Promise.all([getNav(lang), app ? '' : siteFooter(lang), conciergeHtml(lang).catch(() => '')]);
   const D = deferImgs(`<main id="main">${body}</main>\n${ft0}\n${cc0}`);
-  const seo = seoHead({ lang, canonical: o.canonical, alts, robots: o.robots, title, desc, image: o.image, type: o.ogType, jsonld: o.jsonld || [] });
+  const seo = seoHead({ lang, canonical: o.canonical, alts, robots: o.robots, title, desc, image: o.image || firstPhoto(body) || asset(`img/og-${lang}.png`), type: o.ogType, jsonld: o.jsonld || [] });
   return `<!doctype html>
 <html lang="${lang}">
 <head>

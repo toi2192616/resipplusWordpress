@@ -26,6 +26,8 @@ export function cleanHtml(html) {
   s = s.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, '');
   // Anh duong dan tuong doi cua Admin ("Files/..." hoac "/Files/...") -> URL day du
   s = s.replace(/(<img\b[^>]*?\ssrc\s*=\s*)("|')(?!https?:|data:|\/\/)\/?([^"']+)\2/gi, (m, pre, q, u) => `${pre}${q}${ADMIN}/${u}${q}`);
+  // Anh Admin ghi nham ten mien web ("https://propertyplus.com.vn/Files/...", vd. trang Chinh sach) -> 404 ca tren web chinh; file nam o Admin.
+  s = s.replace(/(<img\b[^>]*?\ssrc\s*=\s*)("|')https?:\/\/(?:www\.)?propertyplus\.com\.vn\/(Files\/[^"']+)\2/gi, (m, pre, q, u) => `${pre}${q}${ADMIN}/${u}${q}`);
   // (bo ca dau "/" tu dong cua <img ... />, neu khong thanh <img ... / loading=...>)
   s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => `<img${attrs.replace(/\s(width|height|loading|decoding)\s*=\s*("[^"]*"|'[^']*'|\d+|[a-z]+)/gi, '').replace(/\s*\/\s*$/, '')}${/\salt\s*=/i.test(attrs) ? '' : ` alt="${altFromSrc(attrs)}"`} loading="lazy" decoding="async">`);
   // Anh base64 dan thang trong bai -> file rieng /media/i/... (HTML nhe, anh tai luoi), xem src/inline-img.mjs.

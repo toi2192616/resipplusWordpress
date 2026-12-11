@@ -3,7 +3,7 @@
 import { esc, img, fmtDate } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml } from '../seo.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, ldPage } from '../seo.mjs';
 import { getBlogs } from '../api.mjs';
 import { pagination, unavailableBody, icon } from '../page-parts.mjs';
 
@@ -31,7 +31,7 @@ export default async function blogs({ lang, query }) {
   const feature = page === 1 && !catalogid && list.length ? list.shift() : null;
   const card = (x, i) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}">
     <span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy"${i < 4 ? ' data-keep' : ''} decoding="async">` : ''}</span>
-    <span class="bcard__t">${esc(x.title)}</span>
+    <h2 class="bcard__t">${esc(x.title)}</h2>
     ${x.subTitle ? `<span class="bcard__s">${esc(x.subTitle)}</span>` : ''}
   </a></li>`;
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: t('Cẩm nang', 'Living in Hanoi', 'ハノイの暮らし'), url: p.blogs }];
@@ -46,7 +46,7 @@ export default async function blogs({ lang, query }) {
     ${cats.length ? `<nav class="chips" aria-label="${t('Chuyên mục', 'Topics', 'カテゴリー')}"><a href="${esc(p.blogs)}"${!catalogid ? ' aria-current="page"' : ''}>${t('Tất cả', 'All', 'すべて')}</a>${cats.map((c) => `<a href="${esc(qs(1, String(c.id)))}"${String(c.id) === catalogid ? ' aria-current="page"' : ''}>${esc(c.nameCatalog)}</a>`).join('')}</nav>` : ''}
     ${feature ? `<article class="bfeat"><a href="${esc(p.blog(feature.alias, feature.id))}">
       <span class="bfeat__ph">${feature.img ? `<img src="${esc(img(feature.img))}" alt="" width="960" height="600" fetchpriority="high" decoding="async">` : ''}</span>
-      <span class="bfeat__b"><span class="bfeat__t">${esc(feature.title)}</span>${feature.subTitle ? `<span class="bfeat__s">${esc(feature.subTitle)}</span>` : ''}<span class="link">${t('Đọc bài', 'Read the article', '記事を読む')} ${icon.arrow}</span></span>
+      <span class="bfeat__b"><h2 class="bfeat__t">${esc(feature.title)}</h2>${feature.subTitle ? `<span class="bfeat__s">${esc(feature.subTitle)}</span>` : ''}<span class="link">${t('Đọc bài', 'Read the article', '記事を読む')} ${icon.arrow}</span></span>
     </a></article>` : ''}
     ${list.length ? `<ul class="bgrid">${list.map(card).join('')}</ul>` : feature ? '' : `<p class="empty">${t('Chưa có bài viết nào.', 'No articles yet.', '記事はまだございません。')}</p>`}
     ${pagination({ lang, page, pages, hrefFor: (n) => esc(qs(n)) })}
@@ -59,7 +59,7 @@ export default async function blogs({ lang, query }) {
   const html = await layout({
     lang, title: page > 1 ? `${title} – ${t('Trang', 'Page', 'ページ')} ${page}` : title, desc, canonical,
     alts: { vi: altQs('vi'), en: altQs('en'), ja: altQs('ja') }, robots: ROBOTS_INDEX, nav: 'blogs', body, css: ['pages.css'], bodyClass: 'pg-blogs',
-    jsonld: [ldBreadcrumb(crumbs)],
+    jsonld: [ldBreadcrumb(crumbs), ldPage('CollectionPage', { url: canonical, name: page > 1 ? `${title} – ${page}` : title, desc, lang, items: [feature, ...list].filter(Boolean).map((x) => ({ path: p.blog(x.alias, x.id), name: x.title })) })],
   });
   return { html };
 }
