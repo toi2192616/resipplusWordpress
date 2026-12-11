@@ -213,6 +213,9 @@ const server = http.createServer(async (req, res) => {
       catch { return send(req, res, 404, 'Chua co: chay node tools/local-review.mjs', { 'Content-Type': 'text/plain; charset=utf-8' }); }
     }
     if (pathname === '/favicon.ico') return serveStatic(req, res, '/assets/img/favicon.png') || send(req, res, 404, '');
+    // Tai lieu cho AI (src/ai-discovery.mjs, giong inc/ai-discovery.php cua theme WP Resi): luon di theo code -> moi ban dong goi deu co.
+    if (pathname === '/llms.txt') return send(req, res, 200, (await import('./src/ai-discovery.mjs')).llmsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
+    if (pathname === '/.well-known/ard.json' || pathname === '/.well-known/ai-catalog.json') return send(req, res, 200, (await import('./src/ai-discovery.mjs')).ardManifest(), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     if (pathname === '/robots.txt') return send(req, res, 200, robotsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     if (/^\/(sitemap\.xml|sitemaps\/sitemap_(products|posts|pages|quan|type|villa)\.xml)$/.test(pathname)) {
       // URL cu da chuyen huong (bang 301 + trang da gop) -> ghi thang URL dich trong sitemap (giong theme WP).
