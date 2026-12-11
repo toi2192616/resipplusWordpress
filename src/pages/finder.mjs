@@ -13,6 +13,7 @@ import { enSlugOf, viSlugOf } from '../apt-index.mjs';
 import { getNav } from '../menu.mjs';
 import { districtHref as distHref } from '../detail-parts.mjs';
 import { cleanHtml, structureArticle } from '../html-clean.mjs';
+import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { HANOI } from '../api.mjs';
 
@@ -58,12 +59,17 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const h1Tail = params.province ? `${t('Giá Thuê', 'Rental Price', '賃料')} ${monthYear}` : '';
   const h1 = h1Tail ? `${h1Main} | ${h1Tail}` : h1Main;
   // Giong web chinh: metaTitle Admin -> tieu de Admin nguyen van (khong gan them "| Property Plus": title da dai, co ban da co san -> bi lap).
-  const title = String(ds?.metaTitle || '').trim() || dsTitle || `${t('Tìm căn hộ cho thuê', 'Find apartments for rent', '賃貸アパートを探す')} | Property Plus`;
+  // 11/12/2026 (site-audit T010/D010/L003): trang /page/N trung title + description voi trang 1, hreflang tro ve trang 1 ngon ngu khac
+  // -> them "Trang N" vao title/description, hreflang sang /page/N cung so (cac ngon ngu dung chung chi muc -> cung so trang).
+  const pg = r.page > 1 ? r.page : 0;
+  const pgT = pg ? t(` – Trang ${pg}`, ` – Page ${pg}`, `（${pg}ページ目）`) : '';
+  const title = (String(ds?.metaTitle || '').trim() || dsTitle || `${t('Tìm căn hộ cho thuê', 'Find apartments for rent', '賃貸アパートを探す')} | Property Plus`) + pgT;
   const intro = stripHtml(ds?.description || '');
-  const desc = String(ds?.metaDescription || '').trim() || clip(intro, 160) || t(
+  const desc0 = String(ds?.metaDescription || '').trim() || clip(intro, 160) || t(
     `${r.total} căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật, ảnh thật, xem trên bản đồ.`,
     `${r.total} serviced apartments and condominiums for rent in Hanoi with real prices and photos, on a map.`,
     `ハノイの賃貸サービスアパート・コンドミニアム${r.total}件を、実際の賃料と写真で地図からお探しいただけます。`);
+  const desc = pg ? `${t(`Trang ${pg}: `, `Page ${pg}: `, `${pg}ページ目：`)}${desc0}` : desc0;
   // Bai tin noi bo/video Admin luu chung bang voi trang dich (loai 90-92: "silent-connection", JA "12345"...) ma chua co bai viet that
   // (< 200 ky tu) -> noindex du Admin de isIndex = true (giong theme WP inc/landing-hygiene.php, 20/11/2026). Viet bai >= 200 ky tu -> tu index lai.
   const newsShell = Number(ds?.loai) >= 90 && stripHtml(`${ds?.content || ''} ${ds?.description || ''}`).replace(/\s+/g, ' ').trim().length < 200;
@@ -74,7 +80,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     const a = l === 'vi' ? ds?.aliasVi : l === 'en' ? ds?.aliasEn : ds?.aliasJa;
     return a ? paths(l).landing(params.province, encAlias(a)) : '';
   };
-  const alts = filtered ? {} : Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, altOf(l)]).filter(([, v]) => v));
+  const alts = filtered ? {} : Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, altOf(l)]).filter(([, v]) => v).map(([l, v]) => [l, pg ? `${v}/page/${pg}` : v]));
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: t('Căn hộ cho thuê', 'Apartments for rent', '賃貸アパート'), url: p.list }];
   if (params.province) crumbs.push({ name: t('Hà Nội', 'Hanoi', 'ハノイ'), url: p.province(params.province) });
   if (params.alias) crumbs.push({ name: String(ds?.subTitle || dsTitle).trim() || params.alias, url: base });
@@ -87,6 +93,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   // Bai viet Admin: H2 "Ve <khu vuc>" + muc luc (neo toi tung tieu de, cap 2 lui dau dong) luon hien; than bai trong <details>.
   // Tieu de trong bai ha mot cap (H2 -> H3) de nam duoi H2 cua muc nay: H1 trang -> H2 muc -> H3/H4 bai viet.
   const art = structureArticle(cleanHtml(ds?.content || ''), { lang, base: 3 });
+  art.html = await fixLinks(art.html, lang); // link cu / sai ngon ngu trong bai Admin -> URL chuan (src/link-fix.mjs)
   const areaName = String(ds?.subTitle || '').trim();
   const artHead = areaName ? t(`Về ${areaName}`, `About ${areaName}`, `${areaName}について`) : t('Về khu vực này', 'About this area', 'このエリアについて');
 

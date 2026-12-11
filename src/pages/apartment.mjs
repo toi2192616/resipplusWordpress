@@ -3,6 +3,7 @@
 // can khac cung toa, dat lich xem. Cot phai: the gia dinh khi cuon.
 import { esc } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
+import { fixLinks } from '../link-fix.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldApartment, crumbsHtml } from '../seo.mjs';
@@ -51,6 +52,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   // Mo ta toa nha: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const about = m.about && !wrongLang(lang, m.about) ? structureArticle(m.about, { lang, base: 3 }) : { html: '', toc: '' };
+  about.html = await fixLinks(about.html, lang); // src/link-fix.mjs
   const subject = `${m.name}${m.floor ? ' – ' + t(`tầng ${m.floor}`, `floor ${m.floor}`, `${m.floor}階`) : ''} (ID ${m.id})`;
 
   const body = `${gallery(lang, m.photos, m.video, m.videoMobile, true)}

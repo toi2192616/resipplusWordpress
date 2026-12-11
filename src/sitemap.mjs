@@ -33,7 +33,8 @@ export async function sitemapFor(pathname, opts = {}) {
 
 // Trang chi co tren ban thiet ke moi, Admin chua liet ke: them vao cuoi sitemap_pages neu chua co (8/12/2026).
 // /buildings: web chinh (WP) cung tu them 3 trang nay vao sitemap_pages (Admin chua liet ke).
-const EXTRA_PAGES = ['/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences', '/vi/buildings', '/en/buildings', '/ja/buildings'];
+// 11/12/2026 (site-audit I002): them trang chu /vi, /ja (Admin chi liet ke "/") va 3 trang Lien he - deu index duoc, co hreflang.
+const EXTRA_PAGES = ['/vi', '/ja', '/vi/lien-he', '/en/contact', '/ja/contact', '/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences', '/vi/buildings', '/en/buildings', '/ja/buildings'];
 function withExtra(name, xml) {
   if (name !== 'pages') return xml;
   const add = EXTRA_PAGES.filter((p) => !xml.includes(`${MAIN}${p}<`)).map((p) => `<url><loc>${MAIN}${p}</loc></url>`).join('');

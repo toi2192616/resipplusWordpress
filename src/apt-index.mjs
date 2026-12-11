@@ -42,7 +42,11 @@ function directory() {
 /** Ten quan theo ngon ngu tu slug EN (vd "tay-ho-district"). */
 export function districtName(enSlug, lang, fallback = '') {
   const d = directory().district.get(enSlug);
-  const v = d?.[lang] || d?.en || fallback;
+  // Quan chua co trong danh ba (vd Gia Lam - toa moi hien sau khi bo khung toa do ngam 11/12/2026): API EN tra "Gia Lâm District"
+  // (con dau) -> bo dau cho EN/JA, bo chu "District" cho VI.
+  const fb = String(fallback || '').replace(/\s+district$/i, '').trim();
+  const plain = fb.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+  const v = d?.[lang] || d?.en || (lang === 'vi' ? fb : plain) || fallback;
   return lang === 'vi' ? v : districtShort(v) || v;
 }
 /** Slug quan cua ngon ngu kia: "quan-tay-ho" <-> "tay-ho-district". */

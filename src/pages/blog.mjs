@@ -7,6 +7,7 @@ import { layout } from '../layout.mjs';
 import { ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
 import { getBlog } from '../api.mjs';
 import { cleanArticle } from '../html-clean.mjs';
+import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { LINE_URL, contactPhone } from '../detail-parts.mjs';
 import { cleanTitle } from './blogs.mjs';
@@ -45,7 +46,7 @@ export default async function blog({ lang, params, url }) {
   const canonical = p.blog(want, id);
   const alts = Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, aliasOf(l) ? paths(l).blog(aliasOf(l), id) : '']).filter(([, v]) => v));
 
-  const content = cleanArticle(d.content);
+  const content = await fixLinks(cleanArticle(d.content), lang); // src/link-fix.mjs
   const title = cleanTitle(d.title);
   const sub = cleanTitle(d.subTitle) === title ? '' : String(d.subTitle || '').trim();
   const date = d.dateUpdate || d.dateCreate;

@@ -102,7 +102,14 @@ export function ldOrganization(lang) {
     '@graph': [
       {
         '@type': ['Organization', 'RealEstateAgent'], '@id': ORIGIN + '/#organization', name: b.name, url: ORIGIN + '/',
-        logo: ORIGIN + '/assets/img/logo.png', description: 'Luxury Apartment For Rent For Foreigners In Hanoi',
+        logo: ORIGIN + '/assets/img/logo.png',
+        // GEO 11/12/2026: mo ta theo ngon ngu trang (truoc: 1 cau EN cho ca 3), chi su that co tren site.
+        description: {
+          vi: 'Property Plus (thành lập năm 2011) tư vấn và quản lý căn hộ cho thuê tại Hà Nội cho người nước ngoài: căn hộ dịch vụ 5 sao, chung cư cao cấp và các căn do Property Plus vận hành. Người thuê không mất phí môi giới; tư vấn bằng tiếng Nhật, tiếng Anh, tiếng Việt.',
+          en: 'Property Plus (founded 2011) is a Hanoi apartment rental agency and management company for foreign residents: five-star serviced apartments, premium condominiums and homes run by Property Plus. No brokerage fee for tenants; consultants speak Japanese, English and Vietnamese.',
+          ja: 'プロパティプラス（2011年設立）は、ハノイで外国人のお客様向けに賃貸アパートをご紹介・管理しております。五つ星サービスアパート、高級コンドミニアム、当社運営のお部屋をご案内し、借主様の仲介手数料は無料です。日本語・英語・ベトナム語で対応いたします。',
+        }[lang] || 'Luxury Apartment For Rent For Foreigners In Hanoi',
+        knowsLanguage: ['vi', 'en', 'ja'],
         telephone: b.phone, priceRange: b.price, foundingDate: b.founded,
         address: { '@type': 'PostalAddress', streetAddress: b.street, addressLocality: b.locality, postalCode: b.postal, addressCountry: 'VN' },
         geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng },

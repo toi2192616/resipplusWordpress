@@ -4,6 +4,18 @@ import { extractInlineImages } from './inline-img.mjs';
 
 const SITE = /^https?:\/\/(?:www\.)?propertyplus\.com\.vn(?=\/|$)/i;
 
+// 11/12/2026 (site-audit A001: 28 trang, co trang 50 anh khong co alt): anh trong bai Admin thieu thuoc tinh alt -> lay chu tu ten file
+// neu co nghia ("vinhomes-skylake-ho-boi.jpg" -> "vinhomes skylake ho boi"), con lai alt="" (anh trang tri, hop le cho trinh doc man hinh).
+function altFromSrc(attrs) {
+  const src = (/\ssrc\s*=\s*("([^"]*)"|'([^']*)')/i.exec(attrs) || [])[2] || '';
+  let n = src.split(/[?#]/)[0].split('/').pop() || '';
+  try { n = decodeURIComponent(n); } catch { /* giu nguyen */ }
+  n = n.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[-_+.]+/g, ' ').replace(/\b(img|image|anh|photo|screenshot|untitled|copy|final|edit(ed)?|resize[d]?|\d+x\d+)\b/gi, ' ')
+    .replace(/\b[0-9a-f]{12,}\b/gi, ' ').replace(/\b\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = n.split(' ').filter((w) => /\p{L}{2,}/u.test(w));
+  return words.length >= 2 ? n.replace(/["<>&]/g, '').slice(0, 120) : '';
+}
+
 export function cleanHtml(html) {
   let s = String(html || '');
   s = s.replace(/<!--[\s\S]*?-->/g, '');
@@ -15,7 +27,7 @@ export function cleanHtml(html) {
   // Anh duong dan tuong doi cua Admin ("Files/..." hoac "/Files/...") -> URL day du
   s = s.replace(/(<img\b[^>]*?\ssrc\s*=\s*)("|')(?!https?:|data:|\/\/)\/?([^"']+)\2/gi, (m, pre, q, u) => `${pre}${q}${ADMIN}/${u}${q}`);
   // (bo ca dau "/" tu dong cua <img ... />, neu khong thanh <img ... / loading=...>)
-  s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => `<img${attrs.replace(/\s(width|height|loading|decoding)\s*=\s*("[^"]*"|'[^']*'|\d+|[a-z]+)/gi, '').replace(/\s*\/\s*$/, '')} loading="lazy" decoding="async">`);
+  s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => `<img${attrs.replace(/\s(width|height|loading|decoding)\s*=\s*("[^"]*"|'[^']*'|\d+|[a-z]+)/gi, '').replace(/\s*\/\s*$/, '')}${/\salt\s*=/i.test(attrs) ? '' : ` alt="${altFromSrc(attrs)}"`} loading="lazy" decoding="async">`);
   // Anh base64 dan thang trong bai -> file rieng /media/i/... (HTML nhe, anh tai luoi), xem src/inline-img.mjs.
   s = extractInlineImages(s);
   // Lien ket noi bo (propertyplus.vn) -> duong dan tuong doi, mo cung tab (giu suc manh lien ket noi bo);

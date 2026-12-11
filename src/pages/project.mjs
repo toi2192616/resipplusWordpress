@@ -12,6 +12,7 @@ import { icon, num, unavailableBody } from '../page-parts.mjs';
 import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine } from '../detail-parts.mjs';
 import { stripHtml } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
+import { fixLinks } from '../link-fix.mjs';
 import { ourProjectUnits } from '../our-projects.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
@@ -78,6 +79,8 @@ export default async function project({ lang, params, rawPath, url }) {
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3 }) : { html: '', toc: '' };
+  art.html = await fixLinks(art.html, lang); // src/link-fix.mjs
+  for (const q of m.faq) q.a = await fixLinks(q.a, lang);
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
   // 11/12 interlink: trang du an thuong (khong ?pp=1) cua du an co can Property Plus van hanh -> ghi chu + link sang cac can do / trang Du an cua chung toi.
