@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN, img, imgSmall, districtShort, priceTop } from './util.mjs';
+import { WIDE_BOX } from './api.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const FILE = path.join(DATA, 'apt-index.json');
@@ -78,17 +79,25 @@ export function projectPath(it, lang) {
 
 // URL du an tieng Nhat: web chinh + Admin dung slug theo TEN TIENG NHAT (vd ".../-199", ".../mirr-apartment-931"), khac slug EN
 // o ~10% du an (59/564, kiem 10/12/2026). Lay tu sitemap_products cua Admin (cung nguon voi web chinh) moi lan dung chi muc.
-async function jaProjectPaths() {
+// 11/12/2026: lay ca 3 ngon ngu (smPath) - du an CHUA CO CAN trong chi muc truoc day nhan moi alias, alias nao cung tu canonical
+// (vd The Authentic: "the-authentic-280" va "the-authentic-haseko-280" deu 200) -> nay canonical + hreflang theo sitemap Admin.
+async function sitemapProjectPaths() {
   const r = await fetch(`${ADMIN}/sitemaps/sitemap_products.xml`, { headers: { Accept: 'application/xml, text/xml', 'User-Agent': UA }, redirect: 'manual', signal: AbortSignal.timeout(25000) });
   if (r.status !== 200) throw new Error('HTTP ' + r.status);
-  const out = {};
-  for (const m of (await r.text()).matchAll(/<loc>\s*https?:\/\/[^/<]+\/ja\/([^<]+?)\s*<\/loc>/g)) {
-    let p = cleanHref(m[1].replace(/&amp;/g, '&')).replace(/\/+$/, '');
+  const out = { vi: {}, en: {}, ja: {} };
+  for (const m of (await r.text()).matchAll(/<loc>\s*https?:\/\/[^/<]+\/(vi|en|ja)\/([^<]+?)\s*<\/loc>/g)) {
+    let p = cleanHref(m[2].replace(/&amp;/g, '&')).replace(/\/+$/, '');
     try { p = decodeURIComponent(p); } catch { /* giu nguyen */ }
     const id = /-(\d+)$/.exec(p);
-    if (id && p.split('/').length === 4) out[id[1]] = p;
+    if (id && p.split('/').length === 4) out[m[1]][id[1]] = p;
   }
   return out;
+}
+/** Duong dan du an trong sitemap Admin (cung URL web chinh dang dung), '' neu khong co. */
+export function sitemapProjectPath(pid, lang) {
+  if (!state) state = load();
+  const p = state?.smPath?.[lang]?.[pid] || (lang === 'ja' ? state?.jaPath?.[pid] : '');
+  return p ? `/${lang}/${p}` : '';
 }
 
 // ---------- Dung chi muc ----------
@@ -126,7 +135,7 @@ async function build() {
   // hop 2 luot bat ky = 2161 = hop 3 luot). Vd. du an 2012 (1 can) bi coi la "vo" -> noindex + roi khoi sitemap.
   // -> quet luot chinh "moi nhat" (giu thu tu hien thi) + 1 luot "gia tang dan" chi de bu can bi sot.
   const sweep = async (sortType) => {
-    const base = { province: 'Hà Nội', apartmentTypeList: '1,2', price_sort_type: sortType };
+    const base = { province: 'Hà Nội', apartmentTypeList: '1,2', price_sort_type: sortType, ...WIDE_BOX }; // khung rong: xem WIDE_BOX (api.mjs)
     const first = await post('en', { ...base, skip: 0 });
     const total = Number(first?.total_count) || 0;
     if (!total) throw new Error('total 0');
@@ -161,11 +170,11 @@ async function build() {
   // Du an moi chua co trong danh ba -> lay duong dan VI that (1 lan goi / du an)
   const missing = [...new Set(items.filter((x) => !directory().viPath.has(x.pid)).map((x) => x.pid))].slice(0, 40);
   for (const pid of missing) {
-    try { const r = await post('vi', { apartmentTypeList: '1,2', project_id: pid, skip: 0 }); const h = String(r?.listApartments?.[0]?.urlHerf || '').replace(/^\/+|\/+$/g, ''); if (h) viFallback.set(pid, h); } catch { /* bo qua */ }
+    try { const r = await post('vi', { apartmentTypeList: '1,2', project_id: pid, skip: 0, ...WIDE_BOX }); const h = String(r?.listApartments?.[0]?.urlHerf || '').replace(/^\/+|\/+$/g, ''); if (h) viFallback.set(pid, h); } catch { /* bo qua */ }
   }
-  let jaPath = state?.jaPath || {};
-  try { const j = await jaProjectPaths(); if (Object.keys(j).length > 100) jaPath = j; } catch (e) { console.warn('[index] URL du an JA:', e.message); }
-  const out = { built: Date.now(), total, items, viFallback: Object.fromEntries(viFallback), jaPath };
+  let jaPath = state?.jaPath || {}, smPath = state?.smPath || null;
+  try { const s = await sitemapProjectPaths(); if (Object.keys(s.ja).length > 100 && Object.keys(s.vi).length > 100) { smPath = s; jaPath = s.ja; } } catch (e) { console.warn('[index] URL du an (sitemap Admin):', e.message); }
+  const out = { built: Date.now(), total, items, viFallback: Object.fromEntries(viFallback), jaPath, smPath };
   try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(out)); } catch (e) { console.warn('[index] save', e.message); }
   console.log(`[index] ${items.length} can (${total} dong API), ${pages.length} lan goi (${extra.length} luot bu), ${Math.round((Date.now() - t0) / 1000)}s`);
   return out;
@@ -176,7 +185,7 @@ function load() {
     const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
     for (const [k, v] of Object.entries(j.viFallback || {})) viFallback.set(Number(k), v);
     // Ban luu truoc 10/12/2026 (1 luot quet, chua co URL du an JA): van dung tam nhung lam moi ngay.
-    if (j.items?.length && !j.jaPath) j.stale = true;
+    if (j.items?.length && (!j.jaPath || !j.smPath)) j.stale = true;
     return j.items?.length ? j : null;
   } catch { return null; }
 }

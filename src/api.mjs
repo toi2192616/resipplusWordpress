@@ -113,7 +113,12 @@ export const HANOI = { alias: 'ha-noi', vi: 'Hà Nội', en: 'Hanoi', ja: 'ハ�
  * 1 lan goi Apartment/_GetApartments (12 can). f: bo loc API da chuan hoa.
  * Luon ep apartmentTypeList "1,2" (bo biet thu).
  */
-export const getApartmentsRaw = (lang, f) => apiPost(`${lang}/Apartment/_GetApartments`, { ...f, apartmentTypeList: '1,2' }, 300, 20000);
+// 11/12/2026: _GetApartments KHONG co ne/sw tu loc theo 1 khung toa do ngam quanh trung tam Ha Noi (giong Office/_GetOffices, xem
+// inc/api-client.php PPLUS_WIDE_BOUNDS cua web Office) -> bo sot can o toa xa trung tam (Long Bien, Gia Lam...): Ha Noi 2590 dong
+// -> 2633 dong khi gui khung rong (+~40 can, vd 3 can The Authentic Haseko). Luon gui khung ca nuoc khi khong co khung rieng.
+export const WIDE_BOX = { ne_lat: 23.5, ne_lng: 110, sw_lat: 8, sw_lng: 102 };
+export const withBox = (b) => (b && b.ne_lat != null ? b : { ...b, ...WIDE_BOX });
+export const getApartmentsRaw = (lang, f) => apiPost(`${lang}/Apartment/_GetApartments`, { ...withBox(f), apartmentTypeList: '1,2' }, 300, 20000);
 
 /** Ban JA: alias du an trong urlHerf hay bi rac ("--"). Lay alias EN cung can (theo id) tu 1 lan goi EN song song. */
 export function jaPathFixer(enItems) {

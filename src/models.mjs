@@ -1,7 +1,7 @@
 // Du lieu da chuan hoa cho trang can ho / toa nha / khu vuc (tach khoi phan hien thi). Moi ham tra { status } khi khong render duoc:
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
-import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index } from './apt-index.mjs';
+import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
 import { noteProjectRobots } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
@@ -139,10 +139,12 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   if (!pd?.projectId || Number(pd.projectResiType) === 3) { if (d !== undefined) noteProjectRobots(lang, id, true); return { status: 404 }; }
   const units = unitsOfProject(id);
   const u0 = units[0];
-  let canonical = u0 ? projectPath(u0, lang) : rawPath;
-  if (canonical && canonical !== rawPath && u0) return { redirect: canonical };
+  // Chua co can trong chi muc -> URL theo sitemap Admin (11/12/2026; truoc day moi alias deu 200 + tu canonical = trang trung lap).
+  const smp = u0 ? '' : sitemapProjectPath(id, lang);
+  let canonical = u0 ? projectPath(u0, lang) : smp || rawPath;
+  if (canonical && canonical !== rawPath && (u0 || smp)) return { redirect: canonical };
   if (!canonical) canonical = rawPath;
-  const alts = u0 ? Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, projectPath(u0, l)]).filter(([, p]) => okPath(p))) : {};
+  const alts = Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, u0 ? projectPath(u0, l) : sitemapProjectPath(id, l)]).filter(([, p]) => okPath(p)));
   const ds = d.dataSelected || {};
   const lat = Number(pd.lat) || 0, lng = Number(pd.lng) || 0;
   const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', id).catch(() => null);
