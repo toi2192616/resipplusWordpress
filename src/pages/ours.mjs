@@ -15,6 +15,7 @@ import { gallery, priceCard, viewingBlock, contactPhone } from '../detail-parts.
 import { plate } from '../finder-view.mjs';
 import { ourData, ourNames } from '../our-projects.mjs';
 import { oursMedia } from '../ours-media.mjs';
+import { clientsList } from './home.mjs';
 
 const sv = (d) => `<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ic = {
@@ -143,6 +144,14 @@ export default async function ours({ lang }) {
     </dl>
   </section>`;
 
+  // 11/12: khach nuoc ngoai (nhat la khach Nhat) xem ky "ai da thue qua cong ty nay" -> dai logo khach hang ngay truoc FAQ/form.
+  // Tieu de noi "qua Property Plus" (moi dong san pham), khong ngu y cac cong ty nay o trong cac can tu van hanh.
+  const clientsSec = `<section class="dsec ours__cli" aria-labelledby="ours-cli">
+    <h2 id="ours-cli" class="dsec__h">${t('Doanh nghiệp đã thuê nhà qua Property Plus', 'Companies whose people rent through Property Plus', 'プロパティプラスをご利用いただいている企業様')}</h2>
+    <p class="ours__lead">${t('Từ năm 2011, hơn 1.000 khách thuê từ các tập đoàn Nhật Bản và quốc tế đã chọn Property Plus.', 'Since 2011, more than 1,000 residents from Japanese and international companies have chosen Property Plus.', '2011年の創業以来、日系企業をはじめ各国企業の1,000名以上のお客様にご利用いただいております。')}</p>
+    ${clientsList()}
+  </section>`;
+
   const faq = [
     [t('Dự án của Property Plus khác căn hộ dịch vụ thế nào?', 'How is this different from a serviced apartment?', 'サービスアパートとはどう違うのですか？'),
       t('Căn hộ nằm trong các khu chung cư cao cấp nên rộng rãi hơn và có đủ tiện ích của cả khu. Dịch vụ buồng phòng, internet, truyền hình, bảo trì và hỗ trợ 24/7 do Property Plus vận hành như một căn hộ dịch vụ.', 'The homes are in premium condominiums, so they are larger and share the whole complex’s facilities. Housekeeping, internet, TV, repairs and 24/7 support are run by Property Plus, as in a serviced apartment.', '高級コンドミニアム内のお部屋のため広く、敷地内の施設もご利用いただけます。清掃・インターネット・テレビ・メンテナンス・24時間サポートは、サービスアパートと同様にプロパティプラスが運営いたします。')],
@@ -173,6 +182,7 @@ export default async function ours({ lang }) {
   ${where}
   <div class="wrap ours__tail">
     ${stats}
+    ${clientsSec}
     ${faqHtml}
     ${viewingBlock(lang, { subject: T(COPY.menu), source: p.ours })}
   </div>
@@ -187,7 +197,7 @@ export default async function ours({ lang }) {
     canonical: p.ours, alts: { vi: paths('vi').ours, en: paths('en').ours, ja: paths('ja').ours }, robots: ROBOTS_INDEX,
     image: media.video ? `https://i.ytimg.com/vi/${media.video}/maxresdefault.jpg` : media.photos[0]?.big || shown.find((x) => x.photo)?.photo,
     nav: 'ours', map: pins.length > 0 ? 'lazy' : false, body,
-    css: ['detail.css', 'map.css', 'service.css', 'pages.css'], js: ['detail.js', 'pages.js'], bodyClass: 'pg-ours pg-detail', jsonld: ld,
+    css: ['detail.css', 'map.css', 'service.css', 'pages.css', 'clients.css'], js: ['detail.js', 'pages.js'], bodyClass: 'pg-ours pg-detail', jsonld: ld,
   });
   return { html };
 }

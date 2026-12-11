@@ -1,5 +1,5 @@
 /* Trang noi dung: cam nang (blogs/blog), gioi thieu, lien he, da luu, danh sach toa nha. Mat giay suong, tieu de Prata,
-   vang dong (brass) cho lien ket. Dung chung .dcard, .dsec__h, .urow (detail.css) va .team, .clients (home.css). */
+   vang dong (brass) cho lien ket. Dung chung .dcard, .dsec__h, .urow (detail.css) va .team (home.css); logo khach hang o clients.css. */
 
 .ppage { padding: clamp(28px, 4vw, 48px) 0 clamp(72px, 9vw, 120px); }
 .phead { display: grid; gap: 14px; margin-bottom: clamp(28px, 4vw, 44px); }
@@ -255,3 +255,6 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
   .ours__plates .plate__ph { aspect-ratio: 16 / 10; }
   .ours__map .omap { height: 320px; }
 }
+
+/* 11/12 - Dai logo khach hang tren trang Du an cua chung toi */
+.ours__cli .ours__lead { margin-bottom: 26px; }

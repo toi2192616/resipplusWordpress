@@ -1,0 +1,11 @@
+/* Dai logo khach hang - dung chung trang chu, Gioi thieu, Du an cua chung toi.
+   11/12: luon hien mau (truoc: xam + mo, re chuot moi len mau). Moi logo co width/height rieng trong CLIENTS (home.mjs)
+   theo cung dien tich thi giac; o day chi can giu ti le va canh giua. multiply: nen trang cua anh JPG hoa vao nen giay. */
+.clients { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 22px 36px; }
+.clients li { display: flex; align-items: center; justify-content: center; min-height: 66px; }
+.clients img { display: block; max-width: 100%; height: auto; mix-blend-mode: multiply; }
+@media (max-width: 560px) { /* 3 logo/hang, nho lai ~70% de dai logo khong dai qua tren dien thoai */
+  .clients { gap: 14px 18px; }
+  .clients li { min-height: 0; flex: 0 1 calc((100% - 36px) / 3); }
+  .clients img { max-height: 46px; object-fit: contain; }
+}

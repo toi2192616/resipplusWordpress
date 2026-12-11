@@ -15,13 +15,20 @@ import { districtHref as distHref } from '../detail-parts.mjs';
 import { icon, num, perMonth } from '../page-parts.mjs';
 import { asset } from '../assets.mjs';
 
-// Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang) - kich thuoc that de tranh nhay bo cuc.
+// Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang).
+// 11/12: anh da cat sat vien trang; [file, ten cong ty (alt), rong, cao hien thi] - kich thuoc chia theo cung "dien tich thi giac"
+// (logo dai -> rong hon, logo vuong -> cao hon) de logo nao cung de doc; luon hien mau (bo hieu ung xam -> re chuot moi len mau).
 export const CLIENTS = [
-  ['1.jpg', 225, 225], ['2.jpg', 242, 208], ['3.jpg', 225, 225], ['4.jpg', 368, 367], ['5.jpg', 225, 225], ['6.jpg', 225, 225],
-  ['7.jpg', 225, 225], ['8.png', 218, 151], ['9.jpg', 225, 225], ['10.jpg', 225, 225], ['11.png', 250, 156], ['13.png', 303, 318],
-  ['14.jpg', 225, 225], ['15.jpg', 225, 225], ['16.png', 357, 141], ['17.jpg', 225, 225], ['18.jpg', 225, 225], ['19.jpg', 300, 240],
-  ['21.jpg', 225, 225], ['22.jpg', 225, 225], ['23.jpg', 225, 225],
+  ['17.jpg', 'Toyota', 73, 63], ['22.jpg', 'Panasonic', 115, 40], ['7.jpg', 'Canon', 129, 36], ['18.jpg', 'Mitsubishi Electric', 70, 66],
+  ['2.jpg', 'Nissan', 73, 63], ['10.jpg', 'Daikin', 131, 35], ['11.png', 'Denso', 103, 45], ['19.jpg', 'Mizuho', 64, 51],
+  ['13.png', 'EY', 56, 59], ['3.jpg', 'JICA', 79, 58], ['1.jpg', 'Brother', 103, 45], ['14.jpg', 'HOYA', 122, 38],
+  ['15.jpg', 'Idemitsu', 119, 39], ['12.png', 'ENEOS', 58, 57], ['16.png', 'J-POWER', 107, 43], ['5.jpg', 'Nikkiso', 108, 43],
+  ['4.jpg', 'Mitsubishi Aircraft Corporation', 72, 64], ['9.jpg', 'Hyundai TC Motor', 77, 60], ['8.png', 'Cathay Life', 81, 56],
+  ['23.jpg', 'Fubon Bank', 108, 42], ['21.jpg', 'Nittan', 137, 34], ['20.png', 'Nissan Automotive Technology Vietnam', 94, 49],
+  ['6.jpg', 'British Vietnamese International School Hanoi', 106, 72],
 ];
+/** Dai logo khach hang (trang chu, Gioi thieu, Du an cua chung toi) - CSS o clients.css. */
+export const clientsList = () => `<ul class="clients">${CLIENTS.map(([f, n, w, h]) => `<li><img src="/assets/img/clients/${f}" alt="${n}" width="${w}" height="${h}" loading="lazy" decoding="async"></li>`).join('')}</ul>`;
 
 const median = (a) => { if (!a.length) return 0; const s = a.slice().sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
 const round50 = (n) => Math.round(n / 50) * 50;
@@ -231,7 +238,7 @@ export default async function home({ lang }) {
     <div class="hsec__head">
       <h2 id="h-clients" class="hsec__h">${t('Khách hàng của chúng tôi', 'Residents from these companies', 'ご利用いただいている企業様')}</h2>
     </div>
-    <ul class="clients">${CLIENTS.map(([f, w, hh]) => `<li><img src="/assets/img/clients/${f}" alt="" width="${w}" height="${hh}" loading="lazy" decoding="async"></li>`).join('')}</ul>
+    ${clientsList()}
     ${press.length ? `<h3 class="hsec__h3">${t('Báo chí nói về Property Plus', 'Property Plus in the press', 'メディア掲載')}</h3>
     <ul class="press">${press.map((x) => `<li class="press__i"><span class="press__ph"><img src="${esc(img(x.img))}" alt="" width="400" height="250" loading="lazy" decoding="async"></span><p>${esc(x.title)}</p></li>`).join('')}</ul>` : ''}
   </div>
@@ -266,7 +273,7 @@ export default async function home({ lang }) {
       `Condominiums and serviced apartments for rent in Tay Ho, Ba Dinh, Hoan Kiem and Hai Ba Trung, updated ${mm}/${yy}. No brokerage fee, Japanese and English-speaking consultants.`,
       `タイホー、バーディン、ホアンキエム、ハイバチュンの賃貸コンドミニアム・サービスアパートを${yy}年${Number(mm)}月に更新いたしました。仲介手数料無料、日本語でご案内いたします。`),
     canonical: p.home, alts: { vi: paths('vi').home, en: paths('en').home, ja: paths('ja').home }, robots: ROBOTS_INDEX,
-    nav: 'home', map: true, body, css: ['map.css', 'home.css'], js: ['home.js'], bodyClass: 'pg-home',
+    nav: 'home', map: true, body, css: ['map.css', 'home.css', 'clients.css'], js: ['home.js'], bodyClass: 'pg-home',
     jsonld: [ldOrganization(lang)],
   });
   return { html };

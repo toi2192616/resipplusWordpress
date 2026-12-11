@@ -6,7 +6,7 @@ import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, ldOrganization } from '../seo.mjs';
 import { getAbout } from '../api.mjs';
 import { icon, num } from '../page-parts.mjs';
-import { CLIENTS } from './home.mjs';
+import { clientsList } from './home.mjs';
 
 export default async function about({ lang }) {
   const t = tFor(lang), p = paths(lang);
@@ -65,7 +65,7 @@ export default async function about({ lang }) {
     <section class="asec" aria-labelledby="a-cli">
       <h2 id="a-cli" class="asec__h">${t('Khách hàng của chúng tôi', 'Residents from these companies', 'ご利用いただいている企業様')}</h2>
       <p class="asec__p">${t('Khách hàng đến từ các tập đoàn và nhiều quốc gia; hơn 1.000 khách hàng đã tin dùng dịch vụ của Property Plus.', 'Our clients come from corporations and countries around the world; more than 1,000 have trusted Property Plus with their home.', '世界各国の企業・国籍のお客様に、これまで1,000名以上ご利用いただいております。')}</p>
-      <ul class="clients">${CLIENTS.map(([f, w, h]) => `<li><img src="/assets/img/clients/${f}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async"></li>`).join('')}</ul>
+      ${clientsList()}
     </section>
     ${acts.length ? `<section class="asec" aria-labelledby="a-act">
       <h2 id="a-act" class="asec__h">${t('Hoạt động của Property Plus', 'Life at Property Plus', 'プロパティプラスの活動')}</h2>
@@ -79,7 +79,7 @@ export default async function about({ lang }) {
     title: t('Công ty bất động sản ở Hà Nội | Property Plus', 'Real estate agency in Hanoi | PROPERTY PLUS', 'ハノイの不動産会社｜Property Plus'),
     desc: t('Property Plus (thành lập năm 2011) tư vấn, quản lý và cho thuê căn hộ, căn hộ dịch vụ cao cấp cho người nước ngoài tại Hà Nội. Xem tầm nhìn và đội ngũ.', 'Founded in 2011, Property Plus advises on, manages and leases apartments and premium serviced apartments for foreigners in Hanoi. Meet our team.', '2011年設立のプロパティプラスは、ハノイで外国人の方向けのアパート・高級サービスアパートのご紹介と管理を行っております。弊社の強みや理念、スタッフをご紹介いたします。'),
     canonical: p.about, alts: { vi: paths('vi').about, en: paths('en').about, ja: paths('ja').about }, robots: ROBOTS_INDEX,
-    nav: 'about', body, css: ['home.css', 'pages.css'], bodyClass: 'pg-about', jsonld: [ldBreadcrumb(crumbs), ldOrganization(lang)],
+    nav: 'about', body, css: ['home.css', 'pages.css', 'clients.css'], bodyClass: 'pg-about', jsonld: [ldBreadcrumb(crumbs), ldOrganization(lang)],
   });
   return { html };
 }
