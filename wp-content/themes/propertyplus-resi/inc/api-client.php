@@ -1166,6 +1166,32 @@ function pplus_get_home_apartment_groups(array $groups): array {
  * (xac nhan qua curl truc tiep voi "take"/"pageSize"/"limit" - deu bi bo qua, luon 12) nen ham nay
  * van phai GOI NHIEU LAN de gom du "$per_page" muc, KHONG the chi doi so lan goi.
  */
+/**
+ * 11/12/2026: Apartment/_GetApartments KHONG co ne/sw tu loc theo 1 khung toa do NGAM quanh trung tam
+ * Ha Noi (lat 20.975-21.082, lng 105.737-105.872 - giong Office/_GetOffices, xem PPLUS_WIDE_BOUNDS cua
+ * web Office) -> bo sot can o toa xa trung tam. Vd The Authentic Haseko (Long Bien, project_id 280,
+ * 3 can dang web): {project_id:280} = 0 can -> trang toa nha hien "0 cho o"; them khung rong = 3.
+ * Ca Ha Noi: 2590 -> 2633 dong (+38 can, sitemap cung thieu cac URL nay).
+ * Doi sang khung rong khi filter CHUA co du 4 so HOAC dang mang dung 4 so MAC DINH cua API (Project/Detail
+ * va Reference/GetIndex tra san ne 21.08194/105.87245, sw 20.97507/105.73718 cho MOI toa/khu vuc = chinh khung
+ * ngam tren - trang toa nha The Authentic gui lai 4 so nay nen van 0 can). Khung zone cua khu vuc va vung ban do
+ * nguoi dung chon (so khac) giu nguyen.
+ */
+const PPLUS_APT_WIDE_BOX = ['ne_lat' => 23.5, 'ne_lng' => 110.0, 'sw_lat' => 8.0, 'sw_lng' => 102.0];
+const PPLUS_APT_API_DEFAULT_BOX = ['ne_lat' => 21.0819378085987, 'ne_lng' => 105.87245158252, 'sw_lat' => 20.975065032327, 'sw_lng' => 105.73718241748];
+function pplus_apartment_filter_with_box(array $filter): array {
+    $is_default = true;
+    foreach (PPLUS_APT_API_DEFAULT_BOX as $k => $v) {
+        if (!isset($filter[$k]) || $filter[$k] === '' || !is_numeric($filter[$k])) {
+            return array_merge($filter, PPLUS_APT_WIDE_BOX);
+        }
+        if (abs((float) $filter[$k] - $v) > 0.00001) {
+            $is_default = false;
+        }
+    }
+    return $is_default ? array_merge($filter, PPLUS_APT_WIDE_BOX) : $filter;
+}
+
 function pplus_get_apartment_list(array $filter, int $skip, int $price_sort_type, int $per_page = 12): array {
     $lang = pplus_current_lang();
     $api_page_size = 12; // CO DINH phia API that, KHONG doi duoc - xem docblock ham nay.
@@ -1189,6 +1215,7 @@ function pplus_get_apartment_list(array $filter, int $skip, int $price_sort_type
     if ($zone_bounds !== null) {
         $filter = array_merge($filter, $zone_bounds);
     }
+    $filter = pplus_apartment_filter_with_box($filter);
 
     // So lan goi API that can de gom du "$per_page" can SAU KHI loc trung du an - giu dung ty le
     // "2x" cua ban goc (12 muc dich -> 2 lan goi 12/lan = 24 tho), tang theo khi "$per_page" lon

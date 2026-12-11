@@ -169,11 +169,12 @@ function pplus_sitemap_step(): void {
         }
 
         if ($state['phase'] === 'apartments') {
-            $data  = pplus_api_post_json("{$lang}/Apartment/_GetApartments", [
+            // 11/12/2026: kem khung rong - thieu ne/sw API bo sot ~38 can o toa xa trung tam (xem pplus_apartment_filter_with_box()).
+            $data  = pplus_api_post_json("{$lang}/Apartment/_GetApartments", pplus_apartment_filter_with_box([
                 'skip'              => (int) $state['skip'],
                 'price_sort_type'   => 2,
                 'apartmentTypeList' => '1,2',
-            ], 0);
+            ]), 0);
             $items = $data['result']['listApartments'] ?? [];
             $total = (int) ($data['result']['total_count'] ?? 0);
             foreach ($items as $it) {
