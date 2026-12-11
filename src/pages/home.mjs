@@ -213,7 +213,7 @@ export default async function home({ lang }) {
       <h2 id="h-svc" class="hsec__h">${t('Chăm sóc nơi bạn ở, không chỉ tìm căn', 'Looked after, not just let', 'お部屋探しから、ご入居後まで')}</h2>
       ${'' /* "1.000+": trang Gioi thieu dang chay ghi 1150 khach hang (theme WP page-about.php); thanh lap 2011. */}
       <p class="hsec__p">${t('Từ năm 2011, hơn 1.000 khách hàng từ các tập đoàn trên khắp thế giới đã thuê nhà qua Property Plus.', 'Since 2011, more than 1,000 residents from companies around the world have rented their Hanoi home through Property Plus.', '2011年の設立以来、世界各国の企業にお勤めの1,000名以上のお客様にプロパティプラスをご利用いただいております。')}</p>
-      <a class="btn btn--line svc__cta" href="${esc(p.about)}">${t('Về chúng tôi', 'About us', '会社概要')}</a>
+      <p class="svc__ctas"><a class="btn btn--line svc__cta" href="${esc(p.ours)}">${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</a><a class="btn btn--line svc__cta" href="${esc(p.about)}">${t('Về chúng tôi', 'About us', '会社概要')}</a></p>
     </div>
     <ul class="svc__list">${svc.map(([a, b]) => `<li class="svc__i"><h3 class="svc__h">${esc(a)}</h3><p>${esc(b)}</p></li>`).join('')}</ul>
   </div>

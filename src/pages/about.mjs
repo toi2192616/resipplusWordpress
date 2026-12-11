@@ -7,6 +7,7 @@ import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, ldOrganization } from '../seo.m
 import { getAbout } from '../api.mjs';
 import { icon, num } from '../page-parts.mjs';
 import { clientsList } from './home.mjs';
+import { svcHref } from '../svc-data.mjs';
 
 export default async function about({ lang }) {
   const t = tFor(lang), p = paths(lang);
@@ -49,6 +50,7 @@ export default async function about({ lang }) {
     <section class="asec asec--split" aria-labelledby="a-diff">
       <h2 id="a-diff" class="asec__h">${t('Property Plus có gì khác biệt?', 'What makes Property Plus different', 'プロパティプラスの強み')}</h2>
       <ul class="nlist">${diff.map(([h, d]) => `<li><h3>${esc(h)}</h3><p>${esc(d)}</p></li>`).join('')}</ul>
+      <p class="asec__links"><a class="link" href="${esc(p.list)}">${t('Tìm căn hộ cho thuê', 'Find an apartment', '賃貸物件を探す')} ${icon.arrow}</a><a class="link" href="${esc(p.ours)}">${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')} ${icon.arrow}</a><a class="link" href="${esc(svcHref(lang, 'service', 1))}">${t('Dịch vụ quản lý', 'Our management service', '管理サービス')} ${icon.arrow}</a></p>
     </section>
     <section class="asec" aria-labelledby="a-vmm">
       <h2 id="a-vmm" class="asec__h">${t('Tầm nhìn, phương châm, sứ mệnh', 'Vision, motto and mission', 'ビジョン・モットー・ミッション')}</h2>

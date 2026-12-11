@@ -12,7 +12,9 @@ import { esc } from '../util.mjs';
 import { usdRange } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, safeJson, abs } from '../seo.mjs';
+import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, safeJson, abs, ORIGIN, ldOrganization } from '../seo.mjs';
+import { unitsOfProject, projectPath } from '../apt-index.mjs';
+import { svcMenu } from '../svc-data.mjs';
 import { icon, num, perMonth } from '../page-parts.mjs';
 import { gallery, priceCard, viewingBlock, contactPhone } from '../detail-parts.mjs';
 import { plate } from '../finder-view.mjs';
@@ -31,6 +33,10 @@ const ic = {
   building: sv('<path d="M6 28V6l10-3v25M16 10h10v18M4 28h24"/><path d="M10 10h2M10 15h2M10 20h2M20 15h2M20 20h2"/>'),
   phone: sv('<path d="M7 5h5l2 6-3 2a15 15 0 0 0 8 8l2-3 6 2v5a2 2 0 0 1-2 2A21 21 0 0 1 5 7a2 2 0 0 1 2-2"/>'),
 };
+
+// 11/12 interlink: ten toa can ho dich vu 5 sao trong the "Ba lua chon" -> link trang toa nha (id du an Admin). Toa khong con can trong
+// chi muc -> chu thuong. Ten JA theo cach viet dang dung trong bai.
+const FIVE = [[80, 'Lotte', 'ロッテ'], [300, 'Fraser Suites', 'フレイザースイート'], [928, 'Somerset Grand', 'サマセットグランド'], [49, 'Pan Pacific', 'パンパシフィック'], [38, 'Oakwood', 'オークウッド']];
 
 const COPY = {
   title: ['Dự Án Của Chúng Tôi – Chung Cư Cao Cấp Kèm Dịch Vụ | Property Plus', 'Our Residences – Serviced Condominiums in Hanoi | Property Plus', '自社運営物件｜ハノイの高級コンドミニアム（清掃・サポート付き）｜Property Plus'],
@@ -99,12 +105,13 @@ export default async function ours({ lang }) {
     <p class="ours__jump"><a class="btn btn--gold" href="#ours-prj">${icon.pin}<span>${t('Xem các dự án trên bản đồ', 'See the residences on the map', '地図でプロジェクトを見る')}</span>${icon.arrow}</a></p>
   </header>`;
 
+  const fiveLinks = FIVE.map(([pid, en, ja]) => { const it = unitsOfProject(pid)[0]; const href = it ? projectPath(it, lang) : ''; const n = esc(lang === 'ja' ? ja : en); return href ? `<a href="${esc(href)}">${n}</a>` : n; }).join(lang === 'ja' ? '、' : ', ');
   const go = (href, label) => `<a class="link ours__go" href="${esc(href)}">${label} ${icon.arrow}</a>`;
   const middle = `<section class="dsec" aria-labelledby="ours-mid">
     <h2 id="ours-mid" class="dsec__h">${t('Ba lựa chọn, một đầu mối', 'Three ways to live, one team to call', '3つの住まい方を、ひとつの窓口で')}</h2>
     <p class="ours__lead">${t('Dù bạn chọn căn hộ dịch vụ 5 sao, chung cư cao cấp hay căn do Property Plus vận hành, chuyên viên của chúng tôi đều tìm căn, đi cùng bạn đến xem và hỗ trợ đến khi ký hợp đồng. Người thuê không mất phí môi giới.', 'Whether you choose a five-star serviced apartment, a premium condominium or a home run by Property Plus, our consultants find the home, take you to see it and support you through to the lease. There is no brokerage fee for tenants.', '五つ星のサービスアパート、高級コンドミニアム、プロパティプラス運営のお部屋。いずれをお選びいただいても、担当者がお部屋探しから内見のご同行、ご契約までサポートいたします。借主様の仲介手数料は無料です。')}</p>
     <ul class="ours__mid">
-      <li><h3>${t('Căn hộ dịch vụ 5 sao', 'Five-star serviced apartments', '五つ星サービスアパート')}</h3><p>${t('Lotte, Fraser, Somerset, Pan Pacific, Oakwood… với dịch vụ và tiện ích chuẩn khách sạn.', 'Lotte, Fraser, Somerset, Pan Pacific, Oakwood… with hotel-standard service and facilities.', 'ロッテ、フレイザー、サマセット、パンパシフィック、オークウッドなど。ホテル水準のサービスと設備がそろっております。')}</p>${go(`${p.list}?apartment_type=1`, t('Xem căn hộ dịch vụ', 'See serviced apartments', 'サービスアパートを見る'))}</li>
+      <li><h3>${t('Căn hộ dịch vụ 5 sao', 'Five-star serviced apartments', '五つ星サービスアパート')}</h3><p>${t(`${fiveLinks}… với dịch vụ và tiện ích chuẩn khách sạn.`, `${fiveLinks}… with hotel-standard service and facilities.`, `${fiveLinks}など。ホテル水準のサービスと設備がそろっております。`)}</p>${go(`${p.list}?apartment_type=1`, t('Xem căn hộ dịch vụ', 'See serviced apartments', 'サービスアパートを見る'))}</li>
       <li class="is-ours"><p class="ours__tag">Property Plus</p><h3>${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</h3><p>${t('Căn chung cư cao cấp rộng rãi tại những địa chỉ tốt nhất, dịch vụ do Property Plus vận hành, giá thuê theo gói dịch vụ bạn chọn.', 'A spacious home in a premium condominium at the best addresses, with service run by Property Plus and a rent that follows the services you choose.', '一等地の高級コンドミニアムの広いお部屋に、プロパティプラスが運営するサービスを。賃料はお選びいただくサービスに応じて決まります。')}</p>${go('#ours-prj', t('Xem các dự án', 'See our residences', 'プロジェクトを見る'))}</li>
       <li><h3>${t('Chung cư cao cấp', 'Premium condominiums', '高級コンドミニアム')}</h3><p>${t('Căn tại Vinhomes, Ciputra, Sun Grand City… thuê trực tiếp từ chủ nhà; chúng tôi tìm căn, thương lượng và hỗ trợ hợp đồng.', 'Homes in Vinhomes, Ciputra, Sun Grand City… rented directly from the owner; we find the home, negotiate and help with the lease.', 'ビンホームズ、シプトラ、サングランドシティなどのお部屋を、オーナー様から直接お借りいただけます。お部屋探しから条件交渉、ご契約まで当社がサポートいたします。')}</p>${go(`${p.list}?apartment_type=2`, t('Xem chung cư', 'See condominiums', 'コンドミニアムを見る'))}</li>
     </ul>
@@ -119,6 +126,7 @@ export default async function ours({ lang }) {
     <p class="ours__lead">${t('Bạn chọn những dịch vụ cần dùng, tất cả gộp vào một khoản thuê mỗi tháng để bạn ở ngay từ ngày đầu.', 'Choose the services you need and they all go into one monthly rent, ready from the first day.', '必要なサービスをお選びいただくと、すべてを毎月ひとつの賃料にまとめ、ご入居初日からご利用いただけます。')}</p>
     <ul class="ours__inc">${INCLUDED.map(([k, n, note]) => `<li><span class="ours__inc-ic">${ic[k]}</span><span class="ours__inc-b"><span class="ours__inc-n">${icon.check}${esc(T(n))}</span><span class="ours__inc-v">${esc(T(note))}</span></span></li>`).join('')}</ul>
     <p class="ours__note">${t('Dịch vụ cụ thể của từng căn được ghi ở trang chi tiết căn hộ.', 'Each home’s page lists exactly what its rent includes.', '各お部屋に含まれるサービスは、お部屋のページに明記しております。')}</p>
+    <p class="ours__more"><span>${t('Xem cách chúng tôi làm:', 'How we do it:', 'サービスの詳細：')}</span>${svcMenu(lang, 'service').slice(0, 3).map((x) => `<a class="link" href="${esc(x.href)}">${esc(x.label)}</a>`).join('')}</p>
     ${vids}
   </section>`;
 
@@ -158,6 +166,7 @@ export default async function ours({ lang }) {
     <h2 id="ours-cli" class="dsec__h">${t('Doanh nghiệp đã thuê nhà qua Property Plus', 'Companies whose people rent through Property Plus', 'プロパティプラスをご利用いただいている企業様')}</h2>
     <p class="ours__lead">${t('Từ năm 2011, hơn 1.000 khách thuê từ các tập đoàn Nhật Bản và quốc tế đã chọn Property Plus.', 'Since 2011, more than 1,000 residents from Japanese and international companies have chosen Property Plus.', '2011年の創業以来、日系企業をはじめ各国企業の1,000名以上のお客様にご利用いただいております。')}</p>
     ${clientsList()}
+    <p class="ours__more ours__more--c"><a class="link" href="${esc(p.about)}">${t('Về Property Plus', 'About Property Plus', 'プロパティプラスについて')} ${icon.arrow}</a></p>
   </section>`;
 
   const faq = [
@@ -202,6 +211,18 @@ export default async function ours({ lang }) {
 
   const ld = [ldBreadcrumb(crumbs),
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
+  // GEO 11/12: thuc the cong ty + dich vu (3 dong san pham) de cong cu AI tra loi dung "Property Plus lam gi".
+  ld.push(ldOrganization(lang), {
+    '@context': 'https://schema.org', '@type': 'Service', '@id': abs(p.ours) + '#service', url: abs(p.ours),
+    name: t('Cho thuê căn hộ cho người nước ngoài tại Hà Nội', 'Apartment rental for expatriates in Hanoi', 'ハノイの外国人向け賃貸アパート'),
+    serviceType: 'Apartment rental', provider: { '@id': ORIGIN + '/#organization' }, areaServed: { '@type': 'City', name: 'Hanoi' },
+    availableLanguage: ['Vietnamese', 'English', 'Japanese'],
+    hasOfferCatalog: { '@type': 'OfferCatalog', name: t('Ba lựa chọn, một đầu mối', 'Three ways to live, one team to call', '3つの住まい方を、ひとつの窓口で'), itemListElement: [
+      [t('Căn hộ dịch vụ 5 sao', 'Five-star serviced apartments', '五つ星サービスアパート'), `${p.list}?apartment_type=1`],
+      [t('Căn hộ do Property Plus vận hành', 'Homes run by Property Plus', 'プロパティプラス運営のお部屋'), p.ours],
+      [t('Chung cư cao cấp', 'Premium condominiums', '高級コンドミニアム'), `${p.list}?apartment_type=2`],
+    ].map(([name, u]) => ({ '@type': 'Offer', url: abs(u), itemOffered: { '@type': 'Service', name } })) },
+  });
   if (shown.length) ld.push({ '@context': 'https://schema.org', '@type': 'ItemList', name: T(COPY.menu), itemListElement: shown.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, url: abs(x.path) })) });
 
   const html = await layout({

@@ -62,6 +62,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
         <h1 class="dhead__h1">${esc(m.h1)}</h1>
         <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
         <ul class="dstrip">${strip.map(([ic, s]) => `<li>${ic}<span>${esc(s)}</span></li>`).join('')}</ul>
+        ${m.ours ? `<p class="dhead__pp"><span class="u__pp">PP</span><span>${t('Căn do Property Plus vận hành: các dịch vụ bạn chọn được gộp vào giá thuê mỗi tháng.', 'A home run by Property Plus: the services you choose go into one monthly rent.', 'プロパティプラスが運営するお部屋です。お選びいただいたサービスを毎月の賃料にまとめてご提供いたします。')} <a href="${esc(p.ours)}">${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</a></span></p>` : ''}
       </header>
       <div class="dside dside--mobile">${priceCard(lang, { price: m.price, priceMax: m.priceTo, meta: '', saveId: m.id, phone })}</div>
       <section class="dsec" aria-labelledby="s-home"><h2 id="s-home" class="dsec__h">${t('Căn hộ', 'The apartment', 'お部屋の概要')}</h2>${facts}</section>

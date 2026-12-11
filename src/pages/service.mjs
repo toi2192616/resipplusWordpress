@@ -304,6 +304,7 @@ export default async function service({ lang, params }) {
     </header>
     ${tabs}
     <div class="svc__body">${content}</div>
+    ${kind === 'service' && n <= 3 ? `<p class="svc__ours"><span>${t('Muốn dọn vào căn đã có sẵn các dịch vụ này? Ở các căn do Property Plus vận hành, dịch vụ được gộp vào giá thuê mỗi tháng.', 'Looking for a home with these services already in place? In the homes we run, they go into one monthly rent.', 'これらのサービスが整ったお部屋をお探しですか？当社運営のお部屋では、サービスを毎月の賃料にまとめてご提供しております。')}</span><a class="link" href="${esc(p.ours)}">${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')} ${icon.arrow}</a></p>` : ''}
     ${videosHtml(lang, videoItems(vids))}
     ${peopleBand(lang, cc, p)}
   </div>

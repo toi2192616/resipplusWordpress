@@ -265,3 +265,7 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 .paper .ours__mid .ours__go { color: var(--brass); }
 .paper .ours__mid li.is-ours .ours__go { color: #fff; }
 .ours__lead--sm { margin-top: -6px; font-size: .9375rem; }
+.ours__mid p a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.ours__more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 18px; color: var(--ink-2); font-size: .9375rem; }
+.ours__more--c { justify-content: center; margin-top: 26px; }
+.asec__links { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 28px; }

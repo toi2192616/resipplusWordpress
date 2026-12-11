@@ -216,3 +216,5 @@
   .urow__ph { width: 64px; grid-row: span 2; }
   .urow__p { grid-column: 2; }
 }
+/* 11/12: link trong ghi chu "PP" (trang du an / can ho -> Du an cua chung toi) */
+.dhead__pp a { color: var(--brass); font-weight: 600; }

@@ -80,6 +80,12 @@ export default async function project({ lang, params, rawPath, url }) {
   const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3 }) : { html: '', toc: '' };
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
+  // 11/12 interlink: trang du an thuong (khong ?pp=1) cua du an co can Property Plus van hanh -> ghi chu + link sang cac can do / trang Du an cua chung toi.
+  const ourHere = ours ? null : ourProjectUnits(m.id, lang);
+  const ourHereNote = ourHere?.units.length ? `<p class="dhead__pp"><span class="u__pp">PP</span><span>${esc(t(
+    `Property Plus vận hành ${num(ourHere.units.length, lang)} căn tại ${m.name}, dịch vụ gộp vào giá thuê.`,
+    `Property Plus runs ${num(ourHere.units.length, lang)} ${ourHere.units.length === 1 ? 'home' : 'homes'} at ${m.name}, with services in the rent.`,
+    `${m.name}では、プロパティプラスが${num(ourHere.units.length, lang)}室を運営しており、サービスを賃料にまとめてご提供しております。`))} <a href="${esc(m.canonical)}?pp=1">${t('Xem các căn này', 'See these homes', 'お部屋を見る')}</a> · <a href="${esc(p.ours)}">${oursName}</a></span></p>` : '';
   const oursNote = ours ? `<p class="dhead__pp"><span class="u__pp">PP</span><span>${esc(t(
     `Bạn đang xem các căn do Property Plus vận hành tại ${m.name}: giá thuê đã gồm dịch vụ buồng phòng, internet, truyền hình và hotline 24/7.`,
     `You are viewing our residences at ${m.name}: run by Property Plus, with housekeeping, internet, TV and a 24/7 hotline included in the rent.`,
@@ -93,7 +99,7 @@ export default async function project({ lang, params, rawPath, url }) {
         <h1 class="dhead__h1">${esc(h1Main)}<span class="dhead__tail"><span class="sr"> | </span>${esc(h1Tail)}</span></h1>
         <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
         ${s.total ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${t('/tháng', '/month', '/月')}</small></li>` : ''}</ul>` : ''}
-        ${oursNote}
+        ${oursNote}${ourHereNote}
         ${m.intro ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
       </header>
       <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone })}</div>

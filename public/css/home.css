@@ -79,6 +79,8 @@
 .svc { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 104px); align-items: start; }
 .svc__intro .hsec__p { margin-top: 18px; max-width: 40ch; }
 .svc__cta { margin-top: 30px; color: var(--ink); }
+.svc__ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.svc__ctas .svc__cta { margin-top: 0; }
 .svc__i { display: grid; padding: 26px 0; border-top: 1px solid var(--line); }
 .svc__i:last-child { border-bottom: 1px solid var(--line); }
 .svc__h { font: 600 1.125rem/1.4 var(--f-ui); margin-bottom: 6px; }
