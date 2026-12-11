@@ -258,3 +258,10 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 
 /* 11/12 - Dai logo khach hang tren trang Du an cua chung toi */
 .ours__cli .ours__lead { margin-bottom: 26px; }
+/* 11/12 - "Ba lua chon, mot dau moi": nut xem o cuoi moi the, the noi bat (nen toi) dung chu sang; dong phu tren danh sach du an */
+.ours__mid li { grid-template-rows: auto 1fr auto; }
+.ours__mid li.is-ours { grid-template-rows: auto auto 1fr auto; }
+.ours__go { align-self: end; margin-top: 6px; font-size: .9375rem; }
+.paper .ours__mid .ours__go { color: var(--brass); }
+.paper .ours__mid li.is-ours .ours__go { color: #fff; }
+.ours__lead--sm { margin-top: -6px; font-size: .9375rem; }

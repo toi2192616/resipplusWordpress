@@ -1,8 +1,11 @@
 // "Du an cua chung toi" (/vi/du-an-cua-chung-toi, /en|ja/our-residences) - 8/12/2026, PHUONG AN A (Loi chon):
 // bo cuc nhu trang du an. Tren cung: khung anh (phim gioi thieu + anh dich vu, nguon src/ours-media.mjs); duoi: bai gioi thieu,
-// the gia "tu - den" (cot phai), "Mot lua chon o giua", "Da gom trong gia thue" (icon + video dich vu), roi danh sach du an kieu
+// the gia "tu - den" (cot phai), "Ba lua chon, mot dau moi", "Dich vu di kem gia thue" (icon + video dich vu), roi danh sach du an kieu
 // trang tim can + ban do lon dinh khi cuon (ghim ten + khoang gia), con so, cau hoi, form xem nha.
 // Gia: chi khoang gia niem yet cua can (nhu moi trang), KHONG bang gia / chi phi tung khoan (Loi).
+// 11/12 (marketing): (1) khach phai thay Property Plus lam CA can ho dich vu 5 sao (moi gioi) va chung cu, khong chi dong tu van hanh
+// -> cau dau phan gioi thieu + muc "Ba lua chon" (thay "Mot lua chon o giua" von che can ho dich vu khach san) + 1 cau hoi;
+// (2) khoang gia rong (vd 1.200-2.500) la do goi dich vu chon kem -> cau giai thich tren danh sach, ghi chu o the gia, 1 cau hoi.
 // Du lieu: src/our-projects.mjs - theo nut tich Admin (10/12/2026): du an tich -> moi can; chi can tich -> du an + dung cac can do.
 // Ten du an trong mo ta / gioi thieu lay theo cac du an dang hien.
 import { esc } from '../util.mjs';
@@ -34,6 +37,9 @@ const COPY = {
   menu: ['Dự án của chúng tôi', 'Our residences', '自社運営物件'],
   h1: ['Căn hộ chung cư cao cấp, vận hành bằng dịch vụ của Property Plus', 'Hanoi’s finest condominiums, run with Property Plus service', 'ハノイ屈指のコンドミニアムを、プロパティプラスのサービスとともに'],
   intro: [
+    ['Property Plus giới thiệu căn hộ cho thuê ở mọi phân khúc tại Hà Nội, từ căn hộ dịch vụ 5 sao như Lotte, Fraser, Somerset, Pan Pacific đến chung cư cao cấp. Trang này giới thiệu dòng căn do chính chúng tôi vận hành.',
+      'Property Plus finds rental homes across Hanoi at every level, from five-star serviced apartments such as Lotte, Fraser, Somerset and Pan Pacific to premium condominiums. This page is about the homes we run ourselves.',
+      'プロパティプラスでは、ロッテ、フレイザー、サマセット、パンパシフィックなどの五つ星サービスアパートから高級コンドミニアムまで、ハノイのあらゆる賃貸物件をご紹介しております。こちらのページでは、当社が自ら運営するお部屋をご案内いたします。'],
     ['Chúng tôi chọn những căn hộ đẹp nhất tại các khu chung cư cao cấp bậc nhất Hà Nội và vận hành chúng bằng dịch vụ của chính Property Plus. Bạn có không gian rộng rãi, vị trí đắc địa của chung cư cao cấp, cùng sự chăm sóc chu đáo của một căn hộ dịch vụ.',
       'We choose the best homes in Hanoi’s most sought-after condominiums and run them with our own service. You get the space and address of a premium condominium, with the care of a serviced apartment.',
       'ハノイで最も人気の高いコンドミニアムから選りすぐりのお部屋をご用意し、プロパティプラスが自らサービスを運営しております。高級コンドミニアムならではの広さと立地に、サービスアパートと同じきめ細やかなサポートを添えてお届けいたします。'],
@@ -81,7 +87,7 @@ export default async function ours({ lang }) {
   const districts = [...new Set(shown.map((x) => x.district).filter(Boolean))];
   const homesT = d.total ? t(`${num(d.total, lang)} căn đang trống tại ${nProj} dự án`, `${num(d.total, lang)} ${d.total === 1 ? 'home' : 'homes'} available in ${nProj} ${nProj === 1 ? 'residence' : 'residences'}`, `${nProj}プロジェクト・空室${num(d.total, lang)}件`) : '';
   const range = d.min ? usdRange(d.min, d.max) : '';
-  const card = priceCard(lang, { price: d.min, priceMax: d.max, meta: esc(homesT), phone });
+  const card = priceCard(lang, { price: d.min, priceMax: d.max, meta: esc(homesT), phone, note: d.min ? t('Tùy gói dịch vụ bạn chọn đi kèm.', 'Depends on the services you choose.', 'お選びいただくサービスにより異なります。') : '' });
 
   const head = `<header class="dhead">
     ${crumbsHtml(lang, crumbs)}
@@ -93,13 +99,14 @@ export default async function ours({ lang }) {
     <p class="ours__jump"><a class="btn btn--gold" href="#ours-prj">${icon.pin}<span>${t('Xem các dự án trên bản đồ', 'See the residences on the map', '地図でプロジェクトを見る')}</span>${icon.arrow}</a></p>
   </header>`;
 
+  const go = (href, label) => `<a class="link ours__go" href="${esc(href)}">${label} ${icon.arrow}</a>`;
   const middle = `<section class="dsec" aria-labelledby="ours-mid">
-    <h2 id="ours-mid" class="dsec__h">${t('Một lựa chọn ở giữa', 'The choice in between', 'もうひとつの選択肢')}</h2>
-    <p class="ours__lead">${t('Giữa căn hộ dịch vụ khách sạn và căn chung cư tự thuê, chúng tôi mang đến lựa chọn kết hợp ưu điểm của cả hai.', 'Between a hotel-run serviced apartment and a condominium you look after yourself, we offer a home with the best of both.', 'ホテル系サービスアパートと、ご自身で管理する一般のコンドミニアム。その両方の良さを兼ね備えたお住まいをご提案いたします。')}</p>
+    <h2 id="ours-mid" class="dsec__h">${t('Ba lựa chọn, một đầu mối', 'Three ways to live, one team to call', '3つの住まい方を、ひとつの窓口で')}</h2>
+    <p class="ours__lead">${t('Dù bạn chọn căn hộ dịch vụ 5 sao, chung cư cao cấp hay căn do Property Plus vận hành, chuyên viên của chúng tôi đều tìm căn, đi cùng bạn đến xem và hỗ trợ đến khi ký hợp đồng. Người thuê không mất phí môi giới.', 'Whether you choose a five-star serviced apartment, a premium condominium or a home run by Property Plus, our consultants find the home, take you to see it and support you through to the lease. There is no brokerage fee for tenants.', '五つ星のサービスアパート、高級コンドミニアム、プロパティプラス運営のお部屋。いずれをお選びいただいても、担当者がお部屋探しから内見のご同行、ご契約までサポートいたします。借主様の仲介手数料は無料です。')}</p>
     <ul class="ours__mid">
-      <li><h3>${t('Căn hộ dịch vụ khách sạn', 'Hotel serviced apartment', 'ホテル系サービスアパート')}</h3><p>${t('Dịch vụ đầy đủ, nhưng diện tích thường nhỏ hơn và chi phí ở mức cao nhất.', 'Full service, but usually less space, at the top of the price range.', 'サービスは充実しておりますが、お部屋は比較的コンパクトで、費用は最も高い水準です。')}</p></li>
-      <li class="is-ours"><p class="ours__tag">Property Plus</p><h3>${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</h3><p>${t('Căn chung cư cao cấp rộng rãi tại những địa chỉ tốt nhất, dịch vụ do Property Plus vận hành, chi phí hợp lý hơn.', 'A spacious home in a premium condominium at the best addresses, with service run by Property Plus, at a more reasonable cost.', '一等地の高級コンドミニアムの広いお部屋に、プロパティプラスが運営するサービスを。費用も無理のない水準です。')}</p></li>
-      <li><h3>${t('Chung cư tự thuê', 'A condominium on your own', '一般のコンドミニアム')}</h3><p>${t('Không gian rộng, nhưng bạn tự lo dọn dẹp, internet, truyền hình và mọi sự cố.', 'Plenty of space, but cleaning, internet, TV and every repair are yours to arrange.', '広さは十分ですが、清掃やインターネット、テレビの手配、修理の対応はご自身で行う必要がございます。')}</p></li>
+      <li><h3>${t('Căn hộ dịch vụ 5 sao', 'Five-star serviced apartments', '五つ星サービスアパート')}</h3><p>${t('Lotte, Fraser, Somerset, Pan Pacific, Oakwood… với dịch vụ và tiện ích chuẩn khách sạn.', 'Lotte, Fraser, Somerset, Pan Pacific, Oakwood… with hotel-standard service and facilities.', 'ロッテ、フレイザー、サマセット、パンパシフィック、オークウッドなど。ホテル水準のサービスと設備がそろっております。')}</p>${go(`${p.list}?apartment_type=1`, t('Xem căn hộ dịch vụ', 'See serviced apartments', 'サービスアパートを見る'))}</li>
+      <li class="is-ours"><p class="ours__tag">Property Plus</p><h3>${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</h3><p>${t('Căn chung cư cao cấp rộng rãi tại những địa chỉ tốt nhất, dịch vụ do Property Plus vận hành, giá thuê theo gói dịch vụ bạn chọn.', 'A spacious home in a premium condominium at the best addresses, with service run by Property Plus and a rent that follows the services you choose.', '一等地の高級コンドミニアムの広いお部屋に、プロパティプラスが運営するサービスを。賃料はお選びいただくサービスに応じて決まります。')}</p>${go('#ours-prj', t('Xem các dự án', 'See our residences', 'プロジェクトを見る'))}</li>
+      <li><h3>${t('Chung cư cao cấp', 'Premium condominiums', '高級コンドミニアム')}</h3><p>${t('Căn tại Vinhomes, Ciputra, Sun Grand City… thuê trực tiếp từ chủ nhà; chúng tôi tìm căn, thương lượng và hỗ trợ hợp đồng.', 'Homes in Vinhomes, Ciputra, Sun Grand City… rented directly from the owner; we find the home, negotiate and help with the lease.', 'ビンホームズ、シプトラ、サングランドシティなどのお部屋を、オーナー様から直接お借りいただけます。お部屋探しから条件交渉、ご契約まで当社がサポートいたします。')}</p>${go(`${p.list}?apartment_type=2`, t('Xem chung cư', 'See condominiums', 'コンドミニアムを見る'))}</li>
     </ul>
   </section>`;
 
@@ -108,8 +115,8 @@ export default async function ours({ lang }) {
       <span class="vid__ph"><img src="${esc(v.img)}" alt="" width="480" height="360" loading="lazy" decoding="async"><span class="vid__play">${icon.play}</span></span>
       <span class="vid__t">${esc(v.title)}</span></button></li>`).join('')}</ul>` : '';
   const included = `<section class="dsec" id="included" aria-labelledby="ours-inc">
-    <h2 id="ours-inc" class="dsec__h">${t('Đã gồm trong giá thuê', 'Included in the rent', '賃料に含まれるもの')}</h2>
-    <p class="ours__lead">${t('Một mức giá, đủ dịch vụ để bạn ở ngay từ ngày đầu.', 'One rent, with everything you need from the first day.', 'ひとつの賃料で、ご入居初日から必要なサービスがそろいます。')}</p>
+    <h2 id="ours-inc" class="dsec__h">${t('Dịch vụ đi kèm giá thuê', 'Services that come with the rent', '賃料に含められるサービス')}</h2>
+    <p class="ours__lead">${t('Bạn chọn những dịch vụ cần dùng, tất cả gộp vào một khoản thuê mỗi tháng để bạn ở ngay từ ngày đầu.', 'Choose the services you need and they all go into one monthly rent, ready from the first day.', '必要なサービスをお選びいただくと、すべてを毎月ひとつの賃料にまとめ、ご入居初日からご利用いただけます。')}</p>
     <ul class="ours__inc">${INCLUDED.map(([k, n, note]) => `<li><span class="ours__inc-ic">${ic[k]}</span><span class="ours__inc-b"><span class="ours__inc-n">${icon.check}${esc(T(n))}</span><span class="ours__inc-v">${esc(T(note))}</span></span></li>`).join('')}</ul>
     <p class="ours__note">${t('Dịch vụ cụ thể của từng căn được ghi ở trang chi tiết căn hộ.', 'Each home’s page lists exactly what its rent includes.', '各お部屋に含まれるサービスは、お部屋のページに明記しております。')}</p>
     ${vids}
@@ -120,7 +127,8 @@ export default async function ours({ lang }) {
   const where = shown.length ? `<section class="ours__where" id="ours-prj" aria-labelledby="ours-prj-h">
     <div class="wrap">
       <h2 id="ours-prj-h" class="dsec__h">${t('Các dự án của chúng tôi', 'Where our residences are', '運営中のプロジェクト')}</h2>
-      <p class="ours__lead">${t('Khoảng giá từ căn nhỏ nhất đến căn lớn nhất của mỗi dự án. Rê chuột vào dự án để thấy vị trí trên bản đồ.', 'Rents from the smallest to the largest home in each residence. Point at a residence to find it on the map.', '各プロジェクトの、最も小さなお部屋から最も大きなお部屋までの賃料です。プロジェクトにカーソルを合わせると、地図上の位置をご確認いただけます。')}${anyPP ? ` <span class="ours__ppkey"><span class="u__pp">PP</span>${t('căn do Property Plus vận hành, giá đã gồm dịch vụ', 'run by Property Plus, service included', 'プロパティプラス運営、サービス込み')}</span>` : ''}</p>
+      <p class="ours__lead">${t('Giá ghi theo khoảng chứ không phải một con số, vì giá thuê trọn gói tùy dịch vụ bạn chọn đi kèm: chọn ít dịch vụ thì gần mức thấp, chọn thêm như dọn phòng nhiều buổi hơn, giặt là, hạn mức điện nước thì gần mức cao. Chuyên viên sẽ cùng bạn chọn gói phù hợp và báo giá trọn gói trước khi ký.', 'Rents are shown as a range rather than one figure, because the all-in rent depends on the services you add: fewer services sit near the lower figure, and adding more, such as extra housekeeping visits, laundry or a utilities allowance, moves it towards the upper one. Your consultant will help you choose and confirm the all-in price before you sign.', '賃料は一つの金額ではなく幅でご案内しております。総額はお選びいただくサービスの内容によって変わるためです。サービスを絞ると下限に近く、清掃の回数や洗濯、光熱費の上限額などを加えるほど上限に近づきます。ご契約前に、担当者がお客様に合ったプランと総額をご案内いたします。')}</p>
+      <p class="ours__lead ours__lead--sm">${t('Rê chuột vào dự án để thấy vị trí trên bản đồ.', 'Point at a residence to find it on the map.', 'プロジェクトにカーソルを合わせると、地図上の位置をご確認いただけます。')}${anyPP ? ` <span class="ours__ppkey"><span class="u__pp">PP</span>${t('căn do Property Plus vận hành, giá đã gồm dịch vụ', 'run by Property Plus, service included', 'プロパティプラス運営、サービス込み')}</span>` : ''}</p>
       <div class="ours__split">
         <ol class="plates ours__plates" data-ours-list>${shown.map((g, i) => plate(lang, g, i, { h: 'h3', lazy: true })).join('')}</ol>
         ${pins.length ? `<div class="ours__map"><div id="ours-map" class="omap" role="region" aria-label="${t('Bản đồ các dự án', 'Map of our residences', 'プロジェクトの地図')}"></div></div>` : ''}
@@ -153,10 +161,14 @@ export default async function ours({ lang }) {
   </section>`;
 
   const faq = [
+    [t('Property Plus có giới thiệu căn hộ dịch vụ 5 sao không?', 'Does Property Plus offer five-star serviced apartments?', 'プロパティプラスでは五つ星のサービスアパートも紹介していますか？'),
+      t('Có. Ngoài các căn do chúng tôi vận hành, chuyên viên giới thiệu và đi cùng bạn xem căn tại các tòa căn hộ dịch vụ 5 sao như Lotte, Fraser, Somerset, Pan Pacific, Oakwood, cùng các khu chung cư cao cấp khắp Hà Nội. Người thuê không mất phí môi giới.', 'Yes. Besides the homes we run ourselves, our consultants introduce and show you homes in five-star serviced apartments such as Lotte, Fraser, Somerset, Pan Pacific and Oakwood, as well as premium condominiums across Hanoi. There is no brokerage fee for tenants.', 'はい。当社運営のお部屋に加え、ロッテ、フレイザー、サマセット、パンパシフィック、オークウッドなどの五つ星サービスアパートや、ハノイ各地の高級コンドミニアムも担当者がご紹介し、内見にご同行いたします。借主様の仲介手数料は無料です。')],
     [t('Dự án của Property Plus khác căn hộ dịch vụ thế nào?', 'How is this different from a serviced apartment?', 'サービスアパートとはどう違うのですか？'),
       t('Căn hộ nằm trong các khu chung cư cao cấp nên rộng rãi hơn và có đủ tiện ích của cả khu. Dịch vụ buồng phòng, internet, truyền hình, bảo trì và hỗ trợ 24/7 do Property Plus vận hành như một căn hộ dịch vụ.', 'The homes are in premium condominiums, so they are larger and share the whole complex’s facilities. Housekeeping, internet, TV, repairs and 24/7 support are run by Property Plus, as in a serviced apartment.', '高級コンドミニアム内のお部屋のため広く、敷地内の施設もご利用いただけます。清掃・インターネット・テレビ・メンテナンス・24時間サポートは、サービスアパートと同様にプロパティプラスが運営いたします。')],
+    [t('Vì sao mỗi căn có một khoảng giá?', 'Why is each rent shown as a range?', 'なぜ賃料に幅があるのですか？'),
+      t('Vì giá thuê trọn gói tùy dịch vụ bạn chọn đi kèm. Chọn ít dịch vụ thì gần mức thấp, chọn thêm thì gần mức cao; chuyên viên sẽ cùng bạn chọn gói phù hợp và báo giá trọn gói trước khi ký.', 'Because the all-in rent depends on the services you add. Fewer services sit near the lower figure and more services near the upper one; your consultant will help you choose and confirm the all-in price before you sign.', '総額がお選びいただくサービスの内容によって変わるためです。サービスを絞ると下限に近く、加えるほど上限に近づきます。ご契約前に、担当者がお客様に合ったプランと総額をご案内いたします。')],
     [t('Giá thuê đã gồm những gì?', 'What does the rent include?', '賃料には何が含まれますか？'),
-      t('Các dịch vụ trong mục "Đã gồm trong giá thuê" ở trên. Mỗi căn ghi rõ dịch vụ của căn đó ở trang chi tiết; khi bạn quan tâm một căn, chuyên viên sẽ gửi thông tin đầy đủ.', 'The services listed under "Included in the rent" above. Each home’s page shows exactly what its rent covers, and a consultant will send full details for any home you like.', '上記「賃料に含まれるもの」のサービスです。各お部屋の内容はお部屋のページに明記しており、気になるお部屋がございましたら担当者が詳しいご案内をお送りいたします。')],
+      t('Các dịch vụ bạn chọn trong mục "Dịch vụ đi kèm giá thuê" ở trên, gộp vào một khoản thuê mỗi tháng. Mỗi căn ghi rõ dịch vụ ở trang chi tiết; khi bạn quan tâm một căn, chuyên viên sẽ gửi thông tin đầy đủ.', 'The services you choose from "Services that come with the rent" above, in one monthly rent. Each home’s page shows exactly what its rent covers, and a consultant will send full details for any home you like.', '上記「賃料に含められるサービス」からお選びいただいたサービスを、毎月ひとつの賃料にまとめております。各お部屋の内容はお部屋のページに明記しており、気になるお部屋がございましたら担当者が詳しいご案内をお送りいたします。')],
     [t('Có hỗ trợ tiếng Nhật không?', 'Is there support in Japanese?', '日本語でのサポートはありますか？'),
       t('Có. Đội ngũ chăm sóc khách hàng hỗ trợ tiếng Nhật, tiếng Anh và tiếng Việt 24/7.', 'Yes. Our customer care team helps in Japanese, English and Vietnamese, 24/7.', 'はい。カスタマーサービスが日本語・英語・ベトナム語で24時間対応いたします。')],
     [t('Làm sao để xem căn hộ?', 'How do I arrange a viewing?', '内見はどのように申し込めますか？'),
