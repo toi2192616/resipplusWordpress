@@ -9,6 +9,8 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, crumbsHtml, saf
 import { parseQuery, runFinder, scopeFromReference, hasUserFilter, districtCounts } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText } from '../finder-view.mjs';
 import { landingModel } from '../models.mjs';
+import { districtFaq } from '../faq.mjs';
+import { index as aptIndex, districtName as dName } from '../apt-index.mjs';
 import { enSlugOf, viSlugOf } from '../apt-index.mjs';
 import { getNav } from '../menu.mjs';
 import { districtHref as distHref } from '../detail-parts.mjs';
@@ -98,6 +100,12 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const areaName = String(ds?.subTitle || '').trim();
   const artHead = areaName ? t(`Về ${areaName}`, `About ${areaName}`, `${areaName}について`) : t('Về khu vực này', 'About this area', 'このエリアについて');
 
+  // 12/12: FAQ tu sinh cho trang QUAN (chi pham vi 1 quan, khong kem loc phong ngu / loai / du an; trang 1, khong loc): gia thap nhat -
+  // cao nhat, so toa, so can, loai can - tu chi muc can (cung nguon voi danh sach tren trang). src/faq.mjs.
+  const dOnly = scope.districts && !scope.pids && !scope.beds && !scope.type && !filtered && r.page === 1 && r.source === 'index';
+  const dSlug = dOnly ? [...scope.districts][0] : '';
+  const fq = dOnly ? districtFaq(lang, { area: areaName || dName(dSlug, lang, ''), units: (aptIndex()?.items || []).filter((x) => x.dslug === dSlug) }) : [];
+  const faqHtml = fq.length ? `<section class="finder__faq" aria-labelledby="faq-h"><h2 id="faq-h" class="finder__article-h">${t('Câu hỏi thường gặp', 'Questions about this area', 'よくあるご質問')}</h2><div class="faq">${fq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
   // Giao dien sang (src/theme.mjs): ban do luon nen sang -> tat script nay va nut "Thu kieu" (giu code de bat lai khi PP_THEME=dark).
@@ -113,6 +121,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
     <div class="finder__results" data-results>${resultsHtml(lang, f, r, base)}</div>
     ${art.html ? `<section class="finder__article" aria-labelledby="art-h"><h2 id="art-h" class="finder__article-h">${esc(artHead)}</h2>${art.toc}<details class="finder__more" data-art><summary>${t('Đọc toàn bộ bài viết', 'Read the full article', '記事の全文を読む')}</summary><div class="prose">${art.html}</div></details></section>` : ''}
+    ${faqHtml}
     ${await siteFooter(lang)}
   </section>
   <div class="finder__map">
@@ -127,7 +136,8 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const html = await layout({
     lang, title, desc, canonical, alts, robots, nav: params.province ? 'areas' : 'finder', app: true, map: true, body,
     css: ['map.css'], js: ['finder.js'], bodyClass: 'pg-finder',
-    jsonld: [ldBreadcrumb(crumbs), ldItemList(r.groups.map((g) => ({ path: g.path, name: g.project })), h1)],
+    jsonld: [ldBreadcrumb(crumbs), ldItemList(r.groups.map((g) => ({ path: g.path, name: g.project })), h1),
+      ...(fq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: fq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.text } })) }] : [])],
   });
   return { html };
 }

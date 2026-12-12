@@ -18,6 +18,17 @@ export function img(u) {
 export const imgSmall = (u) => String(u || '').replace(/_800x600\.(webp|jpe?g|png)$/i, '_400x300.$1');
 
 export const stripHtml = (h) => String(h || '').replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+// Thuc the HTML -> ky tu (12/12): noi dung CKEditor cua Admin viet "S&acirc;n bay", "&amp;"... JSON-LD la van ban thuong, khong duoc de thuc the.
+const LATIN1 = 'nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml'.split(' ');
+const ENT = Object.assign(Object.fromEntries(LATIN1.map((n, i) => [n, String.fromCharCode(160 + i)])), {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '\u2013', mdash: '\u2014', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201C', rdquo: '\u201D', hellip: '\u2026', bull: '\u2022', euro: '\u20AC', trade: '\u2122',
+});
+export const decodeEntities = (s) => String(s ?? '').replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e) => {
+  if (e[0] === '#') { const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }
+  return ENT[e] ?? m;
+});
+/** HTML -> van ban thuong (bo the + giai thuc the), cho JSON-LD. */
+export const plainText = (h) => decodeEntities(stripHtml(h)).replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
 export const clip = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
 
 /** "$3,275" (gia USD/thang, giu nguyen so API tra ve, chi them dau phan cach). */

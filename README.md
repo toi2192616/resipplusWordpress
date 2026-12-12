@@ -11,8 +11,8 @@ Quy tac thiet ke: `DESIGN.md`. Doi tuong va giong van: `PRODUCT.md`. Huong da ch
 |---|---|
 | `/`, `/ja`, `/vi` | Trang chu: ban do toi quanh Ho Tay + o tim (khu vuc, phong ngu, ngan sach), bang quan, toa tieu bieu, dich vu, chuyen vien, khach hang + bao chi, cam nang |
 | `/en/rental-apartment` | Tim tren ban do: ghim gia moi toa + danh sach, loc tuc thi |
-| `/en/rental-apartment/ha-noi/{quan}` | Trang quan (title/H1/bai SEO tu Admin) dung chung giao dien ban do |
-| `/en/rental-apartment/ha-noi/{quan}/{toa}-{id}` | Toa nha: anh, cac can dang trong theo so phong ngu, thong so, dich vu, xung quanh (sieu thi Nhat, phong kham... kem phut di bo), FAQ |
+| `/en/rental-apartment/ha-noi/{quan}` | Trang quan (title/H1/bai SEO tu Admin) dung chung giao dien ban do; FAQ tu sinh (gia thap-cao nhat, so toa, so can, loai can) |
+| `/en/rental-apartment/ha-noi/{quan}/{toa}-{id}` | Toa nha: anh, cac can dang trong theo so phong ngu, thong so, dich vu, xung quanh (sieu thi Nhat, phong kham... kem phut di bo), FAQ (cau Admin truoc, roi cau tu sinh tu du lieu cua toa: gia + so can, dien tich + phong ngu, dich vu da gom, sieu thi / phong kham gan nhat - thieu du lieu thi bo cau; `src/faq.mjs`) |
 | `/en/rental-apartment/ha-noi/{quan}/{toa}/{id}` | Can ho: anh, gia, thong so, xung quanh, can cung toa, dat lich xem |
 | `/en/blogs`, `/en/blog/{alias}-{id}` | Cam nang (loc chuyen muc `?catalogid=`, trang `?page=`) va bai viet; alias sai -> 301 |
 | `/en/about-us`, `/en/about-us/{alias}-{id}` | Gioi thieu; trang chinh sach (About/TinTucHoatDong) |
@@ -40,4 +40,5 @@ Redirect: bang LogUrlSite cua Admin + `data/legacy-redirects.json` (1 buoc 301),
 - Anh: logo va logo khach hang lay tu web Angular cu (PPlusAngularResi); nguon ghi trong tung file (`impeccable embed-prompt --read <anh>`). Anh can ho/toa nha lay tu API.
 - Mobile: 1 diem chuyen, <=1024px la giao dien dien thoai/may tinh bang.
 - `tools/shot.mjs`: chup trang bang Chrome headless rieng (khong dong Chrome cua ban). `tools/import-legacy-redirects.mjs`: chuyen bang redirect cua theme WP sang JSON.
+- Test: `npm test` (= `node --test`, khong can cai gi): `test/faq.test.mjs` (FAQ tu sinh, toa co / khong co du lieu), `tools/wronglang-test.mjs`.
 - `_office-legacy/`: ma cua ban thiet ke lai web Office ma du an nay duoc tach ra; khong file nao con dung toi.

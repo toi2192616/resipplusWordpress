@@ -138,9 +138,13 @@ const svcText = (lang, s) => {
   const x = String(s || '').replace(/PropertyPus\b/g, 'Property Plus');
   return lang === 'en' ? x.replace(/\b(english|japanese|vietnamese|korean|chinese)\b/g, (w) => w[0].toUpperCase() + w.slice(1)) : x;
 };
-export function servicesHtml(lang, { included: inc = [], excluded: exc = [], amenities: amen = [] }) {
+/** Dich vu da lam sach theo ngon ngu (bo ten chua dich, them don vi cho gia tri so) - dung cho muc Dich vu va FAQ tu sinh (src/faq.mjs). */
+// Ten dich vu la nhan ngan: wrongLang (dem tu) lot ten tieng Viet ngan tren trang EN ("Dọn phòng hàng ngày", "Truyền hình cáp", "Phí quản lý").
+// Nhan tieng Anh khong bao gio co chu cai rieng cua tieng Viet -> co la chua dich (12/12/2026).
+const VI_ONLY = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+export function serviceItems(lang, arr) {
   const t = tFor(lang);
-  const fix = (arr) => arr.filter((s) => !wrongLang(lang, s.name)).map((s) => {
+  return (arr || []).filter((s) => !wrongLang(lang, s.name) && !(lang === 'en' && VI_ONLY.test(s.name))).map((s) => {
     let value = wrongLang(lang, s.value) ? '' : svcText(lang, s.value);
     if (/^\d{1,5}(?:[.,]\d+)?$/.test(value) && Number(value.replace(',', '.')) > 0) {
       const unit = unitOk(lang, s.unit) ? s.unit.replace(/\busd\b/gi, 'USD') : s.id === SVC_ALLOWANCE ? t('USD/tháng', 'USD/month', 'USD/月') : '';
@@ -148,8 +152,14 @@ export function servicesHtml(lang, { included: inc = [], excluded: exc = [], ame
     }
     return { ...s, name: svcText(lang, s.name), value };
   });
+}
+/** Gia tri chi la co/khong (khong dang hien canh ten dich vu). */
+export const svcFlag = (v) => /^(yes|có|co|はい|あり|有り|true|1|0|no)$/i.test(String(v || '').trim());
+export function servicesHtml(lang, { included: inc = [], excluded: exc = [], amenities: amen = [] }) {
+  const t = tFor(lang);
+  const fix = (arr) => serviceItems(lang, arr);
   const included = fix(inc), excluded = fix(exc), amenities = fix(amen);
-  const val = (s) => (s.value && !/^(yes|có|co|はい|true|1|0|no)$/i.test(s.value) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
+  const val = (s) => (s.value && !svcFlag(s.value) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
   const list = (arr, ic, cls) => `<ul class="svcl ${cls}">${arr.map((s) => `<li>${ic}<span>${esc(s.name)}${val(s)}</span></li>`).join('')}</ul>`;
   let out = '';
   if (included.length || excluded.length) {

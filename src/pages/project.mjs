@@ -2,7 +2,7 @@
 // H1 giong site goc: "{tieu de} | Gia Thue mm/yyyy" (phan ngay in nho). Moi can dang trong cua toa, nhom theo so phong ngu.
 // ?pp=1 (tu trang Du an cua chung toi, 10/12/2026): cung thong tin du an nhung CHI cac can cua chung toi (can da tich, hoac moi can
 // neu du an duoc tich); canonical van la trang du an thuong.
-import { esc, usd } from '../util.mjs';
+import { esc, usd, plainText } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs } from '../seo.mjs';
@@ -14,6 +14,7 @@ import { stripHtml } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
 import { ourProjectUnits } from '../our-projects.mjs';
+import { buildingFaq, mergeFaq } from '../faq.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -87,6 +88,9 @@ export default async function project({ lang, params, rawPath, url }) {
   art.html = await fixLinks(art.html, lang); // src/link-fix.mjs
   m.faq = m.faq.filter((q) => !wrongLang(lang, q.q) && !wrongLang(lang, q.a));
   for (const q of m.faq) q.a = await fixLinks(q.a, lang);
+  // 12/12: FAQ tu sinh tu du lieu cua chinh toa (gia + so can, dien tich + phong ngu, dich vu da gom, sieu thi / y te gan nhat) - src/faq.mjs.
+  // Cau Admin (questionList) dat truoc; cau tu sinh chi them chu de Admin chua hoi; thieu du lieu thi bo cau.
+  m.faq = mergeFaq(m.faq, buildingFaq(lang, { name: m.name, units: m.units, included: m.included, near: m.near }));
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
   // 11/12 interlink: trang du an thuong (khong ?pp=1) cua du an co can Property Plus van hanh -> ghi chu + link sang cac can do / trang Du an cua chung toi.
@@ -132,7 +136,7 @@ ${mobileBar(lang, { price: s.min, priceMax: s.max, phone })}`;
     image: m.photos.slice(0, 6).map((x) => x.big),
     numberOfAvailableAccommodationUnits: s.total ? { '@type': 'QuantitativeValue', value: s.total } : undefined,
   }];
-  if (m.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: m.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: stripHtml(q.a) } })) });
+  if (m.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: m.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.text || plainText(q.a) } })) });
 
   const html = await layout({
     lang, title: m.title, desc: m.desc, canonical: m.canonical, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,

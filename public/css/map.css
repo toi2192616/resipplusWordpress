@@ -128,6 +128,8 @@ body.pg-finder { overflow: hidden; }
 .empty { padding: 28px 0; display: grid; gap: 14px; justify-items: start; color: var(--ink-2); }
 /* Bai viet khu vuc (8/12): H2 "Ve <khu vuc>" + muc luc luon hien; than bai mo/dong. Tieu de bai = H3/H4 (duoi H2 nay). */
 .finder__article { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
+.finder__faq { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
+.finder__faq .faq { border-top: 0; }
 .finder__article-h { font: 400 1.4rem/1.3 var(--f-display); margin: 0 0 14px; }
 .lang-ja .finder__article-h { font-family: var(--f-ja); font-weight: 600; font-size: 1.25rem; }
 .finder__article .toc { margin-bottom: 6px; }

@@ -73,6 +73,7 @@
 .dstrip svg { color: var(--brass); }
 .dstrip__p { color: var(--brass); font-weight: 600; }
 .dstrip__p small { font-weight: 400; color: var(--ink-2); margin-left: 2px; }
+/* .faq: chuyen sang site.css 12/12 (dung chung trang toa nha + trang quan). */
 /* 12/12: trang toa nha - "con N can" + khoang gia nam sat mep man hinh dien thoai: chu du phong (hep hon) vua 1 dong, Be Vietnam Pro
    tai xong thi gia rot xuong dong 2 -> doan gioi thieu bi day xuong (CLS 0,044, Lighthouse mobile). Dien thoai: gia luon o dong rieng. */
 @media (max-width: 560px) { .dstrip__p { flex-basis: 100%; } }
@@ -168,13 +169,6 @@
 .clamp-btn { margin-top: 10px; }
 
 /* Hoi dap */
-.faq { border-top: 1px solid var(--line); }
-.faq__i { border-bottom: 1px solid var(--line); }
-.faq__i summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; cursor: pointer; font-weight: 600; list-style: none; }
-.faq__i summary::-webkit-details-marker { display: none; }
-.faq__i summary::after { content: ''; flex: none; margin-left: auto; width: 18px; height: 18px; background: var(--brass); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .25s var(--ease); }
-.faq__i[open] summary::after { transform: rotate(180deg); }
-.faq__i .prose { padding-bottom: 20px; font-size: 1rem; }
 
 /* Dat lich xem */
 .dsec--view { margin-top: 24px; }
