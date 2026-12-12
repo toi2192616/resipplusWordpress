@@ -26,6 +26,9 @@ window.PPMap = (function () {
     map.getPane('labels').style.pointerEvents = 'none';
     // opts.tiles === false: chua tai manh ban do (ban do dang an, vd. trang tim can tren dien thoai) - goi setStyle() khi hien.
     if (opts.tiles !== false) setStyle(map, opts.style);
+    // 12/12: chua tai manh -> van hien san dong ghi cong Esri; neu khong, dong chu xuat hien luc tai manh lam o ghi cong dai ra
+    // (Lighthouse do CLS 0.011 o trang chu). Leaflet dem so lan them cung 1 chuoi nen lop manh them sau khong doi gi.
+    else map.attributionControl.addAttribution(ATTR);
     return map;
   }
 

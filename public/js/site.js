@@ -13,6 +13,14 @@
       im.src = im.getAttribute('data-pp-src'); im.removeAttribute('data-pp-src');
     }
     window.ppLoadImgs = function (root) { (root || document).querySelectorAll('img[data-pp-src]').forEach(ld); };
+    // 12/12: viec khong can cho man hinh dau (vd. dom sang trang tri tren ban do trang chu) chay cung moc voi anh hoan:
+    // 1 giay sau "load" hoac lan dau nguoi dung cuon/cham/bam phim. Chay truoc LCP thi Lighthouse tinh ca vao LCP.
+    var later = [], fired = 0;
+    window.ppAfterLoad = function (cb) { if (fired) cb(); else later.push(cb); };
+    function fire() { if (fired) return; fired = 1; later.splice(0).forEach(function (cb) { try { cb(); } catch (x) { /* bo qua */ } }); }
+    if (document.readyState === 'complete') setTimeout(fire, 1000);
+    else window.addEventListener('load', function () { setTimeout(fire, 1000); }, { once: true });
+    ['scroll', 'wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, fire, { once: true, passive: true }); });
     function go() { if (done) return; done = 1; window.ppLoadImgs(document); }
     if (!document.querySelector('img[data-pp-src]')) return;
     if (document.readyState === 'complete') setTimeout(go, 1000);

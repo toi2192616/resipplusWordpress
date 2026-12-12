@@ -61,7 +61,7 @@ export async function conciergeHtml(lang) {
   const faces = people.slice(0, 2);
   return `<div class="cc" data-cc>
   <button class="cc__btn" type="button" aria-expanded="false" aria-controls="cc-panel">
-    <span class="cc__faces" aria-hidden="true">${faces.map((x) => `<img class="cc__face" src="${esc(x.photo)}" alt="" width="44" height="44" decoding="async">`).join('')}<i class="cc__live"></i></span>
+    <span class="cc__faces" aria-hidden="true">${faces.map((x) => `<img class="cc__face" src="${esc(x.photo)}" alt="" width="44" height="44" loading="lazy" decoding="async">`).join('')}<i class="cc__live"></i></span>
     <span class="cc__label">${t('Tư vấn trực tiếp', 'Talk to a consultant', '担当者に相談する')}</span>
   </button>
   <div class="cc__panel paper" id="cc-panel" role="dialog" aria-labelledby="cc-h" hidden>

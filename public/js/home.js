@@ -161,16 +161,19 @@
   var dotPane = map.createPane('dots');
   dotPane.style.zIndex = 440; dotPane.style.pointerEvents = 'none';
   var dotR = L.canvas({ pane: 'dots', padding: 0.4 });
-  fetch('/api/pins?lang=' + lang, { credentials: 'same-origin' })
-    .then(function (r) { return r.ok ? r.json() : { pins: [] }; })
-    .then(function (j) {
-      (j.pins || []).forEach(function (p) {
-        if (!p.lat || !p.lng) return;
-        L.circleMarker([p.lat, p.lng], { renderer: dotR, pane: 'dots', radius: 7, stroke: false, fillColor: '#E4B866', fillOpacity: 0.12, interactive: false }).addTo(map);
-        L.circleMarker([p.lat, p.lng], { renderer: dotR, pane: 'dots', radius: 2.3, stroke: false, fillColor: '#F3D99B', fillOpacity: 0.9, interactive: false }).addTo(map);
-      });
-    })
-    .catch(function () { /* chi thieu dom sang */ });
+  // 12/12: dom sang chi la trang tri, ~36 KB JSON -> tai tre (site.js ppAfterLoad: load + 1 s / lan cham dau), khong tinh vao LCP.
+  (window.ppAfterLoad || function (f) { setTimeout(f, 1500); })(function () {
+    fetch('/api/pins?lang=' + lang, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : { pins: [] }; })
+      .then(function (j) {
+        (j.pins || []).forEach(function (p) {
+          if (!p.lat || !p.lng) return;
+          L.circleMarker([p.lat, p.lng], { renderer: dotR, pane: 'dots', radius: 7, stroke: false, fillColor: '#E4B866', fillOpacity: 0.12, interactive: false }).addTo(map);
+          L.circleMarker([p.lat, p.lng], { renderer: dotR, pane: 'dots', radius: 2.3, stroke: false, fillColor: '#F3D99B', fillOpacity: 0.9, interactive: false }).addTo(map);
+        });
+      })
+      .catch(function () { /* chi thieu dom sang */ });
+  });
 
   // ---------- Kieu "Den Ho Tay": chon vai toa co ten, cach nhau rong, khong de len nhau (uoc luong hop nhan bang canvas).
   var cx = document.createElement('canvas').getContext('2d');
