@@ -53,7 +53,7 @@ Gói đã được chạy thử qua IIS Express với cùng module ASP.NET Core 
 | `PP_GTM_DELAY` | **KHÔNG đặt** | Mặc định GTM nạp trễ để trang tải nhanh: nạp ngay khi khách bấm, cuộn hoặc gõ phím, nếu không thì khoảng 3,5 giây sau khi trang tải xong. Khách đến từ quảng cáo (có `gclid`, `utm_...`) và trang cảm ơn thì nạp ngay. Đặt `0` để luôn nạp ngay. |
 | `PP_GSC_VERIFY` | **KHÔNG đặt** | Mã thẻ `google-site-verification` của Search Console cho propertyplus.com.vn. Thẻ này có ở **mọi trang**, kể cả bản test, vì mất thẻ thì có thể mất quyền Search Console. Đặt `PP_GSC_VERIFY=` (rỗng) để bỏ thẻ. |
 
-**Đo chuyển đổi form:** form đặt lịch, tư vấn, liên hệ, đăng ký dịch vụ và đăng ký cho thuê, khi gửi **thành công**, sẽ nạp ẩn trang cảm ơn `/Apartment/IssueLeaseApartmentSuccses` (cùng đường dẫn với web chính) trong một iframe. Nhờ vậy các trigger chuyển đổi đang có trong GTM vẫn chạy, không phải sửa GTM. Iframe chỉ được nạp khi GTM đang bật. Trang cảm ơn luôn `noindex`, không cache và không có trong sitemap.
+**Đo chuyển đổi form:** form đặt lịch, tư vấn, liên hệ, đăng ký dịch vụ và đăng ký cho thuê, khi gửi **thật và thành công** (đã đặt `PP_LIVE_FORMS=1`; ở chế độ chạy thử thì không đếm), sẽ nạp ẩn trang cảm ơn `/Apartment/IssueLeaseApartmentSuccses` (cùng đường dẫn với web chính) trong một iframe. Nhờ vậy các trigger chuyển đổi đang có trong GTM vẫn chạy, không phải sửa GTM. Iframe chỉ được nạp khi GTM đang bật. Nếu GTM bật mà chưa đặt `PP_LIVE_FORMS=1`, log lúc khởi động sẽ có dòng `[CANH BAO]`. Trang cảm ơn luôn `noindex`, không cache và không có trong sitemap.
 
 Cổng thì không cần đặt: IIS tự cấp cổng nội bộ qua `ASPNETCORE_PORT`, và Node chỉ nghe ở `127.0.0.1`.
 
@@ -67,7 +67,7 @@ Thay `TEN-MIEN-TEST` bằng tên miền hoặc `ip:cổng` thật:
 4. `https://TEN-MIEN-TEST/robots.txt`: phải là `Disallow: /`.
 5. Xem header của một trang bất kỳ: phải có `X-Robots-Tag: noindex, nofollow`.
 6. View-source một trang bất kỳ: có thẻ `google-site-verification`. Trên server test thì **không** được có `GTM-WRVHCF8Q`.
-   Khi lên chính thức (bỏ `PP_NOINDEX`) thì phải có `GTM-WRVHCF8Q`. Gửi thử một form, mở F12 > Network: phải thấy `IssueLeaseApartmentSuccses` được tải.
+   Khi lên chính thức (bỏ `PP_NOINDEX`) thì phải có `GTM-WRVHCF8Q`. Đặt `PP_LIVE_FORMS=1`, rồi gửi thử một form (đây là lead thật, nên báo trước cho chuyên viên) và mở F12 > Network: phải thấy `IssueLeaseApartmentSuccses` được tải.
 
 Nếu gặp lỗi 500.19, 502.5 hoặc 500.30, xem mục "LỖI THƯỜNG GẶP" trong `HUONG-DAN-IIS.txt`.
 

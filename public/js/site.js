@@ -147,6 +147,7 @@
   // ---- Do chuyen doi (12/12, port pplusTrackFormSuccess cua theme WP Resi): form gui THANH CONG -> nap an trang cam on
   // /Apartment/IssueLeaseApartmentSuccses trong iframe = 1 luot xem trang that cung site; GTM trong iframe ban su kien GA4 + chuyen doi
   // Google Ads theo trigger cu (khong phai sua GTM). <body data-conv> chi co khi GTM bat -> server test/local khong dem gia.
+  // Chi goi khi form GUI THAT (j.ok && !j.dryRun): PP_LIVE_FORMS chua bat thi lead khong toi Admin -> khong dem chuyen doi Google Ads.
   window.ppTrackConversion = function () {
     try {
       var u = document.body.getAttribute('data-conv');
@@ -174,7 +175,7 @@
         .then(function (j) {
           msg.hidden = false; msg.textContent = (j.message || '') + (j.ok && j.dryRun ? T(' (Bản chạy thử: chưa gửi tới chuyên viên.)', ' (Test mode: not sent to a consultant.)', '（テスト版のため、担当者には送信されておりません。）') : '');
           msg.className = 'vform__msg ' + (j.ok ? 'is-ok' : 'is-err');
-          if (j.ok) { f.reset(); window.ppTrackConversion(); }
+          if (j.ok) { f.reset(); if (!j.dryRun) window.ppTrackConversion(); }
           else if (j.field) { var el = f.querySelector('[name="' + j.field + '"]'); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } }
         })
         .catch(function () { msg.hidden = false; msg.className = 'vform__msg is-err'; msg.textContent = T('Chưa gửi được. Vui lòng thử lại hoặc gọi cho chúng tôi.', 'This did not send. Please try again or call us.', '送信できませんでした。再度お試しいただくか、お電話ください。'); })

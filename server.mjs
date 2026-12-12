@@ -12,6 +12,7 @@ import { staticEntry, compressed } from './src/assets.mjs';
 import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
 import crypto from 'node:crypto';
 import { baseSecurityHeaders, cspHeader, clientIp, formLimited, apiLimited, crossSite } from './src/security.mjs';
+import { GTM_ID } from './src/tracking.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 // Chay sau IIS (web.config: ASP.NET Core Module V2 out-of-process, hoac HttpPlatformHandler): IIS tu bat node.exe va cap cong
@@ -335,6 +336,9 @@ async function notFound(req, res, lang, p) {
 
 server.listen(...(IIS_PORT ? [PORT, '127.0.0.1'] : [PORT]), () => {
   console.log(`PropertyPlus Resi -> http://localhost:${PORT}${IIS_PORT ? ' (behind IIS)' : ''}`);
+  // GTM bat ma form van chay thu: khach gui form thay "da gui" nhung lead KHONG toi Admin; chuyen doi Google Ads cung khong duoc dem
+  // (site.js/service.js chi goi ppTrackConversion khi gui that). Thuong la quen dat PP_LIVE_FORMS=1 khi len chinh thuc.
+  if (GTM_ID && process.env.PP_LIVE_FORMS !== '1') console.warn(`[CANH BAO] GTM ${GTM_ID} dang bat nhung PP_LIVE_FORMS chua bat: form chi chay thu (lead khong gui ve Admin, khong dem chuyen doi Google Ads). Len chinh thuc thi dat PP_LIVE_FORMS=1 trong web.config.`);
   // Dung chi muc can ho (ban do day du) o nen, khong chan phuc vu.
   import('./src/apt-index.mjs').then((m) => m.index()).catch(() => {});
 });

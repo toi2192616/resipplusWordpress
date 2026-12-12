@@ -60,8 +60,9 @@ LỖI THƯỜNG GẶP
 GHI CHÚ
   - Đây là bản TEST: web.config đặt PP_NOINDEX=1 để Google không index. Form đặt lịch chạy thử, không gửi lead thật.
   - Google Tag Manager (GA4 + Google Ads, GTM-WRVHCF8Q): TỰ TẮT khi có PP_NOINDEX=1 (bản test không đổ số liệu giả vào GA4).
-    Khi lên chính thức (xóa dòng PP_NOINDEX): view-source phải thấy GTM-WRVHCF8Q; gửi thử 1 form, F12 > Network phải thấy
-    "IssueLeaseApartmentSuccses" (trang cảm ơn nạp ẩn để GTM đếm chuyển đổi). Thẻ google-site-verification luôn có ở mọi trang.
+    Khi lên chính thức: xóa dòng PP_NOINDEX VÀ thêm PP_LIVE_FORMS=1 (thiếu thì log khởi động có dòng [CANH BAO], form chỉ chạy thử,
+    không gửi lead, không đếm chuyển đổi). View-source phải thấy GTM-WRVHCF8Q; gửi thử 1 form (lead thật, báo trước chuyên viên),
+    F12 > Network phải thấy "IssueLeaseApartmentSuccses" (trang cảm ơn nạp ẩn để GTM đếm chuyển đổi). Thẻ google-site-verification luôn có.
   - Muốn chạy thử không qua IIS: bấm đúp CHAY-THU.bat rồi mở http://localhost:3200
   - Phiên bản đóng gói (commit, ngày): xem PHIEN-BAN.txt
   - Bộ nhớ đệm API có giới hạn (bot quét địa chỉ lạ không làm node.exe phình mãi). Mặc định đủ dùng; muốn đổi thì thêm
