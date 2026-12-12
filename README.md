@@ -29,6 +29,8 @@ Redirect: bang LogUrlSite cua Admin + `data/legacy-redirects.json` (1 buoc 301),
 - `PP_ORIGIN` (mac dinh `https://propertyplus.com.vn`): ten mien cho canonical, hreflang, og:url. Khac domain chinh thi sitemap cung doi domain theo.
 - `PP_LIVE_FORMS=1`: form dat lich / tu van GUI THAT len Admin. Mac dinh chi chay thu (tra "da nhan" nhung khong gui lead) - dung de test tren may.
 - `PP_NOINDEX=1`: dung cho server TEST - moi trang noindex (meta + header X-Robots-Tag), robots.txt `Disallow: /`. Huong dan dua len server: `HUONG-DAN-TRIEN-KHAI.md`.
+- `PP_GTM_ID` (mac dinh `GTM-WRVHCF8Q`), `PP_GTM_DELAY=0` (nap GTM ngay, mac dinh nap tre), `PP_GSC_VERIFY` (ma the xac minh Search Console, mac dinh co san; rong = bo): xem `src/tracking.mjs`. GTM CHI bat khi `NODE_ENV=production` va KHONG co `PP_NOINDEX`; the xac minh Search Console luon co. Form gui thanh cong -> iframe an `/Apartment/IssueLeaseApartmentSuccses` (trigger chuyen doi GTM cu, `src/pages/form-success.mjs`).
+- `PP_CACHE_MAX` (3000 muc) / `PP_CACHE_MB` (128): gioi han bo nho dem API (LRU). `/healthz`: uptime, cache, tuoi chi muc can, bo nho.
 - `PP_INDEX=0`: tat chi muc can ho. Mac dinh server dung 1 chi muc moi can dang cho thue (~2.160 can / 565 toa, `data/apt-index.json`), lam moi moi `PP_INDEX_TTL` phut (60), vi API danh sach chi tra 12 can/lan.
 
 ## Ky thuat

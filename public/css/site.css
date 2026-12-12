@@ -1,5 +1,12 @@
 /* Property Plus Resi - "Ho Tay luc len den". Nen toi cua nuoc ho buoi toi, giay suong cho phan doc, vang den long chi cho gia,
    ghim va 1 hanh dong chinh. 1 diem chuyen: <=1024px la giao dien dien thoai/may tinh bang. */
+/* 12/12: chu du phong KHOP CO Be Vietnam Pro trong luc cho font tai (font-display: swap). Truoc day chu Latin luc cho hien bang
+   Yu Gothic UI (Windows) / Hiragino (iPhone) - hep hon BVP ~10% -> font tai xong dong chu dai ra, rot dong, noi dung ben duoi bi day
+   (trang toa nha CLS 0,044). Arial (Linux: Liberation Sans/Arimo cung so do) phong to theo do rong trung binh cua BVP:
+   400: 0,5023/0,4568 = 110%; 600: 0,5146/0,4885 (Arial Bold) = 105,3%; ascent/descent = so do BVP (1,0 / 0,265) chia size-adjust.
+   Chu Nhat khong co trong Arial -> van roi xuong Hiragino / Yu Gothic nhu cu. Khong tai them file nao. */
+@font-face { font-family: 'BVP Fallback'; font-weight: 100 500; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo'); size-adjust: 110%; ascent-override: 90.9%; descent-override: 24.1%; line-gap-override: 0%; }
+@font-face { font-family: 'BVP Fallback'; font-weight: 600 900; src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Arimo Bold'); size-adjust: 105.3%; ascent-override: 94.9%; descent-override: 25.2%; line-gap-override: 0%; }
 :root {
   --water: #0D1C27;
   --land: #18242E;
@@ -19,7 +26,7 @@
   --danger: #A93B2A;
   --ok: #2E6B4F;
 
-  --f-ui: 'Be Vietnam Pro', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, system-ui, sans-serif;
+  --f-ui: 'Be Vietnam Pro', 'BVP Fallback', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, system-ui, sans-serif;
   --f-display: 'Prata', 'Shippori Mincho', Georgia, serif;
   --f-ja: 'Shippori Mincho', 'Prata', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
 

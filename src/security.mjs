@@ -19,7 +19,8 @@ const BASE = {
   // Cloudflare Web Analytics: Cloudflare TU CHEN <script src=static.cloudflareinsights.com/beacon.min.js> vao HTML o bien (khong co trong
   // ma nguon), beacon gui so lieu ve cloudflareinsights.com. CSP chan -> loi Console, PageSpeed tru diem "Phuong phap hay nhat" (loikaka 10/12).
   'connect-src': ["'self'", 'https://cloudflareinsights.com'],
-  'frame-src': ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com'],
+  // 'self': iframe an trang cam on form (do chuyen doi GTM, src/tracking.mjs) - cung site; tren http (local/test) 'https:' khong khop.
+  'frame-src': ["'self'", 'https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com'],
   'worker-src': ["'self'", 'blob:'],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],

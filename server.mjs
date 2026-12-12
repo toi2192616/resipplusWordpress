@@ -273,6 +273,17 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, out.status || 200, JSON.stringify(out.json), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': out.cache ? `public, max-age=${out.cache}` : 'no-store', 'X-Robots-Tag': 'noindex' });
     }
 
+    // 12/12: trang cam on form = do chuyen doi GTM (src/tracking.mjs, src/pages/form-success.mjs). Duong dan KHONG tien to ngon ngu
+    // (giong web chinh -> GA4 giu duong dan cu); "/vi|en|ja/Apartment/..." cung chay. Ngon ngu: tien to > ?lang= > trang goi iframe
+    // (Referer, cung site) > en. Luon noindex + no-store.
+    const conv = /^(?:\/(vi|en|ja))?\/apartment\/issueleaseapartmentsuccses\/?$/i.exec(pathname);
+    if (conv) {
+      const q = url.searchParams.get('lang'), ref = /^https?:\/\/[^/]+\/(vi|en|ja)(\/|$)/.exec(String(req.headers.referer || ''));
+      const lang = conv[1] || (['vi', 'en', 'ja'].includes(q) ? q : '') || (ref ? ref[1] : '') || 'en';
+      const out = await (await import('./src/pages/form-success.mjs')).default({ lang });
+      return send(req, res, 200, out.html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    }
+
     // "/index.php" (trang chu WordPress cu, web WP tra 200) -> 301 ve trang chu.
     if (pathname === '/index.php') return redirect(res, '/' + url.search);
     // URL cu (bang LogUrlSite / snapshot) -> 1 buoc 301 sang URL moi. Tra ca duong dan co duoi ".html" cua web cu.

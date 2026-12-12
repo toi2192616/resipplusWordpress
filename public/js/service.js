@@ -92,7 +92,7 @@
         .then(function (j) {
           msg.hidden = false; msg.textContent = j.message || '';
           msg.className = 'vform__msg ' + (j.ok ? 'is-ok' : 'is-err');
-          if (j.ok) { f.reset(); photos = []; f.querySelectorAll('[data-thumbs]').forEach(paintThumbs); }
+          if (j.ok) { f.reset(); photos = []; f.querySelectorAll('[data-thumbs]').forEach(paintThumbs); if (window.ppTrackConversion) window.ppTrackConversion(); }
           else if (j.field) { var el = f.querySelector('[name="' + j.field + '"]'); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } }
         })
         .catch(function () { msg.hidden = false; msg.className = 'vform__msg is-err'; msg.textContent = T('Chưa gửi được. Vui lòng thử lại hoặc gọi cho chúng tôi.', 'This did not send. Please try again or call us.', '送信できませんでした。再度お試しいただくか、お電話ください。'); })

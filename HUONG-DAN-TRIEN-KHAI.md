@@ -49,6 +49,11 @@ Gói đã được chạy thử qua IIS Express với cùng module ASP.NET Core 
 | `PP_ORIGIN` | để trống, hoặc tên miền test | Tên miền dùng cho canonical, hreflang và sitemap. Để trống thì mặc định là `https://propertyplus.com.vn`. |
 | `PP_LIVE_FORMS` | **KHÔNG đặt** | Không đặt thì form đặt lịch / đăng ký chỉ chạy thử: người dùng vẫn thấy báo "đã gửi" nhưng **không có lead thật** nào gửi về Admin. Chỉ đặt `1` khi chạy chính thức. |
 | `PP_INDEX_TTL` | `60` | Số phút giữa hai lần làm mới chỉ mục căn hộ. |
+| `PP_GTM_ID` | **KHÔNG đặt** | Google Tag Manager (GA4 + Google Ads). Mặc định là `GTM-WRVHCF8Q` (container đang dùng cho web chính). GTM **chỉ bật** khi `NODE_ENV=production` **và không có** `PP_NOINDEX`, nên server test (có `PP_NOINDEX=1`) tự tắt GTM và không đổ số liệu giả vào GA4/Ads. Đặt `PP_GTM_ID=` (rỗng) để tắt hẳn, hoặc `GTM-XXXX` để đổi container. |
+| `PP_GTM_DELAY` | **KHÔNG đặt** | Mặc định GTM nạp trễ để trang tải nhanh: nạp ngay khi khách bấm, cuộn hoặc gõ phím, nếu không thì khoảng 3,5 giây sau khi trang tải xong. Khách đến từ quảng cáo (có `gclid`, `utm_...`) và trang cảm ơn thì nạp ngay. Đặt `0` để luôn nạp ngay. |
+| `PP_GSC_VERIFY` | **KHÔNG đặt** | Mã thẻ `google-site-verification` của Search Console cho propertyplus.com.vn. Thẻ này có ở **mọi trang**, kể cả bản test, vì mất thẻ thì có thể mất quyền Search Console. Đặt `PP_GSC_VERIFY=` (rỗng) để bỏ thẻ. |
+
+**Đo chuyển đổi form:** form đặt lịch, tư vấn, liên hệ, đăng ký dịch vụ và đăng ký cho thuê, khi gửi **thành công**, sẽ nạp ẩn trang cảm ơn `/Apartment/IssueLeaseApartmentSuccses` (cùng đường dẫn với web chính) trong một iframe. Nhờ vậy các trigger chuyển đổi đang có trong GTM vẫn chạy, không phải sửa GTM. Iframe chỉ được nạp khi GTM đang bật. Trang cảm ơn luôn `noindex`, không cache và không có trong sitemap.
 
 Cổng thì không cần đặt: IIS tự cấp cổng nội bộ qua `ASPNETCORE_PORT`, và Node chỉ nghe ở `127.0.0.1`.
 
@@ -61,6 +66,8 @@ Thay `TEN-MIEN-TEST` bằng tên miền hoặc `ip:cổng` thật:
 3. `https://TEN-MIEN-TEST/vi/service/dich-vu-quan-ly-cua-property-plus-1`: trang dịch vụ.
 4. `https://TEN-MIEN-TEST/robots.txt`: phải là `Disallow: /`.
 5. Xem header của một trang bất kỳ: phải có `X-Robots-Tag: noindex, nofollow`.
+6. View-source một trang bất kỳ: có thẻ `google-site-verification`. Trên server test thì **không** được có `GTM-WRVHCF8Q`.
+   Khi lên chính thức (bỏ `PP_NOINDEX`) thì phải có `GTM-WRVHCF8Q`. Gửi thử một form, mở F12 > Network: phải thấy `IssueLeaseApartmentSuccses` được tải.
 
 Nếu gặp lỗi 500.19, 502.5 hoặc 500.30, xem mục "LỖI THƯỜNG GẶP" trong `HUONG-DAN-IIS.txt`.
 

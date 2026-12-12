@@ -11,6 +11,7 @@ import { svcMenu, L as svcL } from './svc-data.mjs';
 import { consultants, conciergeHtml, chatIcon, telHref, fmtTel, ZALO_URL, MESSENGER_URL } from './concierge.mjs';
 import { asset, cssBundle } from './assets.mjs';
 import { LIGHT } from './theme.mjs';
+import { gtmHead, gtmBody, GTM_ID, GSC_VERIFY, CONVERSION_PATH } from './tracking.mjs';
 
 // Leaflet 1.9.4 tu phuc vu (9/12/2026, truoc la cdnjs): bo 1 ket noi ra ngoai chan hien thi (~0,5-0,9 s tren dien thoai).
 // CSS nam trong file CSS gop cua trang (ten 'leaflet', xem src/assets.mjs); file goc + giay phep o public/vendor/leaflet-1.9.4/.
@@ -185,7 +186,8 @@ function deferImgs(html) {
 }
 
 /**
- * layout({ lang, title, desc, canonical, alts, robots, image, ogType, jsonld[], nav, body, css[], js[], map, app, head, bodyClass })
+ * layout({ lang, title, desc, canonical, alts, robots, image, ogType, jsonld[], nav, body, css[], js[], map, app, head, bodyClass, gtmNow })
+ *  - gtmNow: nap GTM ngay (trang cam on form); mac dinh GTM nap tre (src/tracking.mjs). GTM chi co khi NODE_ENV=production va khong PP_NOINDEX.
  *  - alts: { vi, en, ja } duong dan cung trang o cac ngon ngu (hreflang + nut doi ngon ngu). Thieu -> nut tro ve trang chu ngon ngu do.
  *  - app: trang ban do toan man hinh (footer khong in o cuoi, trang tu chen vao cot danh sach).
  *  - map: true = ban do o man hinh dau (Leaflet tai ngay); 'lazy' = ban do nam duoi trang: Leaflet + map-core.js chi tai khi
@@ -216,9 +218,11 @@ export async function layout(o) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${gtmHead(!!o.gtmNow) /* 12/12: GTM-WRVHCF8Q (GA4 + Google Ads), dat truoc CSS de doan inline khong phai cho CSS */}
 <title>${esc(title)}</title>
 ${desc ? `<meta name="description" content="${esc(desc)}">` : ''}
 ${seo}
+${GSC_VERIFY ? `<meta name="google-site-verification" content="${esc(GSC_VERIFY)}">` : '' /* xac minh Search Console: MOI trang, ca ban test */}
 <meta name="theme-color" content="#0D1C27">
 <link rel="icon" href="/assets/img/favicon.png">
 <link rel="preload" href="/assets/fonts/be-vietnam-pro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -230,7 +234,8 @@ ${lang === 'ja' ? `<link rel="preconnect" href="https://fonts.googleapis.com"><l
 ${D.n ? '<noscript><style>img[data-pp-src]{display:none!important}</style></noscript>' : ''}
 ${head}
 </head>
-<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}${LIGHT ? ' theme-light' : ''}" data-lang="${lang}"${LIGHT ? ' data-map-style="day"' : ''}${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}>
+<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}${LIGHT ? ' theme-light' : ''}" data-lang="${lang}"${LIGHT ? ' data-map-style="day"' : ''}${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}${GTM_ID ? ` data-conv="${CONVERSION_PATH}"` : '' /* site.js: form gui thanh cong -> iframe trang cam on */}>
+${gtmBody()}
 <a class="skip" href="#main">${t('Bỏ qua điều hướng', 'Skip to content', '本文へ移動')}</a>
 ${header({ lang, nav, alts, menu })}
 ${D.html}

@@ -73,6 +73,9 @@
 .dstrip svg { color: var(--brass); }
 .dstrip__p { color: var(--brass); font-weight: 600; }
 .dstrip__p small { font-weight: 400; color: var(--ink-2); margin-left: 2px; }
+/* 12/12: trang toa nha - "con N can" + khoang gia nam sat mep man hinh dien thoai: chu du phong (hep hon) vua 1 dong, Be Vietnam Pro
+   tai xong thi gia rot xuong dong 2 -> doan gioi thieu bi day xuong (CLS 0,044, Lighthouse mobile). Dien thoai: gia luon o dong rieng. */
+@media (max-width: 560px) { .dstrip__p { flex-basis: 100%; } }
 
 .dsec { padding-top: 56px; }
 .dsec__h { font: 400 var(--fs-h2)/1.25 var(--f-display); margin-bottom: 22px; }
