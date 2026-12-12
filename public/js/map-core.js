@@ -11,9 +11,12 @@ window.PPMap = (function () {
   function usd(n) { n = Number(n) || 0; return n ? '$' + Math.round(n).toLocaleString('en-US') : ''; }
   function usdShort(n) { n = Number(n) || 0; if (!n) return ''; if (n < 1000) return '$' + Math.round(n); var k = Math.round(n / 100) / 10; return '$' + String(k).replace(/\.0$/, '') + 'k'; }
 
+  // Kieu nen mac dinh: <body data-map-style="day"> khi bat giao dien sang (src/theme.mjs, 12/12), con lai 'dusk' nhu cu.
+  var DEF = document.body.getAttribute('data-map-style') === 'day' ? 'day' : 'dusk';
+
   function create(el, opts) {
     opts = opts || {};
-    el.classList.add('dusk');
+    el.classList.add(DEF);
     var map = L.map(el, { zoomControl: false, zoomSnap: opts.zoomSnap || 0.5, wheelPxPerZoomLevel: 100, scrollWheelZoom: opts.scrollWheelZoom !== false, dragging: opts.dragging !== false, touchZoom: opts.touchZoom !== false, attributionControl: true, minZoom: 10, maxZoom: 18 })
       .setView(opts.center || [21.045, 105.82], opts.zoom || 13);
     if (opts.zoomControl !== false) L.control.zoom({ position: opts.zoomPosition || 'topright', zoomInTitle: T('Phóng to', 'Zoom in', '拡大'), zoomOutTitle: T('Thu nhỏ', 'Zoom out', '縮小') }).addTo(map);
@@ -29,7 +32,7 @@ window.PPMap = (function () {
   // 2 kieu nen: 'dusk' = Esri Dark Gray nhuom xanh dem (mac dinh), 'day' = Esri Light Gray (thu 4/12: ban do sang + khung danh sach toi).
   var STYLES = { dusk: ['World_Dark_Gray_Base', 'World_Dark_Gray_Reference'], day: ['World_Light_Gray_Base', 'World_Light_Gray_Reference'] };
   function setStyle(map, style) {
-    style = STYLES[style] ? style : 'dusk';
+    style = STYLES[style] ? style : DEF;
     if (map._ppStyle === style) return;
     var el = map.getContainer();
     el.classList.toggle('dusk', style === 'dusk');

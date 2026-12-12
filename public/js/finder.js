@@ -17,7 +17,7 @@
   var mobile = window.matchMedia('(max-width: 1024px)');
 
   // Kieu hien thi (thu 4/12): 'dusk' = ban do toi + khung giay; 'day' = ban do sang + khung toi. Script dau trang da gan class tren body.
-  var style = document.body.classList.contains('style-day') ? 'day' : 'dusk';
+  var style = document.body.classList.contains('style-day') ? 'day' : (document.body.getAttribute('data-map-style') === 'day' ? 'day' : 'dusk'); // giao dien sang: luon nen sang
   // 9/12/2026 (giong theme WP: ban do mobile chi tai khi bam nut "Ban do"): dien thoai an ban do sau nut "Ban do" nhung
   // khung van du kich thuoc (visibility:hidden) nen Leaflet van tai manh ban do, gianh bang thong voi anh danh sach -> chi tai khi mo.
   var map = PPMap.create(mapEl, { center: data.center, zoom: data.zoom, style: style, zoomSnap: 0.25, tiles: !mobile.matches });

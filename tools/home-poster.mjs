@@ -3,18 +3,20 @@
 // -> PageSpeed dien thoai do LCP ~5 s. Anh nen nay nam trong HTML (fetchpriority=high, cung ten mien) nen tai ngay; Leaflet ve
 // ban do that len tren, home.js go anh khi lop nen da tai xong. Khong JS -> anh van la ban do tinh.
 // Chay lai khi doi kieu nen ban do (map-core.js STYLES/.dusk), doi danh sach toa tren trang chu nhieu, hoac doi bo cuc .hero:
-//   node tools/home-poster.mjs [http://localhost:3200/en/]
+//   node tools/home-poster.mjs [http://localhost:3200/en/] [--day]
 // Chup bang Chrome headless rieng (ho so tam), KHONG dong Chrome cua nguoi dung.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const url = process.argv[2] || 'http://localhost:3200/en/';
+// --day (12/12/2026): giao dien sang (src/theme.mjs) -> ghi home-map-{m,d}-day.webp; may chu dang chay phai dang bat giao dien sang.
+const DAY = process.argv.includes('--day');
+const url = process.argv.slice(2).find((a) => !a.startsWith('--')) || 'http://localhost:3200/en/';
 // m: khung dien thoai Lighthouse (Moto G Power 412x823), 1.5x cho man hinh mat do cao; d: khung may tinh Lighthouse 1350x940.
 const VARIANTS = [
-  { file: 'home-map-m.webp', w: 412, h: 823, dpr: 1.5, mobile: true, q: 50 },
-  { file: 'home-map-d.webp', w: 1350, h: 940, dpr: 1, mobile: false, q: 55 },
+  { file: `home-map-m${DAY ? '-day' : ''}.webp`, w: 412, h: 823, dpr: 1.5, mobile: true, q: 50 },
+  { file: `home-map-d${DAY ? '-day' : ''}.webp`, w: 1350, h: 940, dpr: 1, mobile: false, q: 55 },
 ];
 const HIDE = `.hero > :not(#hmap), body > :not(main), .hero__poster { visibility: hidden !important; }
 .hero::before { display: none !important; }

@@ -9,6 +9,7 @@ import { icon } from './page-parts.mjs';
 import { svcMenu, L as svcL } from './svc-data.mjs';
 import { consultants, conciergeHtml, chatIcon, telHref, fmtTel, ZALO_URL, MESSENGER_URL } from './concierge.mjs';
 import { asset, cssBundle } from './assets.mjs';
+import { LIGHT } from './theme.mjs';
 
 // Leaflet 1.9.4 tu phuc vu (9/12/2026, truoc la cdnjs): bo 1 ket noi ra ngoai chan hien thi (~0,5-0,9 s tren dien thoai).
 // CSS nam trong file CSS gop cua trang (ten 'leaflet', xem src/assets.mjs); file goc + giay phep o public/vendor/leaflet-1.9.4/.
@@ -215,11 +216,11 @@ ${seo}
 <link rel="preload" href="/assets/fonts/prata-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 ${map ? `<link rel="preconnect" href="https://app.propertyplus.com.vn">${map === true ? '<link rel="preconnect" href="https://server.arcgisonline.com">' : ''}` : ''}
 ${lang === 'ja' ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${JA_FONT}" media="print" data-async-css><noscript><link rel="stylesheet" href="${JA_FONT}"></noscript>` : ''}
-<link rel="stylesheet" href="${cssBundle([...(map ? ['leaflet'] : []), 'fonts', 'site', ...css])}">
+<link rel="stylesheet" href="${cssBundle([...(map ? ['leaflet'] : []), 'fonts', 'site', ...css, ...(LIGHT ? ['light'] : [])])}">
 ${D.n ? '<noscript><style>img[data-pp-src]{display:none!important}</style></noscript>' : ''}
 ${head}
 </head>
-<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}" data-lang="${lang}"${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}>
+<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}${LIGHT ? ' theme-light' : ''}" data-lang="${lang}"${LIGHT ? ' data-map-style="day"' : ''}${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}>
 <a class="skip" href="#main">${t('Bỏ qua điều hướng', 'Skip to content', '本文へ移動')}</a>
 ${header({ lang, nav, alts, menu })}
 ${D.html}

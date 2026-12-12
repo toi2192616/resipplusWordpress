@@ -14,6 +14,7 @@ import { getNav } from '../menu.mjs';
 import { districtHref as distHref } from '../detail-parts.mjs';
 import { icon, num, perMonth } from '../page-parts.mjs';
 import { asset } from '../assets.mjs';
+import { LIGHT } from '../theme.mjs';
 
 // Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang).
 // 11/12: anh da cat sat vien trang; [file, ten cong ty (alt), rong, cao hien thi] - kich thuoc chia theo cung "dien tich thi giac"
@@ -84,6 +85,9 @@ function signature(nav, inv, lang) {
  * khong de len nhau / xoay vong kieu "Tam diem"). 1) danh sach luxury Admin chon trong menu, giu thu tu menu, danh dau lux:1;
  * 2) bu bang toa gia cao nhat co >= 3 can (loai can le trong ngo). Moi muc nhu /api/pins (id, lat, lng, p, max, n, name, url, ph, b, a).
  */
+// Anh nen ban do tinh man hinh dau (tools/home-poster.mjs): ban nen sang '-day' khi bat giao dien sang.
+const POSTER = LIGHT ? '-day' : '';
+
 export const HOME_PINS = 18;
 // Chon theo ban tieng Anh (menu luxury tieng Nhat/Viet co the ghi ten khac -> khong khop ten toa), roi lay ghim cua ngon ngu dang xem theo id.
 async function homePins(lang) {
@@ -105,6 +109,64 @@ async function homePins(lang) {
   return [...pick.values()].slice(0, HOME_PINS).map((q) => (local.has(q.id) ? { ...local.get(q.id), lux: q.lux } : q));
 }
 
+// ---- "Chon khu vuc" (12/12/2026): bang 12 dong "co dien, dai, it ai doc" -> khoi o (treemap) cung kieu web Office (da chon 11/12):
+// dien tich o ~ so can dang cho thue, mau cang dam ~ gia pho bien cang cao. Bang cu (ledger) giu nguyen: DISTRICT_VIEW = 'ledger'.
+const DISTRICT_VIEW = 'blocks';
+// 2 bo cuc: may tinh/may tinh bang khung ngang 1000x470 (du 12 quan, san 3,5%); dien thoai <=600px khung doc 1000x1150 chi 5 quan
+// lon nhat (san 9%) - quan nho thanh hang nut gon ben duoi (.tm-more), vi o nho tren man 340px bi cat chu. CSS .tm aspect-ratio giong.
+const TM_W = 1000, TM_H = 470, TM_MH = 1150, TM_MAJOR = 5;
+
+/** Treemap "squarified" (Bruls 2000): chia khung W x H thanh o co dien tich ti le v, giu thu tu (o lon truoc), o gan vuong. */
+function squarify(items, W0, H0) {
+  const total = items.reduce((q, x) => q + x.v, 0);
+  if (!total) return [];
+  const k = (W0 * H0) / total, nodes = items.map((x) => ({ ...x, a: x.v * k })), out = [];
+  let x0 = 0, y0 = 0, W = W0, H = H0, row = [];
+  const worst = (r, side) => {
+    const sm = r.reduce((q, n) => q + n.a, 0), mx = Math.max(...r.map((n) => n.a)), mn = Math.min(...r.map((n) => n.a));
+    return Math.max((side * side * mx) / (sm * sm), (sm * sm) / (side * side * mn));
+  };
+  const lay = (r) => {
+    const sm = r.reduce((q, n) => q + n.a, 0);
+    if (W >= H) { const cw = sm / H; let y = y0; for (const n of r) { const hh = n.a / cw; out.push({ ...n, x: x0, y, w: cw, h: hh }); y += hh; } x0 += cw; W -= cw; }
+    else { const ch = sm / W; let x = x0; for (const n of r) { const ww = n.a / ch; out.push({ ...n, x, y: y0, w: ww, h: ch }); x += ww; } y0 += ch; H -= ch; }
+  };
+  for (let i = 0; i < nodes.length;) {
+    const side = Math.min(W, H), n = nodes[i];
+    if (!row.length || worst([...row, n], side) <= worst(row, side)) { row.push(n); i++; } else { lay(row); row = []; }
+  }
+  if (row.length) lay(row);
+  return out;
+}
+
+/** Khoi o quan. ds: inventory().districts (da xep nhieu can truoc). Thang mau lay tu quan >= 20 can (quan 9 can gia le khong keo lech). */
+function districtBlocks(ds, total, href, lang) {
+  const t = tFor(lang);
+  const pct = (v, of) => ((v / of) * 100).toFixed(2);
+  const tiles = squarify(ds.map((d) => ({ d, v: Math.max(d.n, total * 0.035) })), TM_W, TM_H); // san: quan it can van du cho ten
+  const top = ds.slice(0, TM_MAJOR), topTotal = top.reduce((q, d) => q + d.n, 0);
+  const mob = new Map(squarify(top.map((d) => ({ d, v: Math.max(d.n, topTotal * 0.09) })), TM_W, TM_MH).map((q) => [q.d.slug, q]));
+  const meds = ds.filter((d) => d.n >= 20 && d.med).map((d) => d.med);
+  const lo = Math.min(...meds), hi = Math.max(...meds);
+  const heat = (v) => (!v || !meds.length ? 0 : hi <= lo ? 2 : Math.max(0, Math.min(4, Math.round(((v - lo) / (hi - lo)) * 4))));
+  const short = (s) => (lang === 'vi' ? s.replace(/^(Quận|Huyện|Thị xã)\s+/u, '') : s);
+  const li = tiles.map((q) => {
+    const d = q.d, m = mob.get(d.slug), share = (q.w * q.h) / (TM_W * TM_H), sz = share >= 0.12 ? 'l' : share >= 0.05 ? 'm' : 's';
+    const pos = `--x:${pct(q.x, TM_W)}%;--y:${pct(q.y, TM_H)}%;--w:${pct(q.w, TM_W)}%;--h:${pct(q.h, TM_H)}%`
+      + (m ? `;--mx:${pct(m.x, TM_W)}%;--my:${pct(m.y, TM_MH)}%;--mw:${pct(m.w, TM_W)}%;--mh:${pct(m.h, TM_MH)}%` : '');
+    return `<li class="tm__t tm__t--${sz} h${heat(d.med)}${m ? '' : ' is-minor'}" style="${pos}"><a href="${esc(href(d.slug))}">
+      <span class="tm__nm">${esc(short(d.name))}</span>
+      <span class="tm__b"><strong class="num">${num(d.n, lang)}</strong><em>${t('căn', d.n === 1 ? 'home' : 'homes', '件')}</em><em class="tm__bb">· ${num(d.b, lang)} ${t('tòa nhà', d.b === 1 ? 'building' : 'buildings', '棟')}</em></span>
+      ${d.med ? `<span class="tm__p"><b class="num">${usd(d.med)}</b> <small>${t('phổ biến', 'typical', '中央値')}</small></span>` : ''}
+      ${d.min ? `<span class="tm__r">${t('Từ', 'From', '最低')} <span class="num">${usd(d.min)}</span></span>` : ''}
+    </a></li>`;
+  }).join('');
+  const more = ds.slice(TM_MAJOR).map((d) => `<li class="h${heat(d.med)}"><a class="tm-more__a" href="${esc(href(d.slug))}"><span class="tm-more__n">${esc(short(d.name))}</span><span class="tm-more__c"><span class="num">${num(d.n, lang)}</span> ${t('căn', d.n === 1 ? 'home' : 'homes', '件')}</span></a></li>`).join('');
+  return `<ul class="tm" aria-label="${t('Các quận', 'Districts', 'エリア一覧')}">${li}</ul>
+    ${more ? `<ul class="tm-more" aria-label="${t('Các quận khác', 'Other districts', 'その他のエリア')}">${more}</ul>` : ''}
+    <div class="tm__leg" aria-hidden="true"><span>${t('Ô càng lớn, càng nhiều căn', 'Bigger tile = more homes', 'マスが大きいほど物件が多いエリアです')}</span><i class="tm__sw"><s class="h0"></s><s class="h1"></s><s class="h2"></s><s class="h3"></s><s class="h4"></s></i><span>${t('Màu càng đậm, giá phổ biến càng cao', 'Darker = higher typical rent', '色が濃いほど賃料の中央値が高いエリアです')}</span></div>`;
+}
+
 export default async function home({ lang }) {
   const t = tFor(lang), p = paths(lang);
   const [h, nav] = await Promise.all([getHome(lang), getNav(lang)]);
@@ -123,9 +185,9 @@ export default async function home({ lang }) {
       `現在、ハノイ市内${num(inv.buildings, lang)}棟で${num(total, lang)}件のサービスアパート・コンドミニアムをご案内しております。賃料も写真もすべて実際のものです。`)
     : t('Căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật và ảnh thật trên bản đồ.', 'Serviced apartments and condominiums for rent in Hanoi, with real prices and photos on a map.', 'ハノイのサービスアパート・コンドミニアムを、実際の賃料と写真とともに地図でご覧いただけます。');
   const hero = `<section class="hero" aria-labelledby="hero-h1">
-  <div id="hmap" class="hero__map" role="region" aria-label="${t('Bản đồ căn hộ Hà Nội', 'Map of residences in Hanoi', 'ハノイの物件マップ')}"><picture class="hero__poster"><source media="(max-width: 1024px)" srcset="${asset('img/home-map-m.webp')}" width="618" height="1148"><img src="${asset('img/home-map-d.webp')}" alt="" width="1350" height="876" fetchpriority="high" decoding="async"></picture></div>
+  <div id="hmap" class="hero__map" role="region" aria-label="${t('Bản đồ căn hộ Hà Nội', 'Map of residences in Hanoi', 'ハノイの物件マップ')}"><picture class="hero__poster"><source media="(max-width: 1024px)" srcset="${asset(`img/home-map-m${POSTER}.webp`)}" width="618" height="1148"><img src="${asset(`img/home-map-d${POSTER}.webp`)}" alt="" width="1350" height="876" fetchpriority="high" decoding="async"></picture></div>
   ${pins.length ? `<script type="application/json" id="hmap-pins">${safeJson({ pins, districts: (inv?.districts || []).filter((d) => d.lat && d.lng).map((d) => ({ slug: d.slug, name: d.name, n: d.n, b: d.b, min: d.min, lat: d.lat, lng: d.lng, href: districtHref(d.slug) })) })}</script>
-  <div class="herosw" role="group" aria-label="${t('Thử kiểu bản đồ trang chủ', 'Preview a map style', '地図スタイルの比較')}"><span class="herosw__k">${t('Thử kiểu', 'Style', 'スタイル')}</span><button type="button" data-hero-set="lantern">${t('Đèn Hồ Tây', 'Lights', '灯り')}</button><button type="button" data-hero-set="district">${t('Khu vực', 'Districts', 'エリア')}</button><button type="button" data-hero-set="spotlight">${t('Tâm điểm', 'Spotlight', '注目の建物')}</button></div>` : ''}
+  ${LIGHT ? '' : `<div class="herosw" role="group" aria-label="${t('Thử kiểu bản đồ trang chủ', 'Preview a map style', '地図スタイルの比較')}"><span class="herosw__k">${t('Thử kiểu', 'Style', 'スタイル')}</span><button type="button" data-hero-set="lantern">${t('Đèn Hồ Tây', 'Lights', '灯り')}</button><button type="button" data-hero-set="district">${t('Khu vực', 'Districts', 'エリア')}</button><button type="button" data-hero-set="spotlight">${t('Tâm điểm', 'Spotlight', '注目の建物')}</button></div>`}` : ''}
   <div class="hero__panel">
     <h1 id="hero-h1" class="hero__h1">${t('Căn hộ cao cấp cho thuê tại Hà Nội', 'Luxury apartments for rent in Hanoi', 'ハノイの高級賃貸アパート')}</h1>
     <p class="hero__lead">${esc(lead)}</p>
@@ -158,7 +220,7 @@ export default async function home({ lang }) {
       <span class="ledger__c num"><span class="ledger__k">${t('Từ', 'From', '最低')}</span>${d.min ? usd(d.min) : '—'}</span>
       <span class="ledger__go" aria-hidden="true">${icon.arrow}</span>
     </li>`;
-    districtsHtml = `<section class="hsec hsec--lift" aria-labelledby="h-districts">
+    districtsHtml = `<section class="hsec hsec--lift${DISTRICT_VIEW === 'blocks' ? ' hsec--areas' : ''}" aria-labelledby="h-districts">
   <div class="wrap hsec__in paper panel">
     <div class="hsec__head">
       <h2 id="h-districts" class="hsec__h">${t('Chọn khu vực', 'Choose a district', 'エリアから探す')}</h2>
@@ -167,10 +229,10 @@ export default async function home({ lang }) {
         `${top2.map((d) => d.name).join(' and ')} hold ${share}% of the homes we let. Typical rent is the middle monthly rent in each district.`,
         `弊社がご案内している物件の${share}%は${top2.map((d) => d.name).join('と')}にございます。中央値は各エリアの月額賃料の真ん中の値です。`))}</p>
     </div>
-    <div class="ledger" role="group" aria-label="${t('Các quận', 'Districts', 'エリア一覧')}">
+    ${DISTRICT_VIEW === 'blocks' ? districtBlocks(inv.districts, inv.total, districtHref, lang) : `<div class="ledger" role="group" aria-label="${t('Các quận', 'Districts', 'エリア一覧')}">
       <div class="ledger__hd" aria-hidden="true"><span>${t('Quận', 'District', 'エリア')}</span><span>${t('Căn', 'Homes', '物件')}</span><span>${t('Tòa nhà', 'Buildings', '建物')}</span><span>${t('Giá phổ biến', 'Typical rent', '中央値')}</span><span>${t('Từ', 'From', '最低')}</span><span></span></div>
       <ul>${inv.districts.map(row).join('')}</ul>
-    </div>
+    </div>`}
     ${'' /* "moi gio": chi muc can lam moi moi PP_INDEX_TTL phut, mac dinh 60 (src/apt-index.mjs). */}
     ${'' /* "moi gio": chi muc can ho lam moi moi PP_INDEX_TTL phut, mac dinh 60 (src/apt-index.mjs). Doi TTL thi sua cau nay. */}
     <p class="hsec__foot muted--paper">${t(`Giá thuê theo tháng, USD, cập nhật mỗi giờ.`, 'Monthly rents in US dollars, refreshed every hour.', '月額賃料（米ドル）、1時間ごとに更新しております。')}</p>

@@ -16,6 +16,7 @@ import { cleanHtml, structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { HANOI } from '../api.mjs';
+import { LIGHT } from '../theme.mjs';
 
 const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/gi, '/');
 
@@ -99,7 +100,8 @@ export default async function finder({ lang, params, query, url, rawPath }) {
 
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
-  const styleBoot = `<script>try{var s=new URLSearchParams(location.search).get('style');if(s==='day'||s==='dusk')localStorage.setItem('pp-finder-style',s);else s=localStorage.getItem('pp-finder-style');if(s==='day')document.body.classList.add('style-day')}catch(e){}</script>`;
+  // Giao dien sang (src/theme.mjs): ban do luon nen sang -> tat script nay va nut "Thu kieu" (giu code de bat lai khi PP_THEME=dark).
+  const styleBoot = LIGHT ? '' : `<script>try{var s=new URLSearchParams(location.search).get('style');if(s==='day'||s==='dusk')localStorage.setItem('pp-finder-style',s);else s=localStorage.getItem('pp-finder-style');if(s==='day')document.body.classList.add('style-day')}catch(e){}</script>`;
   const body = `${styleBoot}<div class="finder" data-finder data-base="${esc(base)}" data-scope="${esc(params.alias || '')}">
   <section class="finder__panel" aria-labelledby="finder-h1">
     <div class="finder__head">
@@ -114,7 +116,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     ${await siteFooter(lang)}
   </section>
   <div class="finder__map">
-    <div class="stylesw" role="group" aria-label="${t('Thử kiểu hiển thị', 'Preview a style', '表示スタイルの比較')}"><span class="stylesw__k">${t('Thử kiểu', 'Style', 'スタイル')}</span><button type="button" data-style-set="dusk">${t('Bản đồ tối', 'Dark map', '暗い地図')}</button><button type="button" data-style-set="day">${t('Bản đồ sáng', 'Light map', '明るい地図')}</button></div>
+    ${LIGHT ? '' : `<div class="stylesw" role="group" aria-label="${t('Thử kiểu hiển thị', 'Preview a style', '表示スタイルの比較')}"><span class="stylesw__k">${t('Thử kiểu', 'Style', 'スタイル')}</span><button type="button" data-style-set="dusk">${t('Bản đồ tối', 'Dark map', '暗い地図')}</button><button type="button" data-style-set="day">${t('Bản đồ sáng', 'Light map', '明るい地図')}</button></div>`}
     <div id="fmap" class="fmap" role="region" aria-label="${t('Bản đồ căn hộ', 'Map of residences', '物件マップ')}"></div>
     <p class="fmap__hint"><span class="hint-hover">${t('Mỗi nhãn là khoảng giá của một tòa nhà, từ thấp nhất đến cao nhất. Rê chuột vào nhãn, danh sách sẽ chạy tới tòa đó.', 'Each label is one building’s rent range, lowest to highest. Hover a label and the list jumps to that building.', '各ラベルは建物ごとの賃料の幅（最低〜最高）です。ラベルにカーソルを合わせると、リストの該当物件へ移動いたします。')}</span><span class="hint-touch">${t('Mỗi nhãn là giá thấp nhất của một tòa nhà · số căn đang trống. Chạm vào nhãn để xem tên và khoảng giá.', 'Each label is a building’s lowest rent · homes available. Tap a label for its name and full price range.', '各ラベルは建物ごとの最低賃料・空室数です。ラベルをタップすると、建物名と賃料の幅をご覧いただけます。')}</span></p>
   </div>

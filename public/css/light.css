@@ -1,0 +1,47 @@
+/* Giao dien SANG + diem nhan toi (12/12/2026, chu chon "cot 3" trong anh so sanh). Nap SAU CUNG moi trang khi bat src/theme.mjs.
+   Cach lam: doi bien mau goc cua site.css (nen --water/--land/--road, chu --mist/--silver) sang bang mau web Office
+   (nen #F5F8FA, the trang, chu xanh dem #0D1C27, vang chi cho gia/nut) roi khai bao lai bien TOI cho cac "dao" giu xanh dem:
+   thanh menu, chan trang, hop gia trang toa nha, dai "Toa nha tieu bieu", lightbox anh, ghim ban do.
+   Tat: PP_THEME=dark (khong nap file nay; ban do ve nen toi nhu cu). */
+:root {
+  --water: #F5F8FA; --land: #FFFFFF; --road: #DEE6EC; --line-dk: #CFD9E1;
+  --mist: #0D1C27; --silver: #5E6E7C; --hi: #0D1C27;
+  --shadow-lift: 0 18px 44px -26px rgba(13, 28, 39, .30), 0 1px 3px rgba(13, 28, 39, .06);
+}
+/* Dao toi */
+.hdr, .ftr, .lbx, .u__pp, .pin, .clu, .dcard, .hsec--dark, .svc__promise, .ours__mid li.is-ours {
+  --water: #0D1C27; --land: #18242E; --road: #243543; --line-dk: #33475A; --mist: #DCE4EA; --silver: #8FA3B4; --hi: #fff;
+}
+html { scrollbar-color: #C5D0D9 #F5F8FA; }
+
+/* Chu dang dat cung mau trang -> theo vung (trang tren dao toi, xanh dem tren nen sang) */
+.brand, .mega__h, .mega__col .mega__all, .hero__h1, .hsec--dark .hsec__h, .hsec--dark .hsec__all, .sig__n, .dlabel__n,
+.dcard__h, .ahero__h1, .ours__mid li.is-ours h3, .paper .ours__mid li.is-ours .ours__go, .svc__promise .svc__h2 { color: var(--hi); }
+.langs a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.hdr .langs a[aria-current] { background: var(--mist); border-color: var(--mist); color: var(--ink); }
+
+/* Trang chu: man hinh dau sang, o tim trang */
+.hero::before { background: linear-gradient(90deg, #F5F8FA 0%, rgba(245, 248, 250, .94) 50%, rgba(245, 248, 250, 0) 100%); }
+@media (max-width: 1024px) { .hero__panel::before { background: linear-gradient(0deg, #F5F8FA 0, #F5F8FA calc(100% - 96px), rgba(245, 248, 250, 0) 100%); } }
+.hsearch { background: #fff; border-color: var(--road); box-shadow: 0 22px 44px -28px rgba(13, 28, 39, .35); }
+.hsearch select { background-color: #fff; color: var(--ink); }
+.hsearch select option { background: #fff; color: var(--ink); }
+.panel { background: #fff; --line: #DEE6EC; --paper-2: #F1F5F8; box-shadow: var(--shadow-lift); }
+.hsec--dark { background: var(--water); }
+
+/* Ban do nen sang (Esri Light Gray): nhan quan, cum ghim, nut phong to, ghi chu */
+.dlabel { background: radial-gradient(closest-side, rgba(255, 255, 255, .92) 55%, rgba(255, 255, 255, 0) 100%); }
+.clu__n { background: #33475A; }
+.leaflet-control-attribution { background: rgba(255, 255, 255, .8) !important; }
+.fmap__hint { background: rgba(255, 255, 255, .94); color: var(--ink-2); box-shadow: 0 6px 16px -8px rgba(10, 18, 25, .3); }
+.leaflet-control-zoom a { background: #fff !important; color: var(--ink) !important; border-bottom-color: var(--road) !important; }
+
+/* Nut tu van noi giu xanh dem; hop gia trang toa nha toi */
+.cc__btn { background: rgba(13, 28, 39, .95); color: #FCFDFD; border-color: #33475A; }
+.dcard { background: var(--water); border-color: var(--water); }
+.dcard .btn--line:hover { background: var(--land); }
+
+/* Gioi thieu, Dich vu, Du an cua chung toi */
+.ahero { background: #EAF1F6; }
+.svc__promise { background: var(--water); }
+.ours__mid li.is-ours { background: var(--water); border-color: var(--water); }
