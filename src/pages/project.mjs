@@ -15,6 +15,7 @@ import { structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
 import { ourProjectUnits } from '../our-projects.mjs';
 import { buildingFaq, mergeFaq } from '../faq.mjs';
+import { consultants } from '../concierge.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -25,7 +26,7 @@ export default async function project({ lang, params, rawPath, url }) {
   if (m.status === 503) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
   if (m.status !== 200) return (await import('./notfound.mjs')).default({ lang });
 
-  const [nav, phone] = await Promise.all([getNav(lang), contactPhone(lang)]);
+  const [nav, phone, team] = await Promise.all([getNav(lang), contactPhone(lang), consultants(lang).catch(() => null)]);
   const dHref = districtHref(lang, nav, m.dslug);
   // Che do "Du an cua chung toi": thay danh sach can + so lieu bang cac can cua chung toi
   const ours = url.searchParams.get('pp') === '1' ? ourProjectUnits(m.id, lang) : null;
@@ -124,7 +125,7 @@ export default async function project({ lang, params, rawPath, url }) {
       ${faq}
       ${viewingBlock(lang, { subject: m.name, source: m.canonical, consultants: [] })}
     </div>
-    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone })}</aside>
+    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone, team })}</aside>
   </div>
 </div>
 ${mobileBar(lang, { price: s.min, priceMax: s.max, phone })}`;

@@ -198,6 +198,41 @@
 .dcard__contact a:hover, .paper .dcard__contact a:hover { color: var(--lantern); }
 .dcard__contact svg { flex: none; color: var(--silver); }
 .dcard__k { display: block; font-size: .75rem; font-weight: 400; color: var(--silver); }
+/* 12/12: cot phai may tinh - 2 giam doc sales + email, so dien thoai theo ngon ngu, chat (concierge.teamHtml) */
+.dcard__team { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--road); }
+.dcard__th { margin-bottom: 12px; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--silver); }
+.dcard .cc__people { gap: 12px; }
+.dcard .cc__p { grid-template-columns: 48px 1fr; gap: 12px; padding: 0; border: 0; background: none; }
+.dcard .cc__ph { width: 48px; height: 48px; border: 1.5px solid var(--road); }
+.dcard .cc__n { font-size: 1rem; color: var(--hi); }
+.dcard .cc__r { color: var(--silver); }
+.dcard .cc__mail { color: var(--mist) !important; min-height: 28px; }
+.dcard .cc__mail svg { color: var(--lantern); }
+.dcard .cc__mail:hover { color: var(--lantern) !important; }
+.dcard .cc__tels { margin-top: 14px; }
+.dcard .cc__call { background: var(--land); border: 1px solid var(--line-dk); }
+.dcard .cc__call:hover { background: var(--land); border-color: var(--lantern); }
+.dcard .cc__chat { margin-top: 10px; }
+.dcard .cc__chat a { flex-direction: row; gap: 6px; min-height: 44px; background: none; border-color: var(--line-dk); color: var(--mist); font-size: .8125rem; }
+.dcard .cc__chat a:hover { border-color: var(--lantern); color: var(--hi); }
+.dcard .cc__chat svg { color: var(--lantern); width: 18px; height: 18px; }
+/* Man may tinh thap (<= 860px): nut noi "Tu van truc tiep" goc phai de len hang nut chat cua the gia dinh; the gia da co du
+   nguoi + email + dien thoai + chat nen an nut noi o trang toa nha / can ho. Man cao hon giu nguyen. */
+@media (min-width: 1025px) and (max-height: 860px) { body:has(.dside--desk .dcard__team) .cc { display: none; } }
+/* Man thap (laptop 768px: khung trinh duyet ~650px; the day du cao 580-665px + 88px tren): gon lai de ca the van nam tron trong man hinh khi dinh */
+@media (max-height: 760px) {
+  .dside--desk:has(.dcard__team) { top: calc(var(--hdr) + 12px); }
+  .dcard:has(.dcard__team) { gap: 8px; padding: 18px 20px; }
+  .dcard .cc__mail { min-height: 24px; }
+  .dcard .cc__chat a { min-height: 40px; }
+  .dcard__team { padding-top: 12px; }
+  .dcard__th { display: none; }
+  .dcard .cc__people { gap: 8px; }
+  .dcard .cc__p { grid-template-columns: 40px 1fr; gap: 10px; }
+  .dcard .cc__ph { width: 40px; height: 40px; }
+  .dcard .cc__tels { margin-top: 10px; gap: 6px; }
+  .dcard .cc__call { min-height: 40px; padding: 4px 12px; }
+}
 
 @media (max-width: 1024px) {
   .gal { padding: 0; }

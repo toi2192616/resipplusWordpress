@@ -24,7 +24,7 @@ export const chatIcon = {
   messenger: sv('<path d="M12 3.5c-4.8 0-8.5 3.5-8.5 8 0 2.5 1.2 4.7 3.1 6.1V21l2.9-1.6c.8.2 1.6.3 2.5.3 4.8 0 8.5-3.5 8.5-8s-3.7-8.2-8.5-8.2Z"/><path d="m7.5 13.8 3-3.2 2 2 3-3.2"/>'),
 };
 
-/** { people[], phones[], emails[], care } - people da ghep duong day dien thoai cung thu tu (Admin: Viet-Anh truoc, tieng Nhat sau). */
+/** { people[], phones[], emails[], care } - people da ghep duong day dien thoai + email cung thu tu (Admin: Viet-Anh truoc, tieng Nhat sau). */
 export async function consultants(lang) {
   const f = (await getFooter(lang)) || {};
   const pair = (arr) => (arr || []).map((x) => ({ label: String(x.value || '').trim(), v: String(x.stringExtension1 || '').trim() })).filter((x) => x.v);
@@ -36,6 +36,7 @@ export async function consultants(lang) {
       photo: local ? `/assets/img/staff/${local}-160.webp` : img(u.img || u.imgSize),
       portrait: local ? `/assets/img/staff/${local}-300.webp` : img(u.img || u.imgSize),
       phone: phones[i] || null,
+      email: emails[i] || null, // 12/12: email gan voi nguoi (Admin khong co email rieng tung nguoi -> ghep theo thu tu nhu so dien thoai)
     };
   });
   // Trang tieng Nhat: nguoi/duong day tieng Nhat len dau.
@@ -53,10 +54,33 @@ export async function consultants(lang) {
   return { people, phones, emails, care };
 }
 
+/**
+ * Khoi lien he dung chung (12/12, theo yeu cau): NGUOI + EMAIL (anh, ten, chuc danh, email), SO DIEN THOAI de ben duoi kem nhan
+ * ngon ngu (chi so dien thoai moi phan biet nguoi nghe noi tieng Viet-Anh hay tieng Nhat; email thi khong), roi nut chat.
+ * Dung o bang "Tu van truc tiep" (conciergeHtml) va the gia cot phai trang toa nha / can ho (detail-parts priceCard).
+ */
+export function teamHtml(lang, { people = [], phones = [] }, { size = 60 } = {}) {
+  const t = tFor(lang);
+  if (!people.length) return '';
+  return `<ul class="cc__people">
+      ${people.map((x) => `<li class="cc__p">
+        <img class="cc__ph" src="${esc(x.photo)}" alt="${esc(x.name)}" width="${size}" height="${size}" loading="lazy" decoding="async">
+        <div class="cc__who"><p class="cc__n">${esc(x.name)}</p><p class="cc__r">${esc(x.role)}</p>${x.email ? `<a class="cc__mail" href="mailto:${esc(x.email.v)}">${icon.mail}<span>${esc(x.email.v)}</span></a>` : ''}</div>
+      </li>`).join('')}
+    </ul>
+    ${phones.length ? `<div class="cc__tels" role="group" aria-label="${t('Điện thoại', 'Phone', 'お電話')}">${phones.map((x) => `<a class="cc__call" href="${telHref(x.v)}">${icon.phone}<span><small>${esc(x.label)}</small><span class="num">${esc(fmtTel(x.v))}</span></span></a>`).join('')}</div>` : ''}
+    <div class="cc__chat" role="group" aria-label="${t('Nhắn tin', 'Chat', 'チャット')}">
+      <a href="${LINE_URL}" target="_blank" rel="noopener">${chatIcon.line}<span>LINE</span></a>
+      <a href="${ZALO_URL}" target="_blank" rel="noopener">${chatIcon.zalo}<span>Zalo</span></a>
+      <a href="${MESSENGER_URL}" target="_blank" rel="noopener">${chatIcon.messenger}<span>Messenger</span></a>
+    </div>`;
+}
+
 /** Nut noi goc phai + bang lien he (mo bang JS trong site.js). In o cuoi moi trang. */
 export async function conciergeHtml(lang) {
   const t = tFor(lang), p = paths(lang);
-  const { people, emails } = await consultants(lang);
+  const cc = await consultants(lang);
+  const { people } = cc;
   if (!people.length) return '';
   const faces = people.slice(0, 2);
   return `<div class="cc" data-cc>
@@ -70,19 +94,7 @@ export async function conciergeHtml(lang) {
       <p class="cc__sub"><span class="cc__dot" aria-hidden="true"></span><span data-cc-status>${t('Thứ Hai – Thứ Sáu, 8:30–17:30', 'Monday to Friday, 8:30–17:30', '月曜日〜金曜日 8:30〜17:30')}</span></p>
       <button class="cc__x" type="button" aria-label="${t('Đóng', 'Close', '閉じる')}">${icon.close}</button>
     </div>
-    <ul class="cc__people">
-      ${people.map((x) => `<li class="cc__p">
-        <img class="cc__ph" src="${esc(x.photo)}" alt="${esc(x.name)}" width="60" height="60" loading="lazy" decoding="async">
-        <div class="cc__who"><p class="cc__n">${esc(x.name)}</p><p class="cc__r">${esc(x.role)}</p></div>
-        ${x.phone ? `<a class="cc__call" href="${telHref(x.phone.v)}">${icon.phone}<span><small>${esc(x.phone.label)}</small><span class="num">${esc(fmtTel(x.phone.v))}</span></span></a>` : ''}
-      </li>`).join('')}
-    </ul>
-    ${emails.length ? `<ul class="cc__mails">${emails.map((x) => `<li><a href="mailto:${esc(x.v)}">${icon.mail}<span><small>${esc(x.label)}</small>${esc(x.v)}</span></a></li>`).join('')}</ul>` : ''}
-    <div class="cc__chat" role="group" aria-label="${t('Nhắn tin', 'Chat', 'チャット')}">
-      <a href="${LINE_URL}" target="_blank" rel="noopener">${chatIcon.line}<span>LINE</span></a>
-      <a href="${ZALO_URL}" target="_blank" rel="noopener">${chatIcon.zalo}<span>Zalo</span></a>
-      <a href="${MESSENGER_URL}" target="_blank" rel="noopener">${chatIcon.messenger}<span>Messenger</span></a>
-    </div>
+    ${teamHtml(lang, cc)}
     <a class="cc__more" href="${p.contact}">${t('Gửi yêu cầu tư vấn', 'Send us your request', 'ご相談フォームへ')} ${icon.arrow}</a>
   </div>
 </div>`;

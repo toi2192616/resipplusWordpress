@@ -11,6 +11,7 @@ import { apartmentModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, typeText, unavailableBody } from '../page-parts.mjs';
 import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine, mobileBar } from '../detail-parts.mjs';
+import { consultants } from '../concierge.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -21,7 +22,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
   if (m.status === 503) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
   if (m.status !== 200) return (await import('./notfound.mjs')).default({ lang });
 
-  const [nav, phone] = await Promise.all([getNav(lang), contactPhone(lang)]);
+  const [nav, phone, team] = await Promise.all([getNav(lang), contactPhone(lang), consultants(lang).catch(() => null)]);
   const dHref = districtHref(lang, nav, m.dslug);
   const crumbs = [
     { name: t('Trang chủ', 'Home', 'ホーム'), url: p.home },
@@ -74,7 +75,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
       ${m.siblings.length ? `<section class="dsec" aria-labelledby="s-sib"><h2 id="s-sib" class="dsec__h">${esc(t(`Căn khác tại ${m.name}`, `Other homes in ${m.name}`, `${m.name}のほかのお部屋`))}</h2>${unitRows(lang, m.siblings)}${m.siblingTotal > m.siblings.length && m.projectPath ? `<p class="dsec__more"><a class="link" href="${esc(m.projectPath)}">${t(`Xem cả ${m.siblingTotal} căn`, `See all ${m.siblingTotal} homes`, `全${m.siblingTotal}件を見る`)} ${icon.arrow}</a></p>` : ''}</section>` : ''}
       ${viewingBlock(lang, { subject, source: m.canonical, consultants: m.consultants })}
     </div>
-    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: m.price, priceMax: m.priceTo, meta: esc(strip.map(([, s]) => s).join(' · ')), saveId: m.id, phone })}</aside>
+    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: m.price, priceMax: m.priceTo, meta: esc(strip.map(([, s]) => s).join(' · ')), saveId: m.id, phone, team })}</aside>
   </div>
 </div>
 ${mobileBar(lang, { price: m.price, priceMax: m.priceTo, phone })}`;

@@ -6,6 +6,7 @@ import { icon, num, walkText, viewingForm, perMonth } from './page-parts.mjs';
 import { safeJson } from './seo.mjs';
 import { viSlugOf } from './apt-index.mjs';
 import { getFooter } from './api.mjs';
+import { teamHtml } from './concierge.mjs';
 
 /**
  * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
@@ -219,8 +220,12 @@ export function nearbyHtml(lang, nearAll, me) {
 </div>`;
 }
 
-/** The gia (cot phai, dinh khi cuon): gia, dong tom tat, nut dat lich, luu, goi, LINE. */
-export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, phone, note = '' }) {
+/**
+ * The gia (cot phai, dinh khi cuon): gia, dong tom tat, nut dat lich, luu, goi, LINE.
+ * team (12/12, cot phai may tinh trang toa nha / can ho): ket qua consultants(lang) -> thay dong goi + LINE bang khoi lien he day du
+ * (2 giam doc sales + email, so dien thoai theo ngon ngu, LINE / Zalo / Messenger) - concierge.teamHtml.
+ */
+export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, phone, note = '', team = null }) {
   const t = tFor(lang);
   const p = price && priceMax && priceMax !== price ? `${usd(price)} – ${usd(priceMax)}` : price ? usd(price) : '';
   return `<div class="dcard">
@@ -229,10 +234,10 @@ export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, ph
   ${note ? `<p class="dcard__note">${esc(note)}</p>` : ''}
   <a class="btn btn--gold btn--block" href="#viewing">${t('Đặt lịch xem nhà', 'Request a viewing', '内見を予約する')}</a>
   ${saveId ? `<button type="button" class="btn btn--line btn--block dcard__save" data-save="${saveId}" aria-pressed="false">${icon.heart}<span data-save-label>${t('Lưu căn này', 'Save', '保存する')}</span></button>` : ''}
-  <div class="dcard__contact">
+  ${team?.people?.length ? `<div class="dcard__team"><p class="dcard__th">${t('Chuyên viên tư vấn', 'Your consultants', '担当コンサルタント')}</p>${teamHtml(lang, team, { size: 48 })}</div>` : `<div class="dcard__contact">
     <a href="tel:${esc(phone.tel)}">${icon.phone}<span><span class="dcard__k">${esc(phone.label || t('Điện thoại', 'Phone', 'お電話'))}</span>${esc(phone.num)}</span></a>
     <a href="${LINE_URL}" target="_blank" rel="noopener">${icon.external}<span><span class="dcard__k">LINE</span>${t('Nhắn qua LINE', 'Message us on LINE', 'LINEでお問い合わせ')}</span></a>
-  </div>
+  </div>`}
 </div>`;
 }
 

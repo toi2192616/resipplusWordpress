@@ -260,24 +260,26 @@ body.nav-open .cc { display: none; }
 .cc__x { position: absolute; top: -6px; right: -8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer; }
 .cc__x:hover { background: var(--paper-2); color: var(--ink); }
 .cc__people { display: grid; gap: 10px; }
-.cc__p { display: grid; grid-template-columns: 60px 1fr; gap: 4px 14px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--white); }
+.cc__p { display: grid; grid-template-columns: 60px 1fr; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--white); }
 .cc.is-open .cc__p { animation: cc-in .45s var(--ease) both; }
 .cc.is-open .cc__p:nth-child(2) { animation-delay: .07s; }
 @keyframes cc-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.cc__ph { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; grid-row: span 2; }
+.cc__ph { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; }
+.cc__who { min-width: 0; }
 .cc__n { font: 400 1.0625rem/1.3 var(--f-display); color: var(--ink); }
 .lang-ja .cc__n { font-family: var(--f-ja); font-weight: 600; }
 .cc__r { font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.4; }
-.cc__call { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 44px; padding: 6px 12px; border-radius: 10px; background: var(--ink); color: var(--white) !important; text-decoration: none; transition: background-color .2s var(--ease); }
+/* 12/12: nguoi + email o tren, so dien thoai (kem nhan ngon ngu) o duoi - concierge.teamHtml */
+.cc__mail { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 32px; margin-top: 2px; font-size: .8125rem; color: var(--brass) !important; text-decoration: none; }
+.cc__mail span { min-width: 0; overflow-wrap: anywhere; } /* email bi cat "...com..." la vo dung -> cho xuong dong */
+.cc__mail svg { flex: none; width: 16px; height: 16px; }
+.cc__mail:hover span { text-decoration: underline; }
+.cc__tels { display: grid; gap: 8px; margin-top: 12px; }
+.cc__call { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: 10px; background: var(--ink); color: var(--white) !important; text-decoration: none; transition: background-color .2s var(--ease); }
 .cc__call:hover { background: #1B2A36; }
 .cc__call svg { color: var(--lantern); flex: none; }
 .cc__call small { display: block; font-size: .6875rem; color: var(--silver); letter-spacing: .02em; }
 .cc__call .num { font-weight: 600; font-size: 1rem; letter-spacing: .02em; }
-.cc__mails { display: grid; gap: 2px; margin-top: 12px; }
-.cc__mails a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; border-radius: 8px; text-decoration: none; font-size: .875rem; word-break: break-all; }
-.cc__mails a:hover { background: var(--paper-2); }
-.cc__mails svg { color: var(--brass); flex: none; }
-.cc__mails small { display: block; font-size: .6875rem; color: var(--ink-2); }
 .cc__chat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .cc__chat a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); text-decoration: none; font-size: .75rem; font-weight: 500; color: var(--ink); transition: border-color .2s var(--ease); }
 .cc__chat a:hover { border-color: var(--ink-2); }
