@@ -242,7 +242,9 @@ body.nav-open .cc { display: none; }
 .cc__btn[aria-expanded="true"] { border-color: var(--lantern); }
 .cc__faces { position: relative; width: 44px; height: 44px; flex: none; }
 .cc__face { position: absolute; inset: 0; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--lantern); background: #243543; animation: cc-swap 12s var(--ease) infinite; }
-.cc__face:nth-child(2) { animation-delay: -6s; }
+/* 12/12: nth-of-type, KHONG nth-child - tu 9/12 layout.deferImgs chen <noscript> sau moi anh lazy nen anh thu 2 la con thu 3 ->
+   lech pha mat tac dung, 2 anh cung an/hien -> nut trong ~6 giay moi 12 giay. */
+.cc__face:nth-of-type(2) { animation-delay: -6s; }
 /* Hai chuyen vien thay nhau xuat hien (cham, 6 giay moi nguoi) + 1 vong den long toa ra moi luot doi */
 @keyframes cc-swap { 0%, 44% { opacity: 1; transform: scale(1); } 50%, 94% { opacity: 0; transform: scale(.92); } 100% { opacity: 1; transform: scale(1); } }
 .cc__faces::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid var(--lantern); opacity: 0; animation: cc-ring 6s ease-out infinite; }
@@ -353,7 +355,7 @@ body.nav-open .cc { display: none; }
 /* Vong lap vo han + thoi gian .01ms = nhay lien tuc -> tat han, chi giu 1 chuyen vien dung yen. */
 @media (prefers-reduced-motion: reduce) {
   .cc__face, .cc__faces::after { animation: none !important; }
-  .cc__face:nth-child(2) { opacity: 0; }
+  .cc__face:nth-of-type(2) { opacity: 0; }
 }
 
 /* Cau hoi thuong gap (12/12: chuyen tu detail.css, dung chung trang toa nha + trang quan) */
