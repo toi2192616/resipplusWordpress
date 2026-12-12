@@ -76,7 +76,10 @@ export default async function project({ lang, params, rawPath, url }) {
     [t('Nước nóng', 'Hot water', '給湯'), esc(f.water)],
     [t('Chỗ đỗ ô tô', 'Car parking', '駐車場'), f.parking ? t('Có', 'Yes', 'あり') : ''],
   ]);
-  const priceInfo = f.priceInfo ? `<details class="pinfo"><summary>${t('Bảng giá tham khảo của tòa nhà', 'Building price notes', '建物の賃料の目安')}</summary><p>${esc(f.priceInfo).replace(/\n/g, '<br>')}</p></details>` : '';
+  // 12/12/2026: tat muc "Bang gia tham khao cua toa nha" (Admin priceInfo, gia cu cua chu nha, vd. Lotte "tinh den thang 2 nam 2017") theo yeu cau.
+  // Bat lai: SHOW_PRICE_INFO = true.
+  const SHOW_PRICE_INFO = false;
+  const priceInfo = SHOW_PRICE_INFO && f.priceInfo ? `<details class="pinfo"><summary>${t('Bảng giá tham khảo của tòa nhà', 'Building price notes', '建物の賃料の目安')}</summary><p>${esc(f.priceInfo).replace(/\n/g, '<br>')}</p></details>` : '';
   const svc = servicesHtml(lang, m);
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
