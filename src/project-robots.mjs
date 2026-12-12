@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'project-robots.json');
 const MAX_AGE = 7 * 24 * 3600 * 1000;
+// 12/12/2026: trang du an voi ma rac (404) cung duoc ghi -> bot quet ma la lam Map + file lon mai. Du lieu that toi da ~1.400 du an
+// x 3 ngon ngu; vuot MAX_ENTRIES thi bo muc cu nhat (muc bi bo chi thanh "chua biet" -> tam giu trong sitemap, warm lai sau).
+const MAX_ENTRIES = 6000;
 let map = null; // "lang:pid" -> { n: 0|1, t }
 let timer = null;
 
@@ -23,8 +26,15 @@ export function noteProjectRobots(lang, pid, noindex) {
   if (!pid || !['vi', 'en', 'ja'].includes(lang)) return;
   const m = load(), k = `${lang}:${Number(pid)}`, n = noindex ? 1 : 0, old = m.get(k);
   if (old && old.n === n && Date.now() - old.t < 3600 * 1000) return;
+  m.delete(k); // dua len cuoi (moi nhat)
   m.set(k, { n, t: Date.now() });
-  if (!timer) timer = setTimeout(() => { timer = null; try { fs.writeFileSync(FILE, JSON.stringify(Object.fromEntries(m))); } catch (e) { console.warn('[project-robots]', e.message); } }, 5000);
+  while (m.size > MAX_ENTRIES) m.delete(m.keys().next().value);
+  if (!timer) timer = setTimeout(() => {
+    timer = null;
+    const old = Date.now() - MAX_AGE;
+    for (const [key, v] of m) if (!v || v.t < old) m.delete(key);
+    try { fs.writeFileSync(FILE, JSON.stringify(Object.fromEntries(m))); } catch (e) { console.warn('[project-robots]', e.message); }
+  }, 5000);
 }
 
 /** true = trang dang noindex (da thay trong 7 ngay), false = index, null = chua biet. */

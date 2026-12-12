@@ -136,7 +136,8 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const d = await getProject(lang, id);
   if (d === undefined) return { status: 503 };
   const pd = d?.projectDetail;
-  if (!pd?.projectId || Number(pd.projectResiType) === 3) { if (d !== undefined) noteProjectRobots(lang, id, true); return { status: 404 }; }
+  // 404: chi ghi nho cho du an sitemap Admin / chi muc biet (sitemap can bo URL do); ma rac tu bot khong ghi (12/12/2026, xem project-robots.mjs)
+  if (!pd?.projectId || Number(pd.projectResiType) === 3) { if (d !== undefined && (sitemapProjectPath(id, lang) || unitsOfProject(id).length)) noteProjectRobots(lang, id, true); return { status: 404 }; }
   const units = unitsOfProject(id);
   const u0 = units[0];
   // Chua co can trong chi muc -> URL theo sitemap Admin (11/12/2026; truoc day moi alias deu 200 + tu canonical = trang trung lap).

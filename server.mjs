@@ -218,7 +218,15 @@ const server = http.createServer(async (req, res) => {
       let version = 'local';
       try { version = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'PHIEN-BAN.txt'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)[0].trim() || version; } catch { /* ban chay tu git */ }
       const ix = await import('./src/apt-index.mjs').then((m) => m.index()).catch(() => null);
-      const body = { ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: ix ? new Date(ix.built).toISOString() : null, uptimeS: Math.round(process.uptime()), version };
+      // 12/12: them cache API (so muc / MB, gioi han), tuoi chi muc can ho, bo nho tien trinh - de theo doi bot quet URL rac.
+      let built = ix ? ix.built : 0;
+      if (!built) try { built = fs.statSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'apt-index.json')).mtimeMs; } catch { /* chua co file */ }
+      const mem = process.memoryUsage(), MB = (x) => Math.round(x / 1048576);
+      const body = {
+        ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
+        indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
+        cache: (await import('./src/api.mjs')).cacheStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+      };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
     if (pathname === '/favicon.ico') return serveStatic(req, res, '/assets/img/favicon.png') || send(req, res, 404, '');

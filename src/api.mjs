@@ -2,13 +2,41 @@
 // tra ban cu (stale) khi API loi. Backend tra 302 -> trang dang nhap khi ban ghi KHONG ton tai: coi la "khong co" (null).
 import { ADMIN, junkAlias } from './util.mjs';
 
-const cache = new Map();      // key -> { t, v }
-const inflight = new Map();   // key -> Promise
+const inflight = new Map();   // key -> Promise (tu xoa khi xong)
+// Cache LRU (12/12/2026): truoc day Map khong gioi han - moi URL/bo loc la 1 muc, khong bao gio xoa -> bot quet dia chi rac lam
+// bo nho tang toi khi sap. Gioi han ca SO MUC (PP_CACHE_MAX, mac dinh 3000) lan DUNG LUONG (PP_CACHE_MB, mac dinh 128 MB tinh theo
+// do dai JSON): 1 chi tiet can ho ~125 KB nen 3000 muc that co the toi ~375 MB. Muc moi / vua dung dua len cuoi, vuot -> xoa muc dau.
+const cache = new Map();      // key -> { t, v, n (kich thuoc uoc tinh) }
+const CACHE_MAX = Math.max(100, Number(process.env.PP_CACHE_MAX) || 3000);
+const CACHE_BYTES = Math.max(16, Number(process.env.PP_CACHE_MB) || 128) * 1048576;
+let cacheBytes = 0;
+function cacheGet(key) {
+  const e = cache.get(key);
+  if (e) { cache.delete(key); cache.set(key, e); }
+  return e;
+}
+function cachePut(key, t, v, n) {
+  const old = cache.get(key);
+  if (old) { cacheBytes -= old.n; cache.delete(key); }
+  if (n > CACHE_BYTES / 8) return; // 1 phan hoi qua lon: van tra ve, khong luu
+  cache.set(key, { t, v, n });
+  cacheBytes += n;
+  while (cache.size > CACHE_MAX || cacheBytes > CACHE_BYTES) {
+    const k = cache.keys().next().value;
+    cacheBytes -= cache.get(k).n;
+    cache.delete(k);
+  }
+}
+/** Cho /healthz. */
+export const cacheStats = () => ({ entries: cache.size, max: CACHE_MAX, mb: Math.round(cacheBytes / 104857.6) / 10, maxMb: CACHE_BYTES / 1048576 });
+// Icon base64 Admin nhung trong JSON (dia diem quanh toa nha "icon", ghim "markers[].icon", dich vu "iconOn/iconOff") chiem ~85%
+// chi tiet can ho (707/832 KB). Web khong dung (co icon rieng) -> bo truoc khi parse/luu. Base64 khong chua dau nhay nen regex an toan.
+const ICON_B64 = /"(icon|iconOn|iconOff)":"data:[^"]*"/g;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
 
 async function call(url, init, ttl, timeout = 15000) {
   const key = url + (init?.body || '');
-  const hit = cache.get(key);
+  const hit = cacheGet(key);
   const now = Date.now();
   if (hit && now - hit.t < ttl * 1000) return hit.v;
   if (inflight.has(key)) return inflight.get(key);
@@ -18,10 +46,11 @@ async function call(url, init, ttl, timeout = 15000) {
       const timer = setTimeout(() => ctrl.abort(), timeout);
       const r = await fetch(url, { ...init, redirect: 'manual', signal: ctrl.signal, headers: { Accept: 'application/json', 'User-Agent': UA, ...(init?.headers || {}) } });
       clearTimeout(timer);
-      if (r.status >= 300 && r.status < 400) { cache.set(key, { t: now, v: null }); return null; } // khong ton tai
+      if (r.status >= 300 && r.status < 400) { cachePut(key, now, null, key.length + 16); return null; } // khong ton tai
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const v = await r.json();
-      cache.set(key, { t: now, v });
+      const text = (await r.text()).replace(ICON_B64, '"$1":""');
+      const v = JSON.parse(text);
+      cachePut(key, now, v, key.length + text.length);
       return v;
     } catch (e) {
       if (hit) return hit.v;

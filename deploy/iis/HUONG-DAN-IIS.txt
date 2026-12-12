@@ -35,6 +35,8 @@ Chỉ cần IIS có "ASP.NET Core Module V2" - server đang chạy backend .NET 
      /robots.txt  -> phải là "Disallow: /" (bản test, Google không index)
      /healthz     -> {"ok":true,"ready":true,"units":2000+,...,"version":"Nhanh Resi-new, commit ..."}
                      ready=false trong 2-3 phút đầu = web đang dựng danh sách căn hộ, trang vẫn mở được.
+                     "cache": số mục / MB bộ nhớ đệm API (tối đa 3000 mục, 128 MB); "memoryMB": bộ nhớ node.exe;
+                     "indexAgeMin": số phút từ lần dựng danh sách căn gần nhất (bình thường dưới 60-70).
 
 
 CẬP NHẬT BẢN MỚI
@@ -59,3 +61,5 @@ GHI CHÚ
   - Đây là bản TEST: web.config đặt PP_NOINDEX=1 để Google không index. Form đặt lịch chạy thử, không gửi lead thật.
   - Muốn chạy thử không qua IIS: bấm đúp CHAY-THU.bat rồi mở http://localhost:3200
   - Phiên bản đóng gói (commit, ngày): xem PHIEN-BAN.txt
+  - Bộ nhớ đệm API có giới hạn (bot quét địa chỉ lạ không làm node.exe phình mãi). Mặc định đủ dùng; muốn đổi thì thêm
+    biến môi trường trong web.config: PP_CACHE_MAX (số mục, mặc định 3000), PP_CACHE_MB (MB, mặc định 128).
