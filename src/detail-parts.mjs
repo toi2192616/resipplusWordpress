@@ -128,8 +128,12 @@ export const factList = (rows, cls = '') => {
 /** Dich vu gom / chua gom trong gia + tien ich toa nha. Gia tri "Yes" khong in lai.
  *  12/12: ten / gia tri Admin chua dich (tieng Viet tren trang EN/JA, xem wrongLang) -> bo dong / bo gia tri;
  *  sua loi chinh ta nam san trong du lieu Admin ("PropertyPus", "Speak english & japanese" viet thuong);
- *  "Han muc dien nuoc" (serviceId 8) Admin chi luu so (60, 100, 131...) = USD/thang -> them don vi. Gia tri da co chu ("VND 25.000 Sq m") giu nguyen. */
+ *  Gia tri la so (vd. han muc dien nuoc 131) -> them don vi lay tu Admin (cot "Don vi" o Dich vu cua Du an, API tra "unit" theo ngon ngu:
+ *  "USD / thang", "usd / month", "米ドル/月"). Admin de trong / chua dich don vi -> han muc dien nuoc (serviceId 8) dung chu co dinh.
+ *  Gia tri da co chu ("VND 25.000 Sq m") giu nguyen. */
 const SVC_ALLOWANCE = 8;
+// Don vi qua ngan de wrongLang doan ngon ngu: EN chi nhan chu khong dau, JA chi nhan chu Nhat hoac chu khong dau ("USD / thang" tren trang EN = chua dich).
+const unitOk = (lang, u) => !!u && (lang === 'vi' || /^[\x20-\x7E]+$/.test(u) || (lang === 'ja' && /[\u3040-\u30ff\u4e00-\u9fff]/.test(u) && !/[^\x20-\x7E\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]/.test(u)));
 const svcText = (lang, s) => {
   const x = String(s || '').replace(/PropertyPus\b/g, 'Property Plus');
   return lang === 'en' ? x.replace(/\b(english|japanese|vietnamese|korean|chinese)\b/g, (w) => w[0].toUpperCase() + w.slice(1)) : x;
@@ -138,7 +142,10 @@ export function servicesHtml(lang, { included: inc = [], excluded: exc = [], ame
   const t = tFor(lang);
   const fix = (arr) => arr.filter((s) => !wrongLang(lang, s.name)).map((s) => {
     let value = wrongLang(lang, s.value) ? '' : svcText(lang, s.value);
-    if (s.id === SVC_ALLOWANCE && /^\d{1,5}(?:[.,]\d+)?$/.test(value) && Number(value.replace(',', '.')) > 0) value = `${value} ${t('USD/tháng', 'USD/month', 'USD/月')}`;
+    if (/^\d{1,5}(?:[.,]\d+)?$/.test(value) && Number(value.replace(',', '.')) > 0) {
+      const unit = unitOk(lang, s.unit) ? s.unit.replace(/\busd\b/gi, 'USD') : s.id === SVC_ALLOWANCE ? t('USD/tháng', 'USD/month', 'USD/月') : '';
+      if (unit) value = `${value} ${unit}`;
+    }
     return { ...s, name: svcText(lang, s.name), value };
   });
   const included = fix(inc), excluded = fix(exc), amenities = fix(amen);
