@@ -31,6 +31,13 @@
 .gal__vtag { position: absolute; left: 16px; bottom: 16px; padding: 7px 12px; border-radius: 999px; background: rgba(10, 18, 25, .78); color: var(--white); font: 600 .8125rem/1 var(--f-ui); letter-spacing: .02em; }
 .gal__i--video iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
 .gal__v picture { display: block; width: 100%; height: 100%; }
+/* 12/12: anh that dau tien lam nen o video (hien ngay), anh bia YouTube hien de len khi da tai xong (.is-yt, detail.js). */
+.gal__v .gal__vbase { position: absolute; inset: 0; z-index: 0; }
+.gal__v picture { position: relative; z-index: 1; }
+.gal__play, .gal__vtag { z-index: 2; }
+.gal__v.has-base .gal__vyt { opacity: 0; }
+.gal__v.has-base.is-yt .gal__vyt { opacity: .9; }
+.gal__v.has-base.is-yt:hover .gal__vyt { opacity: 1; }
 /* Dien thoai: trinh phat video toan man hinh (dung khung .lbx cua hop xem anh) */
 .vbx__in { position: absolute; inset: 72px 0 max(12px, env(safe-area-inset-bottom)); }
 .vbx__in iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
@@ -119,7 +126,19 @@
 .me-pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 7px; border-radius: 999px; background: var(--lantern); color: var(--ink); font: 600 .8125rem/1 var(--f-ui); white-space: nowrap; box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
 .me-pin::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; background: var(--lantern); transform: translateX(-50%) rotate(45deg); }
 .fac { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 50%; background: var(--mist); border: 2px solid var(--water); box-shadow: 0 0 0 1px rgba(220, 228, 234, .5); cursor: pointer; padding: 0; }
-.fac.is-on, .fac:hover { background: var(--lantern); width: 18px; height: 18px; }
+/* 12/12: moi nhom tien ich mot mau (khop cham mau o chu giai + danh sach); vang chi danh cho ghim toa nha. Diem dang chon: lon hon + vien trang. */
+.fac--shop, .near__dot--shop { background: #4FB6A8; }
+.fac--med, .near__dot--med { background: #E8707A; }
+.fac--food, .near__dot--food { background: #F0904F; }
+.fac--edu, .near__dot--edu { background: #7FA7E8; }
+.fac--stay, .near__dot--stay { background: #B48CE0; }
+.fac--svc, .near__dot--svc { background: #C5D0D9; }
+.fac.is-on, .fac:hover { width: 20px; height: 20px; box-shadow: 0 0 0 3px #FCFDFD, 0 3px 8px rgba(0, 0, 0, .55); }
+.near__mapcol { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.near__leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-xs); color: var(--ink-2); }
+.near__leg li { display: inline-flex; align-items: center; }
+.near__dot { display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; box-shadow: 0 0 0 1px rgba(13, 28, 39, .25); }
+.near__dot--me { width: 14px; height: 10px; border-radius: 3px; background: var(--lantern); box-shadow: 0 0 0 1px #0D1C27; }
 .fac-tip .leaflet-popup-content-wrapper { border-radius: 10px; background: var(--paper); color: var(--ink); }
 .fac-tip .leaflet-popup-content { margin: 10px 14px; font: 400 .8125rem/1.45 var(--f-ui); }
 .fac-tip .leaflet-popup-tip { background: var(--paper); }
@@ -218,3 +237,32 @@
 }
 /* 11/12: link trong ghi chu "PP" (trang du an / can ho -> Du an cua chung toi) */
 .dhead__pp a { color: var(--brass); font-weight: 600; }
+
+/* ---------- 12/12: thanh nut co dinh day man hinh (<= 1024px): gia ngan + "Dat lich xem" + goi / LINE. Hien/an: public/js/detail.js.
+   Truot bang transform (khong tinh CLS); chan trang chua san khoang trong bang chieu cao thanh; nut "Tu van truc tiep" day len tren thanh. */
+.mbar { display: none; }
+@media (max-width: 1024px) {
+  .mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 840; display: flex; align-items: center; gap: 10px;
+    padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    border-top: 1px solid #243543; background: rgba(13, 28, 39, .97); color: #DCE4EA; box-shadow: 0 -14px 30px -18px rgba(4, 10, 15, .6);
+    transform: translateY(105%); transition: transform .3s var(--ease); }
+  .mbar.is-on { transform: none; }
+  body.nav-open .mbar { display: none; }
+  .mbar__p { flex: 1 1 auto; min-width: 0; overflow: hidden; font: 600 1.125rem/1.15 var(--f-ui); color: #E4B866; white-space: nowrap; text-overflow: ellipsis; }
+  .mbar__p small { margin-left: 2px; font-size: .8125rem; font-weight: 400; color: #8FA3B4; }
+  .mbar__p--ask { font-size: .9375rem; color: #DCE4EA; }
+  .mbar__k { display: block; margin-bottom: 1px; font-size: .75rem; font-weight: 400; color: #8FA3B4; }
+  .mbar__go { flex: none; min-height: 46px; padding: 0 18px; }
+  .mbar__alt { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; min-width: 46px; padding: 0 14px;
+    border: 1px solid #33475A; border-radius: 10px; color: #DCE4EA; font-weight: 600; text-decoration: none; }
+  .mbar__alt:hover, .mbar__alt:focus-visible { border-color: #8FA3B4; background: #18242E; }
+  .pg-detail .ftr { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  body.mbar-on .cc:not(:has(.cc__btn[aria-expanded="true"])) { transform: translateY(-66px); }
+  body:has(.cc__btn[aria-expanded="true"]) .mbar { transform: translateY(105%); }
+}
+@media (max-width: 420px) {
+  .mbar { gap: 8px; }
+  .mbar__go { padding: 0 14px; }
+  .mbar__alt { width: 46px; padding: 0; }
+  .mbar__alt span { display: none; }
+}

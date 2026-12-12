@@ -4,7 +4,8 @@ import { esc, img } from './util.mjs';
 import { tFor, paths, LANGS } from './i18n.mjs';
 import { getFooter } from './api.mjs';
 import { getNav } from './menu.mjs';
-import { seoHead } from './seo.mjs';
+import { seoHead, business } from './seo.mjs';
+import { wrongLang } from './detail-parts.mjs';
 import { icon } from './page-parts.mjs';
 import { svcMenu, L as svcL } from './svc-data.mjs';
 import { consultants, conciergeHtml, chatIcon, telHref, fmtTel, ZALO_URL, MESSENGER_URL } from './concierge.mjs';
@@ -50,6 +51,14 @@ function dropMenu(id, label, items) {
   return `<div class="mega mega--drop" id="${id}" role="region" aria-label="${esc(label)}"><ul class="drop">${items.map((x) => `<li><a href="${esc(x.href)}">${esc(x.label)}</a></li>`).join('')}</ul></div>`;
 }
 
+// 12/12: Admin tra dia chi cong ty bang tieng Viet cho ca 3 ngon ngu -> chan trang EN/JA (moi trang) hien dia chi tieng Viet.
+// Admin chua dich thi dung ban dich co dinh (giong trang lien he, seo.mjs business()). Ten phap ly cong ty giu nguyen (ten dang ky).
+export const OFFICE_JA = 'ハノイ市ドンダー区タイソン通り292番地 キンドービル4階';
+function officeAddr(lang, addr) {
+  const a = String(addr || '').trim();
+  if (lang === 'vi' || (a && !wrongLang(lang, a))) return a;
+  return lang === 'ja' ? OFFICE_JA : business(lang).street;
+}
 function header({ lang, nav, alts, menu }) {
   const t = tFor(lang), p = paths(lang);
   const cur = (...k) => (k.includes(nav) ? ' aria-current="page"' : '');
@@ -102,7 +111,7 @@ export async function siteFooter(lang) {
     <div class="ftr__brand">
       <a class="brand brand--ftr" href="${p.home}"><img src="/assets/img/logo-pin.png" alt="" width="30" height="36" loading="lazy" data-keep><span>Property Plus</span></a>
       <p class="ftr__co">${esc(String(c.companyName || '').trim())}</p>
-      <p class="ftr__addr">${esc(String(c.address || '').trim())}</p>
+      <p class="ftr__addr">${esc(officeAddr(lang, c.address))}</p>
       <ul class="ftr__social" aria-label="${t('Mạng xã hội và nhắn tin', 'Social media and chat', 'SNS・チャット')}">
         ${social.map(([n, u, d]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${n}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a></li>`).join('')}
         <li><a href="${LINE_URL}" target="_blank" rel="noopener" aria-label="LINE">${chatIcon.line}</a></li>
@@ -215,6 +224,7 @@ ${seo}
 <link rel="preload" href="/assets/fonts/be-vietnam-pro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/prata-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 ${map ? `<link rel="preconnect" href="https://app.propertyplus.com.vn">${map === true ? '<link rel="preconnect" href="https://server.arcgisonline.com">' : ''}` : ''}
+${/i\.ytimg\.com\//.test(body) ? '<link rel="preconnect" href="https://i.ytimg.com">' : '' /* 12/12: chi trang co o video (anh bia YouTube) */}
 ${lang === 'ja' ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${JA_FONT}" media="print" data-async-css><noscript><link rel="stylesheet" href="${JA_FONT}"></noscript>` : ''}
 <link rel="stylesheet" href="${cssBundle([...(map ? ['leaflet'] : []), 'fonts', 'site', ...css, ...(LIGHT ? ['light'] : [])])}">
 ${D.n ? '<noscript><style>img[data-pp-src]{display:none!important}</style></noscript>' : ''}

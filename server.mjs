@@ -212,6 +212,15 @@ const server = http.createServer(async (req, res) => {
       try { return send(req, res, 200, fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'TONG-QUAN-LOCAL.html')), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' }); }
       catch { return send(req, res, 404, 'Chua co: chay node tools/local-review.mjs', { 'Content-Type': 'text/plain; charset=utf-8' }); }
     }
+    // 12/12: kiem tra nhanh sau khi cai (Dev A / giam sat): tien trinh song, ban dong goi (PHIEN-BAN.txt), danh sach can da dung xong chua
+    // (lan dau khoi dong mat 2-3 phut). Luon 200 khi node chay; ready=false = dang dung danh sach can, trang van chay.
+    if (pathname === '/healthz') {
+      let version = 'local';
+      try { version = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'PHIEN-BAN.txt'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)[0].trim() || version; } catch { /* ban chay tu git */ }
+      const ix = await import('./src/apt-index.mjs').then((m) => m.index()).catch(() => null);
+      const body = { ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: ix ? new Date(ix.built).toISOString() : null, uptimeS: Math.round(process.uptime()), version };
+      return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    }
     if (pathname === '/favicon.ico') return serveStatic(req, res, '/assets/img/favicon.png') || send(req, res, 404, '');
     // Tai lieu cho AI (src/ai-discovery.mjs, giong inc/ai-discovery.php cua theme WP Resi): luon di theo code -> moi ban dong goi deu co.
     if (pathname === '/llms.txt') return send(req, res, 200, (await import('./src/ai-discovery.mjs')).llmsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });

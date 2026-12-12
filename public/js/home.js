@@ -23,10 +23,28 @@
   var coarse = window.matchMedia('(pointer: coarse)').matches;
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var T = PPMap.T;
-  var map = PPMap.create(el, { center: [21.058, 105.826], zoom: 14, scrollWheelZoom: false, dragging: !(small && coarse), touchZoom: true, zoomPosition: 'topright', zoomSnap: 0.25 });
   // Anh nen tinh .hero__poster (LCP, tools/home-poster.mjs): go khi lop nen that tai xong; Esri loi -> giu anh lam ban do tam.
+  // 12/12: giao dien sang -> manh Esri Light Gray tai xong TRUOC lan ve dau: anh nen bi go khi chua kip ve, LCP thanh 1 manh ban do;
+  // va du anh nen la LCP, Lighthouse van tinh 36 manh ban do (bat dau truoc LCP) vao LCP -> mobile 5,8-6,5 s, diem 67-73.
+  // Nay: tao ban do ngay (ghim hien ngay) nhung CHUA tai manh nen; chi tai khi trinh duyet bao anh nen da ve (LCP) - toi da 1,5 s.
+  // Anh nen trong y het ban do nen nguoi xem khong thay khac. Lop nen tai xong -> go anh nen.
   var poster = el.querySelector('.hero__poster');
-  if (poster) { var base = (map._ppTiles || [])[0]; if (base) base.once('load', function () { poster.remove(); }); else poster.remove(); }
+  var map = PPMap.create(el, { center: [21.058, 105.826], zoom: 14, scrollWheelZoom: false, dragging: !(small && coarse), touchZoom: true, zoomPosition: 'topright', zoomSnap: 0.25, tiles: !poster });
+  if (poster) {
+    var tilesOn = false;
+    var startTiles = function () {
+      if (tilesOn) return;
+      tilesOn = true;
+      PPMap.setStyle(map);
+      var base = (map._ppTiles || [])[0];
+      if (base) base.once('load', function () { poster.remove(); }); else poster.remove();
+    };
+    try {
+      new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.element && poster.contains(e.element)) startTiles(); }); })
+        .observe({ type: 'largest-contentful-paint', buffered: true });
+    } catch (e) { startTiles(); }
+    setTimeout(startTiles, 1500); // trinh duyet khong bao LCP (Safari) / anh nen khong phai LCP
+  }
 
   // 4/12: trang chu khong de tim can -> ban do chi tao khong khi. Du lieu nhung san trong #hmap-pins:
   //   pins = ~18 toa cao cap theo thu tu uu tien (luxury Admin truoc), districts = moi quan (toa do giua, so can, gia tu).

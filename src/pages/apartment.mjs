@@ -10,7 +10,7 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldApartment, crumbsHtml } f
 import { apartmentModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, typeText, unavailableBody } from '../page-parts.mjs';
-import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine } from '../detail-parts.mjs';
+import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine, mobileBar } from '../detail-parts.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -76,7 +76,8 @@ export default async function apartment({ lang, params, rawPath, url }) {
     </div>
     <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: m.price, priceMax: m.priceTo, meta: esc(strip.map(([, s]) => s).join(' · ')), saveId: m.id, phone })}</aside>
   </div>
-</div>`;
+</div>
+${mobileBar(lang, { price: m.price, priceMax: m.priceTo, phone })}`;
 
   const html = await layout({
     lang, title: m.title, desc: m.desc, canonical: m.canonical, alts: m.alts, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,

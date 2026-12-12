@@ -33,6 +33,8 @@ Chỉ cần IIS có "ASP.NET Core Module V2" - server đang chạy backend .NET 
    Lần mở đầu mất vài giây để IIS bật Node. Kiểm tra nhanh:
      /en/rental-apartment     /ja/rental-apartment     /vi/cho-thue-can-ho
      /robots.txt  -> phải là "Disallow: /" (bản test, Google không index)
+     /healthz     -> {"ok":true,"ready":true,"units":2000+,...,"version":"Nhanh Resi-new, commit ..."}
+                     ready=false trong 2-3 phút đầu = web đang dựng danh sách căn hộ, trang vẫn mở được.
 
 
 CẬP NHẬT BẢN MỚI
@@ -40,6 +42,7 @@ CẬP NHẬT BẢN MỚI
      -> IIS tự tắt node.exe để nhả file.
   2. Chép đè toàn bộ thư mục resi-new mới lên (trừ app_offline.htm).
   3. Xóa app_offline.htm -> web chạy bản mới.
+  4. Mở /healthz: "version" phải là commit mới (giống PHIEN-BAN.txt trong gói).
 
 
 LỖI THƯỜNG GẶP

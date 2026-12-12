@@ -42,7 +42,7 @@ export function nearby(list, lat, lng, lang) {
   return out;
 }
 
-const services = (list) => (list || []).map((s) => ({ name: String(s.serviceName || '').trim(), value: String(s.value || '').trim() })).filter((s) => s.name);
+const services = (list) => (list || []).map((s) => ({ id: Number(s.serviceId) || 0, name: String(s.serviceName || '').trim(), value: String(s.value || '').trim() })).filter((s) => s.name); // id: servicesHtml can (han muc dien nuoc = 8)
 const photosOf = (big, small, fallbackAlt) => (big || []).map((p, i) => ({
   big: img(p), small: img(small?.[i]) || imgSmall(img(p)),
   alt: String(p?.alt || '').trim() || `${fallbackAlt} – ${i + 1}`, caption: String(p?.caption || '').trim(),

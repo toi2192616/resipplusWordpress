@@ -66,9 +66,14 @@
   var vbtn = document.querySelector('.gal__v[data-yt]');
   if (vbtn) {
     // Video khong co anh bia lon (maxresdefault) thi YouTube tra anh xam 120x90 => doi sang hqdefault
-    var vimg = vbtn.querySelector('img');
-    var fixThumb = function () { if (vimg.naturalWidth && vimg.naturalWidth < 200 && vimg.getAttribute('data-fallback')) { vimg.src = vimg.getAttribute('data-fallback'); vimg.removeAttribute('data-fallback'); } };
-    if (vimg.complete) fixThumb(); else vimg.addEventListener('load', fixThumb);
+    // 12/12: co anh nen (.has-base) thi anh bia YouTube chi hien (.is-yt) khi da tai xong va khong phai anh xam 120x90.
+    var vimg = vbtn.querySelector('.gal__vyt') || vbtn.querySelector('img');
+    var fixThumb = function () {
+      if (vimg.naturalWidth && vimg.naturalWidth < 200 && vimg.getAttribute('data-fallback')) { vimg.src = vimg.getAttribute('data-fallback'); vimg.removeAttribute('data-fallback'); return; }
+      if (vimg.naturalWidth >= 200) vbtn.classList.add('is-yt');
+    };
+    if (vimg.complete) fixThumb();
+    vimg.addEventListener('load', fixThumb);
     vimg.addEventListener('error', function () { if (vimg.getAttribute('data-fallback')) { vimg.src = vimg.getAttribute('data-fallback'); vimg.removeAttribute('data-fallback'); } });
     var small = window.matchMedia('(max-width: 1024px)');
     var frame = function (id) {
@@ -103,6 +108,31 @@
     });
   }
 
+  /* ---------------- 12/12: thanh nut co dinh day man hinh (<= 1024px). Hien khi the gia trong trang da cuon qua (nam tren man hinh),
+     an khi the gia hoac khoi "Dat lich xem" dang hien. inert khi an de nut khong nhan focus. */
+  var mbar = document.querySelector('[data-mbar]');
+  var mcard = document.querySelector('.dside--mobile .dcard');
+  if (mbar && mcard) {
+    // Do vi tri moi lan cuon (gop 1 lan / khung hinh), khong dung IntersectionObserver: nhay mot phat qua han the gia
+    // (link neo, vuot nhanh) thi IntersectionObserver khong bao gi -> thanh khong hien.
+    var mq = window.matchMedia('(max-width: 1024px)');
+    var vsec = document.getElementById('viewing');
+    var busy = false;
+    var syncBar = function () {
+      busy = false;
+      var vh = window.innerHeight, v = vsec && vsec.getBoundingClientRect();
+      var on = mq.matches && mcard.getBoundingClientRect().bottom <= 0 && !(v && v.top < vh && v.bottom > 0);
+      if (on === mbar.classList.contains('is-on')) return;
+      mbar.classList.toggle('is-on', on);
+      document.body.classList.toggle('mbar-on', on);
+      if (on) mbar.removeAttribute('inert'); else mbar.setAttribute('inert', '');
+    };
+    var queue = function () { if (!busy) { busy = true; requestAnimationFrame(syncBar); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    queue();
+  }
+
   /* ---------------- Ban do quanh toa nha */
   var nd = document.getElementById('near-data');
   var el = document.getElementById('nmap');
@@ -117,7 +147,7 @@
       L.marker([me.lat, me.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="me-pin">' + esc(me.name) + '</div>', iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 5000 }).addTo(map);
       tip = L.popup({ className: 'fac-tip', closeButton: false, offset: [0, -8], autoPanPadding: [30, 30] });
       list.forEach(function (f, i) {
-        var m = L.marker([f.lat, f.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<button type="button" class="fac" aria-label="' + esc(f.n + ', ' + f.l + ', ' + f.w) + '"></button>', iconSize: [0, 0] }), keyboard: false });
+        var m = L.marker([f.lat, f.lng], { icon: L.divIcon({ className: 'pin-wrap', html: '<button type="button" class="fac fac--' + (f.c || 'svc') + '" aria-label="' + esc(f.n + ', ' + f.l + ', ' + f.w) + '"></button>', iconSize: [0, 0] }), keyboard: false });
         m.on('click', function () { on(i, false); });
         m.addTo(map); marks.push(m);
       });
@@ -126,8 +156,11 @@
     });
     function on(i, pan) {
       var f = list[i]; if (!f || !map) return;
-      marks.forEach(function (m, j) { var e = m.getElement && m.getElement(); if (e) { var b = e.querySelector('.fac'); if (b) b.classList.toggle('is-on', j === i); } });
+      marks.forEach(function (m, j) { m.setZIndexOffset(j === i ? 1000 : 0); var e = m.getElement && m.getElement(); if (e) { var b = e.querySelector('.fac'); if (b) b.classList.toggle('is-on', j === i); } });
       btns.forEach(function (b) { b.classList.toggle('is-on', Number(b.getAttribute('data-near')) === i); });
+      // 12/12: bam diem tren ban do -> cuon dong tuong ung trong danh sach (chi khi danh sach tu cuon rieng, tuc may tinh; khong keo ca trang)
+      var lst = document.querySelector('.near__list'), row = lst && lst.querySelector('[data-near="' + i + '"]');
+      if (!pan && row && lst.scrollHeight > lst.clientHeight + 4) lst.scrollTop += row.getBoundingClientRect().top - lst.getBoundingClientRect().top - (lst.clientHeight - row.offsetHeight) / 2;
       tip.setLatLng([f.lat, f.lng]).setContent('<b>' + esc(f.n) + '</b>' + esc(f.l) + ' · ' + esc(f.w) + (f.a ? '<br>' + esc(f.a) : '')).openOn(map);
       if (pan) map.panTo([f.lat, f.lng], { animate: true });
     }

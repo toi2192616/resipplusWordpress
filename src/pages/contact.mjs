@@ -2,7 +2,7 @@
 // LINE, ban do van phong, form tu van (/api/advise - mac dinh chay thu). Title/description/H1 nhu site goc.
 import { esc } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
-import { layout } from '../layout.mjs';
+import { layout, OFFICE_JA } from '../layout.mjs';
 import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, business, safeJson, ldPage, ldOrganization } from '../seo.mjs';
 import { getFooter } from '../api.mjs';
 import { icon, viewingForm } from '../page-parts.mjs';
@@ -33,7 +33,7 @@ export default async function contact({ lang }) {
           ${jaFirst(phones).map((x) => `<a class="cinfo__row" href="tel:${esc(tel(x.v))}">${icon.phone}<span><span class="cinfo__k">${esc(x.label)}</span><span class="cinfo__v num">${esc(fmt(x.v))}</span></span></a>`).join('')}
           ${jaFirst(emails).map((x) => `<a class="cinfo__row" href="mailto:${esc(x.v)}">${icon.mail}<span><span class="cinfo__k">${esc(x.label)}</span><span class="cinfo__v">${esc(x.v)}</span></span></a>`).join('')}
           <a class="cinfo__row" href="${LINE_URL}" target="_blank" rel="noopener">${icon.external}<span><span class="cinfo__k">LINE</span><span class="cinfo__v">${t('Nhắn tin qua LINE', 'Message us on LINE', 'LINEでメッセージを送る')}</span></span></a>
-          <div class="cinfo__row cinfo__row--static">${icon.pin}<span><span class="cinfo__k">${t('Văn phòng', 'Office', 'オフィス')}</span><span class="cinfo__v">${esc(lang === 'vi' ? address || b.street : lang === 'ja' ? 'ハノイ市ドンダー区タイソン通り292番地 キンドービル4階' : b.street)}</span>${lang !== 'vi' && address ? `<span class="cinfo__sub" lang="vi">${t('', 'In Vietnamese, for drivers: ', 'ドライバー向け（ベトナム語）：')}${esc(address)}</span>` : ''}</span></div>
+          <div class="cinfo__row cinfo__row--static">${icon.pin}<span><span class="cinfo__k">${t('Văn phòng', 'Office', 'オフィス')}</span><span class="cinfo__v">${esc(lang === 'vi' ? address || b.street : lang === 'ja' ? OFFICE_JA : b.street)}</span>${lang !== 'vi' && address ? `<span class="cinfo__sub" lang="vi">${t('', 'In Vietnamese, for drivers: ', 'ドライバー向け（ベトナム語）：')}${esc(address)}</span>` : ''}</span></div>
           <p class="cinfo__hours">${t('Thứ Hai – Thứ Sáu: 8:30 – 12:00, 13:30 – 17:30', 'Monday to Friday: 8:30 – 12:00 and 13:30 – 17:30', '月曜日〜金曜日：8:30〜12:00、13:30〜17:30')}</p>
         </div>
         <div class="omap" id="omap" role="region" aria-label="${t('Bản đồ văn phòng', 'Office map', 'オフィスの地図')}"></div>

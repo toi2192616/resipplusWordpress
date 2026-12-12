@@ -7,8 +7,45 @@ import { safeJson } from './seo.mjs';
 import { viSlugOf } from './apt-index.mjs';
 import { getFooter } from './api.mjs';
 
-/** Van ban tieng Viet hien nham tren trang EN/JA (API tra mo ta du an chi co ban VI) -> an. */
-export const wrongLang = (lang, html) => lang !== 'vi' && (String(html || '').match(/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/gi) || []).length > 3;
+/**
+ * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
+ * 12/12: ban cu chi dem 1 phan dau tieng Viet va doi > 3 ky tu -> cau ngan "Có tòa Đông ( East) và tòa Tây ( West)" (can 5942) lot qua.
+ * Dau hieu:
+ *  - U: ky tu RIENG tieng Viet (ă â đ ê ô ơ ư, moi nguyen am dau nang/hoi/nga, chu co dau tren ă â ê ô ơ ư); é/è/à... dung chung voi
+ *    tieng Phap nen KHONG tinh -> "café", "résumé" khong bi bat.
+ *  - W: tu tieng Viet thong dung (và, của, có, tòa...); E: tu chuc nang tieng Anh (the, and, of...).
+ *  EN: sai khi W >= 2 va W > E (tu vung Viet ap dao), hoac U >= 2 ma khong co tu tieng Anh nao (cau Viet khong chua tu trong danh sach).
+ *      Tieng Anh co ten duong/quan co dau ("54 Liễu Giai, Ba Đình") van hien: co tu tieng Anh, khong co tu tieng Viet.
+ *  JA: khong co chu Nhat (kana/kanji) ma co dau/tu tieng Viet -> sai; co chu Nhat -> chi sai khi co >= 3 tu tieng Viet thong dung va chu Latin
+ *      nhieu hon chu Nhat (ten quan an/duong pho tieng Viet trong bai tieng Nhat - khong co tu chuc nang - van giu).
+ * Thu nhanh: node tools/wronglang-test.mjs
+ */
+const VI_UNIQUE = /[ăâđêôơưạảãẹẻẽịỉĩọỏõụủũỵỷỹấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]/giu;
+const VI_WORDS = new Set(['và', 'của', 'có', 'tòa', 'toà', 'căn', 'hộ', 'được', 'không', 'thuê', 'tầng', 'với', 'các', 'những', 'một', 'là', 'này', 'người',
+  'phòng', 'nhà', 'gần', 'tiện', 'ích', 'dịch', 'vụ', 'giá', 'tháng', 'năm', 'đầy', 'đủ', 'trên', 'dưới', 'tại', 'từ', 'đến', 'rất', 'nhiều', 'cũng', 'đã',
+  'sẽ', 'để', 'hơn', 'tiếng', 'khách', 'quận', 'đường', 'ngủ', 'tắm', 'bếp', 'diện', 'tích', 'khu', 'vực', 'trường', 'học', 'siêu', 'thị', 'bể', 'bơi']);
+const EN_WORDS = new Set(['the', 'and', 'of', 'with', 'is', 'are', 'to', 'in', 'for', 'a', 'an', 'on', 'at', 'from', 'this', 'that', 'it', 'its', 'by', 'or',
+  'be', 'has', 'have', 'you', 'your', 'our', 'we', 'as', 'all', 'apartment', 'apartments', 'building', 'located', 'rooms', 'room', 'floor', 'area']);
+const JA_RE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/gu;
+const plain = (html) => String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ')
+  .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&#?\w+;/g, ' ');
+export function langSignals(html) {
+  const text = plain(html);
+  const words = text.toLowerCase().match(/\p{L}+/gu) || [];
+  return {
+    U: (text.match(VI_UNIQUE) || []).length,
+    W: words.filter((w) => VI_WORDS.has(w)).length,
+    E: words.filter((w) => EN_WORDS.has(w)).length,
+    J: (text.match(JA_RE) || []).length,
+    L: (text.match(/[a-zà-ỹ]/giu) || []).length,
+  };
+}
+export function wrongLang(lang, html) {
+  if (lang === 'vi' || !html) return false;
+  const { U, W, E, J, L } = langSignals(html);
+  if (lang === 'ja') return J === 0 ? U >= 1 || W >= 1 : W >= 3 && L > J;
+  return (W >= 2 && W > E) || (U >= 2 && E === 0);
+}
 
 /** "So 2 Tay Ho, Tay Ho, Hanoi" + quan "Tay Ho" -> khong lap lai quan neu dia chi da co. */
 export const placeLine = (address, district) => [address, district && !String(address || '').toLowerCase().includes(String(district).toLowerCase()) ? district : ''].filter(Boolean).join(' · ');
@@ -57,8 +94,13 @@ export function gallery(lang, photos, video = '', videoMobile = '', isUnit = fal
   const yt = (id, f) => `https://i.ytimg.com/vi/${esc(id)}/${f}.jpg`;
   const vLabel = labels.play || (isUnit ? t('Xem video căn hộ', 'Play the apartment video', 'お部屋の動画を再生') : t('Xem video dự án', 'Play the building video', '物件動画を再生'));
   const vTag = labels.tag || (isUnit ? t('Video căn hộ', 'Apartment video', 'お部屋の動画') : t('Video dự án', 'Building video', '物件動画'));
+  // 12/12: o video den 1-2 s truoc khi anh bia YouTube (i.ytimg.com) tai xong, va do la phan tu LCP -> hien NGAY anh that dau tien
+  // cua can/toa (cung mien anh dang dung) lam nen; anh bia YouTube (marketing thiet ke rieng) tai sau, hien de len khi tai xong (detail.js: .is-yt).
+  // Khong co anh -> nen toi + nut phat nhu cu.
+  // Dien thoai: ban 400x300 (~15 KB, cung file voi o anh nho dau tien, ngang anh bia YouTube hqdefault) -> LCP khong cham hon truoc.
+  const base = vid ? photos[0] : null;
   const mSource = vidM !== vid ? `<source media="(max-width: 1024px)" srcset="${yt(vidM, 'hqdefault')}">` : '';
-  const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v" data-yt="${esc(vid)}" data-yt-m="${esc(vidM)}" data-title="${esc(vLabel)}"><span class="sr">${esc(vLabel)}: </span><picture>${mSource}<img src="${yt(vid, 'maxresdefault')}" data-fallback="${yt(vid, 'hqdefault')}" alt="" width="800" height="450" fetchpriority="high" decoding="async"></picture><span class="gal__play">${icon.play}</span><span class="gal__vtag">${vTag}</span></button></li>` : '';
+  const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v${base ? ' has-base' : ''}" data-yt="${esc(vid)}" data-yt-m="${esc(vidM)}" data-title="${esc(vLabel)}"><span class="sr">${esc(vLabel)}: </span>${base ? `<picture class="gal__vbase"><source media="(max-width: 1024px)" srcset="${esc(base.small)}"><img src="${esc(base.big)}" alt="" width="800" height="600" fetchpriority="high" decoding="async"></picture>` : ''}<picture>${mSource}<img class="gal__vyt" src="${yt(vid, 'maxresdefault')}" data-fallback="${yt(vid, 'hqdefault')}" alt="" width="800" height="450" fetchpriority="${base ? 'low' : 'high'}" decoding="async"></picture><span class="gal__play">${icon.play}</span><span class="gal__vtag">${vTag}</span></button></li>` : '';
   const big = (i) => i === 0 && !vid;
   return `<section class="gal" aria-label="${t('Ảnh', 'Photos', '写真')}" data-gallery>
   <ul class="gal__grid gal__grid--${tiles}">${videoTile}${shown.map((p, i) => `<li class="gal__i"><a class="gal__a" href="${esc(p.big)}" data-i="${i}" aria-label="${esc(t(`Mở ảnh ${i + 1}`, `Open photo ${i + 1}`, `写真${i + 1}を開く`))}"><img src="${esc(big(i) ? p.big : p.small)}" alt="${esc(p.alt)}" width="${big(i) ? 800 : 400}" height="${big(i) ? 600 : 300}"${big(i) ? ' fetchpriority="high"' : ' loading="lazy" data-keep'} decoding="async"></a></li>`).join('')}</ul>
@@ -83,9 +125,23 @@ export const factList = (rows, cls = '') => {
   return `<dl class="facts${cls ? ' ' + cls : ''}">${short.map((x, i) => item(x, short.length % 2 && i === short.length - 1 ? ' facts__i--full' : '')).join('')}${long.map((x) => item(x, ' facts__i--full facts__i--long')).join('')}</dl>`;
 };
 
-/** Dich vu gom / chua gom trong gia + tien ich toa nha. Gia tri "Yes" khong in lai. */
-export function servicesHtml(lang, { included = [], excluded = [], amenities = [] }) {
+/** Dich vu gom / chua gom trong gia + tien ich toa nha. Gia tri "Yes" khong in lai.
+ *  12/12: ten / gia tri Admin chua dich (tieng Viet tren trang EN/JA, xem wrongLang) -> bo dong / bo gia tri;
+ *  sua loi chinh ta nam san trong du lieu Admin ("PropertyPus", "Speak english & japanese" viet thuong);
+ *  "Han muc dien nuoc" (serviceId 8) Admin chi luu so (60, 100, 131...) = USD/thang -> them don vi. Gia tri da co chu ("VND 25.000 Sq m") giu nguyen. */
+const SVC_ALLOWANCE = 8;
+const svcText = (lang, s) => {
+  const x = String(s || '').replace(/PropertyPus\b/g, 'Property Plus');
+  return lang === 'en' ? x.replace(/\b(english|japanese|vietnamese|korean|chinese)\b/g, (w) => w[0].toUpperCase() + w.slice(1)) : x;
+};
+export function servicesHtml(lang, { included: inc = [], excluded: exc = [], amenities: amen = [] }) {
   const t = tFor(lang);
+  const fix = (arr) => arr.filter((s) => !wrongLang(lang, s.name)).map((s) => {
+    let value = wrongLang(lang, s.value) ? '' : svcText(lang, s.value);
+    if (s.id === SVC_ALLOWANCE && /^\d{1,5}(?:[.,]\d+)?$/.test(value) && Number(value.replace(',', '.')) > 0) value = `${value} ${t('USD/tháng', 'USD/month', 'USD/月')}`;
+    return { ...s, name: svcText(lang, s.name), value };
+  });
+  const included = fix(inc), excluded = fix(exc), amenities = fix(amen);
   const val = (s) => (s.value && !/^(yes|có|co|はい|true|1|0|no)$/i.test(s.value) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
   const list = (arr, ic, cls) => `<ul class="svcl ${cls}">${arr.map((s) => `<li>${ic}<span>${esc(s.name)}${val(s)}</span></li>`).join('')}</ul>`;
   let out = '';
@@ -100,12 +156,27 @@ export function servicesHtml(lang, { included = [], excluded = [], amenities = [
 }
 
 /**
- * Quanh toa nha: 3 diem gan nhat noi bat (sieu thi, y te, nha hang) + danh sach theo nhom (toi da 4 moi nhom) + ban do.
+ * Quanh toa nha: 3 diem gan nhat noi bat (sieu thi, y te, nha hang) + danh sach theo nhom + ban do.
  * near: tu models.nearby() (da sap uu tien). Khoang cach la duong chim bay, phut di bo uoc tinh (ghi ro).
+ * 12/12: ban do chi ve DUNG cac diem trong danh sach (NEAR_PER diem gan nhat moi nhom; truoc day ve tat ca, mot rung cham den giong nhau,
+ * khong chu giai). Moi loai mot mau (NEAR_CAT) + chu giai duoi ban do + cham mau o tung dong danh sach; toa nha la ghim noi bat nhat.
  */
-export function nearbyHtml(lang, near, me) {
+const NEAR_PER = 6;
+const NEAR_CAT = [ // [khoa mau, loai FACILITY (src/models.mjs), nhan chu giai]
+  ['shop', [12, 13], ['Siêu thị, chợ', 'Supermarkets & markets', 'スーパー・市場']],
+  ['med', [1, 2, 7], ['Y tế', 'Medical', '医療機関']],
+  ['food', [3, 4, 6, 8], ['Ăn uống', 'Food & drink', '飲食店']],
+  ['edu', [5], ['Trường học', 'Schools', '学校']],
+  ['stay', [14, 15, 19], ['Khách sạn, thể thao', 'Hotels & fitness', 'ホテル・フィットネス']],
+  ['svc', [9, 10, 11], ['Dịch vụ khác', 'Other services', 'その他のサービス']],
+];
+const catOf = (type) => (NEAR_CAT.find(([, types]) => types.includes(type)) || NEAR_CAT[5])[0];
+export function nearbyHtml(lang, nearAll, me) {
   const t = tFor(lang);
-  if (!near.length || !me.lat) return '';
+  if (!nearAll.length || !me.lat) return '';
+  const cnt = new Map();
+  const keep = new Set(nearAll.slice().sort((a, b) => a.km - b.km).filter((n) => { const k = cnt.get(n.label) || 0; cnt.set(n.label, k + 1); return k < NEAR_PER; }));
+  const near = nearAll.filter((n) => keep.has(n)); // giu thu tu uu tien cua nearby()
   const first = (types) => near.filter((n) => types.includes(n.type)).sort((a, b) => a.km - b.km)[0];
   const keys = [
     [[12, 13], t('Siêu thị gần nhất', 'Nearest supermarket', '最寄りのスーパー')],
@@ -114,12 +185,17 @@ export function nearbyHtml(lang, near, me) {
   ].map(([types, label]) => [first(types), label]).filter(([n]) => n);
   const groups = new Map();
   near.forEach((n, i) => { if (!groups.has(n.label)) groups.set(n.label, []); groups.get(n.label).push({ ...n, i }); });
-  const data = { me: { lat: me.lat, lng: me.lng, name: me.name }, near: near.map((n) => ({ n: n.name, l: n.label, w: walkText(n.km, lang), a: n.address, lat: n.lat, lng: n.lng })) };
+  const used = new Set(near.map((n) => catOf(n.type)));
+  const legend = NEAR_CAT.filter(([c]) => used.has(c)).map(([c, , lab]) => `<li><span class="near__dot near__dot--${c}"></span>${esc(lab[lang === 'vi' ? 0 : lang === 'ja' ? 2 : 1])}</li>`).join('');
+  const data = { me: { lat: me.lat, lng: me.lng, name: me.name }, near: near.map((n) => ({ n: n.name, l: n.label, c: catOf(n.type), w: walkText(n.km, lang), a: n.address, lat: n.lat, lng: n.lng })) };
   return `<div class="near">
   ${keys.length ? `<ul class="near__keys">${keys.map(([n, label]) => `<li><span class="near__k">${esc(label)}</span><button type="button" class="near__kn" data-near="${near.indexOf(n)}">${esc(n.name)}</button><span class="near__w">${icon.walk}${esc(walkText(n.km, lang))}</span></li>`).join('')}</ul>` : ''}
   <div class="near__body">
-    <div class="near__map"><div id="nmap" class="nmap" role="region" aria-label="${t('Bản đồ quanh tòa nhà', 'Map around the building', '建物周辺の地図')}"></div></div>
-    <div class="near__list">${[...groups].map(([label, arr]) => `<div class="near__g"><h3>${esc(label)}</h3><ul>${arr.sort((a, b) => a.km - b.km).slice(0, 4).map((n) => `<li><button type="button" data-near="${n.i}"><span>${esc(n.name)}</span><span class="near__d num">${esc(walkText(n.km, lang))}</span></button></li>`).join('')}</ul></div>`).join('')}</div>
+    <div class="near__mapcol">
+      <div class="near__map"><div id="nmap" class="nmap" role="region" aria-label="${t('Bản đồ quanh tòa nhà', 'Map around the building', '建物周辺の地図')}"></div></div>
+      <ul class="near__leg" aria-label="${t('Chú giải bản đồ', 'Map key', '地図の凡例')}"><li><span class="near__dot near__dot--me"></span>${esc(me.name)}</li>${legend}</ul>
+    </div>
+    <div class="near__list">${[...groups].map(([label, arr]) => `<div class="near__g"><h3><span class="near__dot near__dot--${catOf(arr[0].type)}"></span>${esc(label)}</h3><ul>${arr.sort((a, b) => a.km - b.km).map((n) => `<li><button type="button" data-near="${n.i}"><span>${esc(n.name)}</span><span class="near__d num">${esc(walkText(n.km, lang))}</span></button></li>`).join('')}</ul></div>`).join('')}</div>
   </div>
   <p class="near__note">${t('Thời gian đi bộ ước tính theo đường chim bay.', 'Walking times are estimates from straight-line distance.', '徒歩時間は直線距離からの目安です。')}</p>
   <script type="application/json" id="near-data">${safeJson(data)}</script>
@@ -140,6 +216,27 @@ export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, ph
     <a href="tel:${esc(phone.tel)}">${icon.phone}<span><span class="dcard__k">${esc(phone.label || t('Điện thoại', 'Phone', 'お電話'))}</span>${esc(phone.num)}</span></a>
     <a href="${LINE_URL}" target="_blank" rel="noopener">${icon.external}<span><span class="dcard__k">LINE</span>${t('Nhắn qua LINE', 'Message us on LINE', 'LINEでお問い合わせ')}</span></a>
   </div>
+</div>`;
+}
+
+/**
+ * 12/12: thanh nut co dinh day man hinh, chi dien thoai / may tinh bang (<= 1024px, CSS). Truoc day the gia + "Dat lich xem" nam giua
+ * trang, cuon qua la khong con nut lien he nao. Hien khi the gia trong trang da cuon khoi man hinh, an khi the gia hoac form dat lich
+ * dang hien (public/js/detail.js). Nut phu: trang JA = LINE, VI/EN = goi dien (cung so / link LINE voi the gia).
+ */
+const CHAT_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5H10l-6 4.5v-15Z"/><path d="M8.5 10.5h7"/></svg>';
+export function mobileBar(lang, { price, priceMax = 0, phone }) {
+  const t = tFor(lang);
+  const from = priceMax && priceMax !== price;
+  // "Tu / From" la nhan nho tren gia (375px: gia + 2 nut van vua, khong cat chu); JA: "$3,275〜/月".
+  const p = price ? `${from && lang !== 'ja' ? `<span class="mbar__k">${t('Từ', 'From', '')}</span>` : ''}${usd(price)}${from && lang === 'ja' ? '〜' : ''}<small>${t('/tháng', '/mo', '/月')}</small>` : '';
+  const alt = lang === 'ja'
+    ? `<a class="mbar__alt" href="${LINE_URL}" target="_blank" rel="noopener" aria-label="LINEでお問い合わせ">${CHAT_IC}<span>LINE</span></a>`
+    : `<a class="mbar__alt" href="tel:${esc(phone.tel)}" aria-label="${esc(t('Gọi ', 'Call ', '') + phone.num)}">${icon.phone}<span>${t('Gọi', 'Call', '電話')}</span></a>`;
+  return `<div class="mbar" data-mbar inert>
+  ${p ? `<p class="mbar__p num">${p}</p>` : `<p class="mbar__p mbar__p--ask">${t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせ')}</p>`}
+  <a class="btn btn--gold mbar__go" href="#viewing">${t('Đặt lịch xem', 'Request a viewing', '内見を予約')}</a>
+  ${alt}
 </div>`;
 }
 

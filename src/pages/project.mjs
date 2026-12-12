@@ -9,7 +9,7 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs } from '../
 import { projectModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, unavailableBody } from '../page-parts.mjs';
-import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine } from '../detail-parts.mjs';
+import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine, mobileBar } from '../detail-parts.mjs';
 import { stripHtml } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
@@ -62,7 +62,9 @@ export default async function project({ lang, params, rawPath, url }) {
     ? [...byBeds].map(([b, arr]) => `<div class="ugrp"><h3 class="dsec__h3">${bedHead(b, arr.length)}</h3>${unitRows(lang, arr)}</div>`).join('')
     : `<div class="empty"><p>${t('Hiện tòa nhà này chưa có căn trống. Hãy để lại yêu cầu, chúng tôi sẽ báo khi có căn phù hợp.', 'No home in this building is free right now. Leave a request and we will tell you when one becomes available.', '現在、この建物に空室はございません。ご希望をお知らせいただければ、空室が出た際にご連絡いたします。')}</p><p><a class="link" href="${esc(dHref)}">${esc(t(`Xem căn trống khác ở ${m.district}`, `See available homes in ${m.district}`, `${m.district}の空室を見る`))} ${icon.arrow}</a></p></div>`;
 
-  const f = m.facts;
+  // 12/12: gia tri Admin chua dich (tieng Viet tren trang EN/JA) -> bo dong / muc do (wrongLang, src/detail-parts.mjs).
+  const ok = (v) => (v && !wrongLang(lang, v) ? v : '');
+  const f = Object.fromEntries(Object.entries(m.facts).map(([k, v]) => [k, typeof v === 'string' ? ok(v) : v]));
   const facts = factList([
     [t('Năm hoàn thành', 'Completed', '竣工'), f.year ? `<span class="num">${f.year}</span>` : ''],
     [t('Quy mô', 'Size', '規模'), esc(f.size)],
@@ -80,6 +82,7 @@ export default async function project({ lang, params, rawPath, url }) {
   // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3 }) : { html: '', toc: '' };
   art.html = await fixLinks(art.html, lang); // src/link-fix.mjs
+  m.faq = m.faq.filter((q) => !wrongLang(lang, q.q) && !wrongLang(lang, q.a));
   for (const q of m.faq) q.a = await fixLinks(q.a, lang);
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
@@ -103,7 +106,7 @@ export default async function project({ lang, params, rawPath, url }) {
         <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
         ${s.total ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${t('/tháng', '/month', '/月')}</small></li>` : ''}</ul>` : ''}
         ${oursNote}${ourHereNote}
-        ${m.intro ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
+        ${m.intro && !wrongLang(lang, m.intro) ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
       </header>
       <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone })}</div>
       <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}</section>
@@ -116,7 +119,8 @@ export default async function project({ lang, params, rawPath, url }) {
     </div>
     <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone })}</aside>
   </div>
-</div>`;
+</div>
+${mobileBar(lang, { price: s.min, priceMax: s.max, phone })}`;
 
   const ld = [ldBreadcrumb(crumbs), {
     '@context': 'https://schema.org', '@type': 'ApartmentComplex', name: m.name, url: abs(m.canonical),
