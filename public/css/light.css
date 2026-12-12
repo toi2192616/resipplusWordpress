@@ -45,3 +45,13 @@ html { scrollbar-color: #C5D0D9 #F5F8FA; }
 .ahero { background: #EAF1F6; }
 .svc__promise { background: var(--water); }
 .ours__mid li.is-ours { background: var(--water); border-color: var(--water); }
+
+/* Trang tim can (12/12): khung danh sach trang tach han khoi ban do nen xam (truoc 2 ben gan cung mau, nhin lien nhau):
+   nen trang + vien + bong do sang phia ban do; o loc nen xam nhat de van noi tren nen trang. */
+@media (min-width: 1025px) {
+  .finder__panel { position: relative; z-index: 2; background: #fff; box-shadow: 1px 0 0 #C5D0D9, 14px 0 30px -16px rgba(13, 28, 39, .45); }
+}
+.finder__panel .filters { background: #F5F8FA; border-color: #DEE6EC; }
+/* Ban do trang tim can tram hon 1 bac (nen xam-xanh) de tuong phan voi khung danh sach trang ben trai. */
+.finder__map .day.leaflet-container { background: #DCE3E9; }
+.finder__map .day .leaflet-tile-pane { filter: contrast(1.1) saturate(1.4) brightness(.92); }

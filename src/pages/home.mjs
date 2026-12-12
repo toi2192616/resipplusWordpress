@@ -15,6 +15,8 @@ import { districtHref as distHref } from '../detail-parts.mjs';
 import { icon, num, perMonth } from '../page-parts.mjs';
 import { asset } from '../assets.mjs';
 import { LIGHT } from '../theme.mjs';
+import { svcHref } from '../svc-data.mjs';
+import { diffItems, vmmItems } from '../brand-copy.mjs';
 
 // Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang).
 // 11/12: anh da cat sat vien trang; [file, ten cong ty (alt), rong, cao hien thi] - kich thuoc chia theo cung "dien tich thi giac"
@@ -167,6 +169,76 @@ function districtBlocks(ds, total, href, lang) {
     <div class="tm__leg" aria-hidden="true"><span>${t('Ô càng lớn, càng nhiều căn', 'Bigger tile = more homes', 'マスが大きいほど物件が多いエリアです')}</span><i class="tm__sw"><s class="h0"></s><s class="h1"></s><s class="h2"></s><s class="h3"></s><s class="h4"></s></i><span>${t('Màu càng đậm, giá phổ biến càng cao', 'Darker = higher typical rent', '色が濃いほど賃料の中央値が高いエリアです')}</span></div>`;
 }
 
+// ---- Khoi dich vu trang chu (12/12). 'blocks' = ban moi (khac biet + 5 sao), 'list' = ban 3 dong chu cu.
+const SVC_VIEW = 'blocks';
+const svgI = (d, s = 26) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const WHY_ICONS = [
+  svgI('<path d="M3 21h18M5 21V9.5l5-2.5v14M10 21V4l9 4v13"/><path d="M13 10.5h3M13 13.5h3M13 16.5h3M7 12.5v.01M7 15.5v.01"/>'), // mang luoi can ho
+  svgI('<path d="m12 3.6 2.55 5.2 5.7.83-4.13 4.02.98 5.68L12 16.65l-5.1 2.68.98-5.68L3.75 9.63l5.7-.83L12 3.6Z"/>'), // 5 sao
+  svgI('<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/><path d="m9.5 10.5 1.8 1.8 3.4-3.6"/>'), // cong nghe
+  svgI('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M9.2 10.6h5.6"/>'), // tan tam
+];
+const CARE_ICONS = {
+  key: svgI('<circle cx="8" cy="15" r="4.2"/><path d="m11 12 8.5-8.5M16 7l2.2 2.2M13.8 9.2l1.8 1.8"/>', 22),
+  tool: svgI('<path d="M14.7 6.3a4 4 0 0 0 5 5l-9.6 9.6a2.1 2.1 0 0 1-3-3l9.6-9.6a4 4 0 0 0-5-5l2.4 2.4-.6 2-2 .6-2.4-2.4"/>', 22),
+  spark: svgI('<path d="M12 3.5 13.7 9 19 10.7 13.7 12.4 12 18l-1.7-5.6L5 10.7 10.3 9 12 3.5Z"/><path d="M18.5 16.5v4M16.5 18.5h4"/>', 22),
+};
+const STAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="m12 3.6 2.55 5.2 5.7.83-4.13 4.02.98 5.68L12 16.65l-5.1 2.68.98-5.68L3.75 9.63l5.7-.83L12 3.6Z"/></svg>';
+
+function careBlocks(lang, t, p) {
+  const diff = diffItems(t), vmm = vmmItems(t);
+  const nn = (i) => String(i + 1).padStart(2, '0');
+  // So lieu theo trang Gioi thieu dang chay (page-about.php): 1.150 khach hang, 750 chu nha, 110 doi tac; thanh lap 2011.
+  const facts = [['2011', t('năm thành lập', 'founded', '設立')], [`${num(1150, lang)}+`, t('khách hàng', 'clients', 'お客様')], [num(750, lang), t('chủ nhà', 'owners', 'オーナー様')], [`${num(110, lang)}+`, t('đối tác', 'partners', 'パートナー企業')]];
+  const why = `<section class="hsec hsec--lift hsec--svc" aria-labelledby="h-svc">
+  <div class="wrap hsec__in paper panel why">
+    <div class="why__top">
+      <div class="why__intro">
+        <p class="why__eye">${t('Property Plus có gì khác biệt?', 'What makes Property Plus different', 'プロパティプラスの強み')}</p>
+        <h2 id="h-svc" class="hsec__h">${t('Chăm sóc nơi bạn ở, không chỉ tìm căn', 'Looked after, not just let', 'お部屋探しから、ご入居後まで')}</h2>
+        <p class="hsec__p">${t('Như một quản gia riêng của bạn: mọi căn hộ chúng tôi phục vụ, dù ở đâu, đều được chăm sóc theo tiêu chuẩn 5 sao, để bạn sống ở Hà Nội thoải mái như người bản địa.', 'Like a butler of your own: every home we look after, wherever it is, is kept to a five-star standard, so you can live in Hanoi as easily as a local.', '専属の執事のように、私どもがお世話する住まいはどこであっても五つ星の水準で管理いたします。ハノイで、地元の方のように快適にお過ごしいただけます。')}</p>
+        <ul class="why__facts">${facts.map(([v, l]) => `<li><b class="num">${v}</b><span>${l}</span></li>`).join('')}</ul>
+        <p class="svc__ctas"><a class="btn btn--line svc__cta" href="${esc(p.ours)}">${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</a><a class="btn btn--line svc__cta" href="${esc(p.about)}">${t('Về chúng tôi', 'About us', '会社概要')}</a></p>
+      </div>
+      <ul class="why__grid">${diff.map(([h, d], i) => `<li class="why__i"><span class="why__ic">${WHY_ICONS[i]}</span><span class="why__no num">${nn(i)}</span><h3 class="why__h">${esc(h)}</h3><p>${esc(d)}</p></li>`).join('')}</ul>
+    </div>
+    <ul class="vmmh" aria-label="${t('Tầm nhìn, phương châm, sứ mệnh', 'Vision, motto and mission', 'ビジョン・モットー・ミッション')}">${vmm.map(([h, d], i) => `<li class="vmmh__i"><span class="vmmh__n num">${i + 1}</span><div><h3 class="vmmh__h">${esc(h)}</h3><p>${esc(d)}</p></div></li>`).join('')}</ul>
+  </div>
+</section>`;
+  const cards = [
+    [1, 'quan-ly', CARE_ICONS.key, t('Dịch vụ quản lý', 'Property management', '管理サービス'),
+      t('Quy trình quản lý được tối ưu, một đầu mối chăm sóc bạn suốt thời gian ở, bằng tiếng Nhật, tiếng Anh hoặc tiếng Việt.', 'A streamlined management process and one point of contact for your whole stay, in Japanese, English or Vietnamese.', '最適化した管理体制のもと、ご入居中は専任の担当者が日本語・英語・ベトナム語でお世話いたします。')],
+    [3, 'ky-thuat', CARE_ICONS.tool, t('Kỹ thuật – bảo dưỡng', 'Maintenance', 'メンテナンスサービス'),
+      t('Kiểm tra, bảo dưỡng toàn bộ căn hộ trước ngày bạn nhận nhà; sửa chữa, bảo dưỡng 24/7 khi cần.', 'A full inspection and service of the apartment before you move in, and repairs around the clock when you need them.', 'ご入居前に室内設備を念入りに点検・整備し、ご入居後も24時間体制で修理・メンテナンスに対応いたします。')],
+    [2, 'don-phong', CARE_ICONS.spark, t('Dọn phòng', 'Housekeeping', 'ハウスキーピング'),
+      t('Dọn phòng theo quy trình tiêu chuẩn 5 sao, đến cả cách bấm chuông cửa cũng có quy tắc riêng.', 'Housekeeping to a five-star routine, down to how our staff ring your doorbell.', '五つ星基準の手順で清掃いたします。ドアベルの鳴らし方にまで決まりがございます。')],
+  ];
+  const notes = [
+    t('Miễn phí môi giới cho người thuê', 'No brokerage fee for tenants', '借主様の仲介手数料は無料です'),
+    t('Tư vấn bằng tiếng Nhật, tiếng Anh, tiếng Việt', 'Advice in Japanese, English and Vietnamese', '日本語・英語・ベトナム語でご案内いたします'),
+    t('Hiểu văn hóa từng quốc gia', 'We know the culture you come from', 'お客様の国の文化を理解しております'),
+  ];
+  const care = `<section class="hsec hsec--dark hsec--care" aria-labelledby="h-care">
+  <div class="wrap hsec__in">
+    <div class="hsec__head care__head">
+      <div>
+        <p class="care__stars" aria-hidden="true">${STAR.repeat(5)}</p>
+        <h2 id="h-care" class="hsec__h">${t('Dịch vụ chất lượng 5 sao', 'Five-star service', '五つ星のサービス')}</h2>
+        <p class="care__p">${t('Đội quản lý, kỹ thuật và dọn phòng của Property Plus giữ căn hộ luôn như ngày bạn dọn vào, để bạn cân bằng trọn vẹn giữa công việc và cuộc sống.', 'Our management, maintenance and housekeeping teams keep your home as it was the day you moved in, so work and life stay in balance.', 'プロパティプラスの管理・メンテナンス・清掃チームが、ご入居時のお部屋の状態を保ち、仕事と暮らしの両立をお手伝いいたします。')}</p>
+      </div>
+      <a class="hsec__all" href="${esc(svcHref(lang, 'service', 4))}">${t('Đăng ký dịch vụ', 'Request a service', 'サービスのお申し込み')} ${icon.arrow}</a>
+    </div>
+    <ul class="care">${cards.map(([n, ph, ic, h, d]) => `<li class="care__i"><a class="care__a" href="${esc(svcHref(lang, 'service', n))}">
+      <span class="care__ph"><img src="${esc(asset('img/svc-' + ph + '.webp'))}" alt="" width="744" height="480" loading="lazy" decoding="async"></span>
+      <span class="care__ic">${ic}</span>
+      <div class="care__b"><h3 class="care__h">${esc(h)}</h3><p class="care__t">${esc(d)}</p><span class="care__go">${t('Xem dịch vụ', 'See the service', '詳しく見る')} ${icon.arrow}</span></div>
+    </a></li>`).join('')}</ul>
+    <ul class="care__notes">${notes.map((x) => `<li>${icon.check}<span>${esc(x)}</span></li>`).join('')}</ul>
+  </div>
+</section>`;
+  return why + care;
+}
+
 export default async function home({ lang }) {
   const t = tFor(lang), p = paths(lang);
   const [h, nav] = await Promise.all([getHome(lang), getNav(lang)]);
@@ -269,7 +341,7 @@ export default async function home({ lang }) {
     [t('Miễn phí môi giới cho người thuê', 'No brokerage fee for tenants', '借主様の仲介手数料は無料です'),
       t('Tìm căn, đi xem và thương lượng hợp đồng với chủ nhà đều không mất phí.', 'Searching, viewings and negotiating the lease with the owner cost you nothing.', 'お部屋探し、内見、オーナー様との契約交渉まで、費用はいただきません。')],
   ];
-  const svcHtml = `<section class="hsec hsec--lift hsec--svc" aria-labelledby="h-svc">
+  const svcHtmlOld = `<section class="hsec hsec--lift hsec--svc" aria-labelledby="h-svc">
   <div class="wrap hsec__in paper panel svc">
     <div class="svc__intro">
       <h2 id="h-svc" class="hsec__h">${t('Chăm sóc nơi bạn ở, không chỉ tìm căn', 'Looked after, not just let', 'お部屋探しから、ご入居後まで')}</h2>
@@ -280,6 +352,11 @@ export default async function home({ lang }) {
     <ul class="svc__list">${svc.map(([a, b]) => `<li class="svc__i"><h3 class="svc__h">${esc(a)}</h3><p>${esc(b)}</p></li>`).join('')}</ul>
   </div>
 </section>`;
+
+  // 12/12: khoi dich vu lam lai (nguoi dung: "don dieu", trang goc co nhieu noi dung ma trang chu moi bo qua) -> 2 khoi:
+  // (1) "Property Plus co gi khac biet?" 4 o bieu tuong + dai Tam nhin/Phuong cham/Su menh; (2) dai xanh dam "Dich vu chat luong 5 sao"
+  // 3 the anh that (quan ly, ky thuat - bao duong, don phong) dan sang trang dich vu. Ban cu (3 dong chu) giu o svcHtmlOld: SVC_VIEW = 'list'.
+  const svcHtml = SVC_VIEW === 'list' ? svcHtmlOld : careBlocks(lang, t, p);
 
   // ---- Doi tu van
   const team = (h?.danhSachNhanVien || []).filter((m) => m.title && m.img).slice(0, 8);
