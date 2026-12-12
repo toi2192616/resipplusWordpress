@@ -285,6 +285,13 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, out.html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
     }
 
+    // Link chia se danh sach yeu thich cua web WP: /{lang}/favourite/favourite-detail?ids=1,2&IdProject=3 (chuyen vien gui khach qua
+    // email/Zalo, nam trong o FavoriteLink cua yeu cau tu van cu; web WP tra 200) -> 301 sang trang danh sach moi, giu ?ids (13/12/2026).
+    const favd = /^(?:\/(vi|en|ja))?\/favourite\/favourite-detail\/?$/i.exec(pathname);
+    if (favd) {
+      const ids = (url.searchParams.get('ids') || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, 40);
+      return redirect(res, `/${(favd[1] || 'en').toLowerCase()}/danh-sach-yeu-thich${ids.length ? '?ids=' + ids.join(',') : ''}`);
+    }
     // "/index.php" (trang chu WordPress cu, web WP tra 200) -> 301 ve trang chu.
     if (pathname === '/index.php') return redirect(res, '/' + url.search);
     // URL cu (bang LogUrlSite / snapshot) -> 1 buoc 301 sang URL moi. Tra ca duong dan co duoi ".html" cua web cu.

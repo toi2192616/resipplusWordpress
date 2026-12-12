@@ -27,6 +27,23 @@
     else window.addEventListener('load', function () { setTimeout(go, 1000); }, { once: true });
     ['scroll', 'wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, go, { once: true, passive: true }); });
   })();
+  // Ban do Google van phong o chan trang (13/12/2026): iframe ~500 KB chi gan khi chan trang cach man hinh ~300px, va khong som hon
+  // moc ppAfterLoad (1 giay sau "load" / lan dau tuong tac) -> khong anh huong LCP. Khong JS: van con link mo Google Maps.
+  (function () {
+    var box = document.querySelector('.ftr__gmap[data-gmap]');
+    if (!box || !('IntersectionObserver' in window)) return;
+    window.ppAfterLoad(function () {
+      var io = new IntersectionObserver(function (es) {
+        if (!es.some(function (e) { return e.isIntersecting; })) return;
+        io.disconnect();
+        var f = document.createElement('iframe');
+        f.src = box.getAttribute('data-gmap'); f.title = 'Google Maps'; f.loading = 'lazy';
+        f.referrerPolicy = 'no-referrer-when-downgrade'; f.setAttribute('allowfullscreen', '');
+        box.appendChild(f); box.classList.add('is-on');
+      }, { rootMargin: '300px 0px' });
+      io.observe(box);
+    });
+  })();
   // Ban do nam duoi trang (layout map:'lazy', 9/12/2026 - giong theme WP pplusLoadWhenVisible): Leaflet + map-core.js (~150 KB)
   // va manh ban do chi tai khi khung ban do con cach man hinh ~400px. ppMapWhenNear(el, init) -> ham "now()" de tai ngay
   // (vd. bam nut tien ich truoc khi cuon toi ban do). Trang ban do o man hinh dau (map:true) da co san Leaflet -> init ngay.

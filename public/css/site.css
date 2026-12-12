@@ -183,6 +183,10 @@ input, textarea { caret-color: var(--brass); }
 .ftr__links a { color: var(--silver); text-decoration: none; }
 .ftr__social { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; max-width: 200px; }
 .ftr__h--2 { margin-top: 22px; }
+.ftr__gmap { position: relative; margin-top: 20px; aspect-ratio: 4 / 3; max-width: 320px; border-radius: var(--r-sm); overflow: hidden; background: var(--road); }
+.ftr__gmap a { position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; padding: 12px; color: var(--mist); font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; }
+.ftr__gmap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ftr__gmap.is-on a { inset: 8px 8px auto auto; padding: 4px 10px; border-radius: 999px; background: rgba(10, 18, 25, .82); color: #fff; text-decoration: none; }
 .ftr__people { display: grid; gap: 12px; margin-bottom: 18px; }
 .ftr__people li { display: flex; align-items: center; gap: 12px; }
 .ftr__people img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-dk); }

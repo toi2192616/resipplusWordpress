@@ -97,6 +97,10 @@ const SOCIAL = [
   ['Instagram', 'instagram', '<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".6" fill="currentColor"/>'],
 ];
 const LINE_URL = 'https://line.me/ti/p/TAkfiXNubz';
+// Ban do Google van phong o chan trang (13/12/2026, giong footer web WP: pplus_resi_map_embed_url / pplus_resi_map_link).
+// Khung nhung nang ~500 KB / 16-32 request -> chi gan iframe khi chan trang toi gan man hinh va sau "load" (site.js [data-gmap]).
+const gmapEmbed = (lang) => `https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d14898.552851937988!2d105.8228791!3d21.0071347!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3135ac83d7aaa7c9%3A0xee4412aece650f2e!2sPropertyPlus%20Viet%20Nam_Apartment%20for%20rent%20in%20Ha%20Noi!5e0!3m2!1s${lang}!2s!4v1696585344584!5m2!1s${lang}!2s`;
+const gmapLink = (lang) => `https://www.google.com/maps?ftid=0x3135ac83d7aaa7c9:0xee4412aece650f2e&hl=${lang}`;
 
 /** Footer: lien he (2 duong day: Viet-Anh va tieng Nhat), quan, cong ty, chinh sach, mang xa hoi. */
 export async function siteFooter(lang) {
@@ -119,13 +123,14 @@ export async function siteFooter(lang) {
         <li><a href="${ZALO_URL}" target="_blank" rel="noopener" aria-label="Zalo">${chatIcon.zalo}</a></li>
         <li><a href="${MESSENGER_URL}" target="_blank" rel="noopener" aria-label="Messenger">${chatIcon.messenger}</a></li>
       </ul>
+      <div class="ftr__gmap" data-gmap="${esc(gmapEmbed(lang))}"><a href="${esc(gmapLink(lang))}" target="_blank" rel="noopener">${t('Xem văn phòng trên Google Maps', 'Our office on Google Maps', 'Googleマップで事務所を見る')}</a></div>
     </div>
     <div class="ftr__col ftr__col--contact">
       <p class="ftr__h">${t('Chuyên viên tư vấn', 'Your consultants', '担当コンサルタント')}</p>
       ${cc.people.length ? `<ul class="ftr__people">${cc.people.map((x) => `<li><img src="${esc(x.photo)}" alt="" width="48" height="48" loading="lazy" decoding="async"><span><span class="ftr__pn">${esc(x.name)}</span><span class="ftr__pr">${esc(x.role)}</span></span></li>`).join('')}</ul>` : ''}
       <ul class="ftr__list">
         ${cc.phones.map((x) => `<li><span>${esc(x.label)}</span><a href="${telHref(x.v)}">${esc(fmtTel(x.v))}</a></li>`).join('')}
-        ${cc.care.phones.length ? `<li><span>${t('Chăm sóc khách hàng', 'Customer care', 'カスタマーサポート')}</span>${cc.care.phones.map((n) => `<a href="${telHref(n)}">${esc(fmtTel(n))}</a>`).join(' · ')}</li>` : ''}
+        ${cc.care.phones.length || cc.care.email ? `<li><span>${t('Chăm sóc khách hàng', 'Customer care', 'カスタマーサポート')}</span>${cc.care.phones.map((n) => `<a href="${telHref(n)}">${esc(fmtTel(n))}</a>`).join(' · ')}${cc.care.email ? `${cc.care.phones.length ? '<br>' : ''}<a href="mailto:${esc(cc.care.email)}">${esc(cc.care.email)}</a>` : ''}</li>` : ''}
         ${cc.emails.map((x) => `<li><span>${esc(x.label)}</span><a href="mailto:${esc(x.v)}">${esc(x.v)}</a></li>`).join('')}
         <li><span>${t('Giờ làm việc', 'Office hours', '営業時間')}</span>${t('Thứ 2 – Thứ 6, 8:30–17:30', 'Mon – Fri, 8:30–17:30', '月〜金 8:30〜17:30')}</li>
       </ul>

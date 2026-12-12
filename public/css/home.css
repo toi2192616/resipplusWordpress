@@ -135,8 +135,8 @@
   .sig__i--lead { grid-column: 1 / -1; grid-row: auto; }
   .sig__i--lead .sig__ph { aspect-ratio: 4 / 3; min-height: 0; flex: none; }
   .svc { grid-template-columns: 1fr; }
-  .team { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(180px, 42%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
-  .team__i { scroll-snap-align: start; }
+  /* 13/12: doi tu van xep luoi 2 cot (khong vuot ngang tren dien thoai) */
+  .team { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
   .press { grid-template-columns: 1fr 1fr; }
   .posts { grid-template-columns: 1fr 1fr; }
 }

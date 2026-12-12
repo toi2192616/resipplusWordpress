@@ -20,7 +20,7 @@ const BASE = {
   // ma nguon), beacon gui so lieu ve cloudflareinsights.com. CSP chan -> loi Console, PageSpeed tru diem "Phuong phap hay nhat" (loikaka 10/12).
   'connect-src': ["'self'", 'https://cloudflareinsights.com'],
   // 'self': iframe an trang cam on form (do chuyen doi GTM, src/tracking.mjs) - cung site; tren http (local/test) 'https:' khong khop.
-  'frame-src': ["'self'", 'https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com'],
+  'frame-src': ["'self'", 'https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com', 'https://www.google.com'],
   'worker-src': ["'self'", 'blob:'],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],

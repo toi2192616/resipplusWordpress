@@ -113,8 +113,9 @@
 .pricein input { border-radius: 10px 0 0 10px; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); background: var(--white); font-size: 1rem; }
 .pricein select { border-radius: 0 10px 10px 0; border: 1px solid var(--line); border-left: 0; min-height: 46px; padding: 0 12px; background: var(--paper); font-weight: 600; cursor: pointer; }
 .segs { display: flex; gap: 6px; }
-.segs label { flex: 1; }
-.segs input { position: absolute; opacity: 0; pointer-events: none; }
+.segs label { flex: 1; position: relative; }
+/* 13/12: input an phai nam TRONG label (truoc day absolute theo khung ngoai + width:100% -> trang "Dang ky cho thue" rong 594px tren dien thoai 390px) */
+.segs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .segs span { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); cursor: pointer; font-size: .9375rem; }
 .segs input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
 .segs input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 2px; }
@@ -137,8 +138,8 @@
 @media (max-width: 1024px) {
   .steps--3, .steps--line { grid-template-columns: 1fr 1fr; }
   .svc__two, .svc__people { grid-template-columns: 1fr; }
-  .vids { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(240px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
-  .vids > li { scroll-snap-align: start; }
+  /* 13/12: khong vuot ngang tren dien thoai (quy tac 1 be ngang man hinh) - video xep 2 cot, <=560px 1 cot */
+  .vids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sform__grid { grid-template-columns: 1fr 1fr; }
   .pcard:nth-child(2) { transform: none; }
 }
@@ -148,6 +149,7 @@
   .sform__grid, .sform__grid--opts { grid-template-columns: 1fr; }
   .sform__go { width: 100%; min-width: 0; }
   .sched__r { grid-template-columns: 1fr; gap: 4px; }
+  .vids { grid-template-columns: 1fr; }
 }
 /* 11/12: trang dich vu 1-3 -> Du an cua chung toi */
 .svc__ours { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: clamp(40px, 5vw, 64px); margin-bottom: clamp(36px, 4.5vw, 56px); padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--white); color: var(--ink-2); }

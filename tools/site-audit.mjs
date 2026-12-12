@@ -4,7 +4,7 @@
 //   nen khong quet het (quy tac: khong quet toan site khi khong can). Mac dinh 30 toa + 15 blog + 15 can moi ngon ngu.
 // - Do thi link: so link vao (toan trang / trong noi dung), do sau click tu trang chu, URL sitemap khong co link vao (mo coi),
 //   link toi trang 3xx/4xx, anchor chung chung, hreflang khong doi xung, canonical, trung title/description, JSON-LD (GEO).
-// Chay: node tools/site-audit.mjs [--base http://localhost:3200] [--buildings 30] [--blogs 15] [--apts 15] [--seed 1]
+// Chay: node tools/site-audit.mjs [--base http://localhost:3200] [--ignore-noindex] [--pace 1] [--buildings 30] [--blogs 15] [--apts 15] [--seed 1]
 // Ket qua (khong commit): .impeccable/review/site-audit.json + site-audit.md
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +15,8 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const BASE = arg('--base', 'http://localhost:3200').replace(/\/+$/, '');
 const N_BLD = Number(arg('--buildings', 30)), N_BLOG = Number(arg('--blogs', 15)), N_APT = Number(arg('--apts', 15));
 let seed = Number(arg('--seed', 1));
+// Server test (PP_NOINDEX=1, vd. loikaka): --ignore-noindex de van chay du quy tac; --pace 3 = cham gap 3 (do server that).
+const IGNORE_NOINDEX = process.argv.includes('--ignore-noindex'), PACE = Number(arg('--pace', 1));
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const sample = (arr, n) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
 const ORIGIN = 'https://propertyplus.com.vn';
@@ -93,7 +95,7 @@ function inspect(u, html) {
     if (!anchor) anchor = dec((attrs.match(/aria-label="([^"]*)"/) || [])[1] || (m[2].match(/alt="([^"]*)"/) || [])[1] || '');
     const inMain = m.index > mainStart && m.index < mainEnd;
     if (r === null) { links.push({ ext: true, href, inMain }); continue; }
-    if (r.startsWith('/assets/') || r.startsWith('/api/')) continue;
+    if (r.startsWith('/assets/') || r.startsWith('/api/') || r.startsWith('/cdn-cgi/')) continue; // /cdn-cgi/: Cloudflare tu che email, khong phai link that
     links.push({ to: norm(r), anchor, inMain, nofollow: /rel="[^"]*nofollow/.test(attrs) });
   }
   const imgs = [...main.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
@@ -159,7 +161,7 @@ async function run() {
         }
       }
       if (pages.size % 50 === 0) console.log(`${pages.size} trang, con ${queue.length} (${Math.round((Date.now() - t0) / 1000)} s)`);
-      await sleep(DETAIL.has(type) ? 600 : 120);
+      await sleep((DETAIL.has(type) ? 600 : 120) * PACE);
     }
   };
   await Promise.all([worker(), worker(), worker()]);
@@ -173,7 +175,7 @@ async function run() {
   const aptUnchecked = unchecked.filter((t) => typeOf(t) === 'apartment');
   const toCheck = [...unchecked.filter((t) => typeOf(t) !== 'apartment').slice(0, 250), ...sample(aptUnchecked, 30)];
   const checked = new Map();
-  for (const t of toCheck) { const r = await get(t); checked.set(t, { status: r.status, location: r.location ? norm(rel(r.location) || r.location) : '' }); await sleep(DETAIL.has(typeOf(t)) ? 600 : 120); }
+  for (const t of toCheck) { const r = await get(t); checked.set(t, { status: r.status, location: r.location ? norm(rel(r.location) || r.location) : '' }); await sleep((DETAIL.has(typeOf(t)) ? 600 : 120) * PACE); }
   const statusOf = (t) => pages.get(t)?.status ?? checked.get(t)?.status ?? (sm.has(t.split('?')[0]) ? 'sm' : null);
   const locOf = (t) => pages.get(t)?.location || checked.get(t)?.location || '';
 
@@ -195,7 +197,7 @@ async function run() {
   const titles = new Map(), descs = new Map();
   for (const [p, r] of pages) {
     if (r.status !== 200) { if (r.sm) add('S001', 'error', 'URL trong sitemap không trả 200', p, `${r.status} ${r.location}`); else if (r.status >= 400 || r.status === 0) add('S002', 'error', 'Trang tìm thấy qua link trả lỗi', p, String(r.status)); continue; }
-    const noindex = /noindex/i.test(r.robots + ' ' + r.xrobots);
+    const noindex = !IGNORE_NOINDEX && /noindex/i.test(r.robots + ' ' + r.xrobots);
     const L = langOf(p), lj = L === 'ja';
     if (noindex) { if (r.sm) add('I001', 'error', 'URL trong sitemap nhưng noindex', p); continue; }
     const q = p.includes('?');
