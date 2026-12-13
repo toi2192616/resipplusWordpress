@@ -43,6 +43,7 @@ html { scrollbar-color: #C5D0D9 #F5F8FA; }
 
 /* Gioi thieu, Dich vu, Du an cua chung toi */
 .ahero { background: #EAF1F6; }
+.ahero .abh__kick { color: var(--brass); }
 .svc__promise { background: var(--water); }
 .ours__mid li.is-ours { background: var(--water); border-color: var(--water); }
 

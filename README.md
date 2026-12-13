@@ -15,7 +15,7 @@ Quy tac thiet ke: `DESIGN.md`. Doi tuong va giong van: `PRODUCT.md`. Huong da ch
 | `/en/rental-apartment/ha-noi/{quan}/{toa}-{id}` | Toa nha: anh, cac can dang trong theo so phong ngu, thong so, dich vu, xung quanh (sieu thi Nhat, phong kham... kem phut di bo), FAQ (cau Admin truoc, roi cau tu sinh tu du lieu cua toa: gia + so can, dien tich + phong ngu, dich vu da gom, sieu thi / phong kham gan nhat - thieu du lieu thi bo cau; `src/faq.mjs`) |
 | `/en/rental-apartment/ha-noi/{quan}/{toa}/{id}` | Can ho: anh, gia, thong so, xung quanh, can cung toa, dat lich xem |
 | `/en/blogs`, `/en/blog/{alias}-{id}` | Cam nang (loc chuyen muc `?catalogid=`, trang `?page=`) va bai viet; alias sai -> 301 |
-| `/en/about-us`, `/en/about-us/{alias}-{id}` | Gioi thieu; trang chinh sach (About/TinTucHoatDong) |
+| `/en/about-us`, `/en/about-us/{alias}-{id}` | Gioi thieu (13/12: anh tap the + so lieu, 4 diem khac biet kem anh dich vu, dai Tam nhin, chan dung lanh dao, so do to chuc HTML, luoi anh hoat dong; anh o public/img/about, nguon NGUON.txt); trang chinh sach (About/TinTucHoatDong) |
 | `/en/contact` | Lien he: so/email theo ngon ngu (khach Nhat thay so tieng Nhat truoc), LINE, ban do van phong, form |
 | `/en/buildings` | Danh sach 564 toa dang co can, theo quan, o loc ten |
 | `/en/easy-living/{id}` (chung moi ngon ngu) | Dia diem tien ich (nha hang, khach san, sieu thi...) tu API `EasyLiving/_Detail`: anh, mo ta, thong tin, ban do Google (nap khi cuon toi), "Moi nguoi cung tim". Khong co trong sitemap (giong web chinh); id sai -> 404 |

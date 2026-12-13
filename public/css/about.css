@@ -1,0 +1,117 @@
+/* Trang Ve chung toi (13/12/2026): bot chu, them hinh. Anh tap the dau trang (LCP), dai so lieu, anh dich vu ghep canh 4 diem
+   khac biet, dai toi Tam nhin - Phuong cham - Su menh, chan dung ban lanh dao, so do to chuc, luoi anh hoat dong lon nho.
+   Dung chung .ahero/.asec/.leader__*/.team (pages.css, home.css). Dien thoai: 1 cot, khong vuot ngang. */
+
+/* Dau trang: chu trai, anh phai; so lieu ben duoi */
+.abh { padding-bottom: 0; }
+.abh__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+.abh__txt { display: grid; gap: 16px; align-content: center; }
+.abh__kick { margin-top: 14px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
+.ahero .abh__kick { color: var(--lantern); }
+.abh__h1 { margin-top: 0; }
+.abh__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.abh__cta .btn { min-width: 168px; justify-content: center; }
+.abh__fig { margin: 0; position: relative; aspect-ratio: 3 / 2; border-radius: var(--r-lg); overflow: hidden; background: var(--paper-2); box-shadow: 0 30px 60px -36px rgba(13, 28, 39, .55); }
+.abh__fig img { width: 100%; height: 100%; object-fit: cover; }
+.abh__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(32px, 4vw, 56px); border-top: 1px solid var(--road); }
+.abh__stats li { display: grid; gap: 4px; padding: clamp(20px, 2.6vw, 32px) clamp(12px, 2vw, 28px); }
+.abh__stats li + li { border-left: 1px solid var(--road); }
+.abh__stats li:first-child { padding-left: 0; }
+.abh__n { font: 400 clamp(2rem, 1.4rem + 2vw, 3.2rem)/1 var(--f-display); color: var(--hi, #fff); }
+.abh__l { font-size: var(--fs-small); color: var(--silver); letter-spacing: .02em; }
+
+.ab { padding-bottom: clamp(56px, 7vw, 104px); }
+
+/* 4 diem khac biet + anh ghep */
+.abd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 80px); align-items: center; padding-top: clamp(56px, 7vw, 104px); }
+.abd__media { display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; aspect-ratio: 5 / 4; }
+.abd__media img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r); background: var(--paper-2); }
+.abd__m1 { grid-row: 1 / 3; object-position: 30% 50%; }
+.abd__body .asec__h { margin-bottom: 24px; }
+.abd__list { display: grid; gap: 22px; }
+.abd__list li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; align-items: start; }
+.abd__ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: #0D1C27; color: #EFCB82; }
+.abd__list h3 { font: 600 1.06rem/1.4 var(--f-ui); color: var(--ink); }
+.abd__list p { margin-top: 4px; color: var(--ink-2); line-height: 1.65; }
+.abd .asec__links { margin-top: 26px; }
+
+/* Tam nhin - Phuong cham - Su menh: dai toi */
+.abv { margin-top: clamp(56px, 7vw, 104px); padding: clamp(48px, 6vw, 88px) 0; }
+.abv__h { color: var(--hi, #fff); margin-bottom: clamp(24px, 3vw, 40px); }
+.abv__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.abv__i { display: grid; gap: 10px; align-content: start; padding: clamp(22px, 2.6vw, 34px); border: 1px solid var(--road); border-radius: var(--r-lg); background: var(--land); }
+.abv__n { font: 400 2.4rem/1 var(--f-display); color: var(--lantern); }
+.abv__i h3 { font: 400 1.4rem/1.3 var(--f-display); color: var(--hi, #fff); }
+.abv__i p { color: var(--mist); line-height: 1.7; opacity: .9; }
+
+/* Ban lanh dao: anh chan dung tren nen xanh */
+.abl { padding-top: clamp(56px, 7vw, 104px); }
+.abl__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.abl__card { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--white); }
+.abl__ph { display: block; aspect-ratio: 3 / 2; background: #2C5288; overflow: hidden; }
+.abl__ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.abl__txt { display: grid; gap: 10px; align-content: start; padding: 24px 28px 28px; }
+.abl__txt ul { display: grid; gap: 6px; margin-top: 4px; }
+.abl__txt li { position: relative; padding-left: 18px; color: var(--ink-2); line-height: 1.6; }
+.abl__txt li::before { content: ''; position: absolute; left: 2px; top: .7em; width: 6px; height: 1px; background: var(--brass); }
+
+/* So do to chuc (HTML): HDQT -> Ban dieu hanh -> 4 khoi, moi khoi cac phong. Duong noi bang vien/pseudo; <=1024px bo duong ngang. */
+.org { padding: clamp(24px, 3.5vw, 48px); border-radius: var(--r-lg); background: #0D1C27; color: #DCE4EA; }
+.org__top { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.org__node { position: relative; padding: 12px 26px; border-radius: 999px; background: #E4B866; color: #0A1219; font-weight: 600; font-size: .95rem; text-align: center; }
+.org__node + .org__node { background: #18242E; color: #fff; border: 1px solid #E4B866; }
+.org__node + .org__node::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 26px; background: #B78A2E; }
+.org__groups { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 26px; padding-top: 26px; }
+.org__groups::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 13px; background: #B78A2E; }
+.org__groups::after { content: ''; position: absolute; top: 13px; left: 12.5%; right: 12.5%; height: 1px; background: #B78A2E; }
+.org__g { position: relative; display: grid; gap: 10px; align-content: start; }
+.org__g::before { content: ''; position: absolute; left: 50%; top: -13px; width: 1px; height: 13px; background: #B78A2E; }
+.org__gh { padding: 12px 14px; border-radius: var(--r); background: #18242E; border: 1px solid #33475A; color: #EFCB82; font: 600 .95rem/1.35 var(--f-ui); text-align: center; }
+.org__deps { display: grid; gap: 8px; padding-left: 14px; border-left: 1px solid #33475A; margin-left: 14px; }
+.org__deps li { position: relative; padding: 9px 12px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .06); font-size: var(--fs-small); line-height: 1.4; }
+.org__deps li::before { content: ''; position: absolute; right: 100%; top: 50%; width: 14px; height: 1px; background: #33475A; }
+
+/* Hoat dong: luoi lon nho, chu de tren anh. Anh dau 2x2; 3 cot vua khit 3 va 6 anh (Admin hien co 6), 4 cot cho 4 va 5 anh. */
+.aba { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: clamp(150px, 16vw, 230px); gap: 12px; }
+.aba--4, .aba--5 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.aba li { position: relative; overflow: hidden; border-radius: var(--r); background: var(--paper-2); }
+.aba li:first-child { grid-column: span 2; grid-row: span 2; }
+.aba--4 li:nth-child(2) { grid-column: span 2; }
+.aba--1 li:first-child, .aba--2 li { grid-row: span 1; }
+.aba img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.aba li:hover img { transform: scale(1.04); }
+.aba__t { position: absolute; inset: auto 0 0; padding: 36px 14px 12px; background: linear-gradient(0deg, rgba(10, 18, 25, .82), rgba(10, 18, 25, 0)); color: #fff; font-size: var(--fs-small); font-weight: 500; line-height: 1.4; }
+
+.lang-ja .abv__i h3, .lang-ja .abv__h { font-family: var(--f-ja); font-weight: 600; }
+.lang-ja .abh__kick { letter-spacing: .06em; }
+
+@media (max-width: 1024px) {
+  .abh__in { grid-template-columns: 1fr; }
+  .abh__fig { order: 2; }
+  .abd { grid-template-columns: 1fr; }
+  .abd__media { aspect-ratio: 16 / 10; }
+  .abv__grid { grid-template-columns: 1fr; }
+  .org__groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
+  .org__groups::after, .org__g::before { display: none; }
+  .aba, .aba--4, .aba--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: clamp(130px, 30vw, 220px); }
+  .aba li:first-child { grid-column: span 2; grid-row: span 1; }
+  .aba--4 li:nth-child(2) { grid-column: auto; }
+  .aba--4 li:last-child, .aba--6 li:last-child { grid-column: span 2; }
+}
+@media (max-width: 760px) {
+  .abh__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .abh__stats li { padding: 18px 14px; }
+  .abh__stats li:nth-child(odd) { padding-left: 0; }
+  .abh__stats li:nth-child(3) { border-left: 0; }
+  .abh__stats li:nth-child(n+3) { border-top: 1px solid var(--road); }
+  .abl__grid { grid-template-columns: 1fr; }
+  .org__groups { grid-template-columns: 1fr; }
+  .org__groups::before { display: none; }
+  .org__groups { padding-top: 0; }
+  .abl__ph { aspect-ratio: 5 / 4; }
+  .abl__txt { padding: 20px 22px 22px; }
+  .abd__list li { grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+  .abd__ic { width: 44px; height: 44px; border-radius: 12px; }
+  .abd__ic svg { width: 22px; height: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .aba img { transition: none; } .aba li:hover img { transform: none; } }

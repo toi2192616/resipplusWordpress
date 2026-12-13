@@ -1,0 +1,5 @@
+Anh trang Ve chung toi (13/12/2026) - lay tu theme WordPress Resi dang chay (propertyplus-resi/assets/Content/ImgAboutUs/), anh cua chinh Property Plus:
+- team-800/1280/1920.webp  <- f669e1eff6ee2cb075ff.jpg (anh tap the cong ty, khoi dau trang Gioi thieu cua web chinh)
+- leader-loi-480/960.webp  <- Group1217.jpg (Ong Pham Van Loi, Nha sang lap & Chu tich HDQT)
+- leader-hoa-480/960.webp  <- Group1218.jpg (Ba Tran Thi Hoa, Giam doc kinh doanh)
+Chuyen webp bang Pillow (quality 72-85).
