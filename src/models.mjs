@@ -130,6 +130,11 @@ export function warmProjectRobots(list) {
   return warming;
 }
 
+// 13/12 (chep tu d403b86, nhanh seo/sua-4-loi-truoc-launch): tieu de Admin co phai tieu de rieng hay chi lap lai ten toa?
+// So sau khi bo dau, ky tu dac biet (giu chu Nhat/Han). Chi lap ten (vd "1/19 Liễu Giai Apt") -> dung mau projectTitle nhu theme WP Resi.
+const normTitle = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const ownTitle = (title, name) => { const t = String(title || '').trim(); return t && normTitle(t) !== normTitle(name) ? t : ''; };
+
 export async function projectModel(lang, { province, district, seg }, rawPath) {
   const { id } = parseAliasId(seg);
   if (!id) return { status: 404 };
@@ -177,7 +182,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     video: String(pd.videoUrl || '').trim(),
     videoMobile: String(pd.videoUrlMobile || '').trim(),
     units: sorted.map((x) => unitView(x, lang)), stats: facts,
-    title: String(pd.seoTitle || '').trim() || String(ds.metaTitle || '').trim() || String(ds.title || '').trim() || projectTitle(pd, lang),
+    title: ownTitle(pd.seoTitle, name) || ownTitle(ds.metaTitle, name) || ownTitle(ds.title, name) || projectTitle(pd, lang),
     desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || projectDescription(pd, lang, facts, address),
     noindex: shell || adminNoindex,
   };
