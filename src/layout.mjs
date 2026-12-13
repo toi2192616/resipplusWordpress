@@ -98,6 +98,9 @@ const SOCIAL = [
 ];
 const LINE_URL = 'https://line.me/ti/p/TAkfiXNubz';
 // Ten phap nhan: VI lay tu Admin (Thong tin doanh nghiep); EN/JA dung ten tieng Anh nhu footer web WP (pplus_localize), 13/12/2026.
+// 13/12: tat cot "Chuyen vien tu van" o chan trang (nguoi + so + email + gio lam viec) theo yeu cau - da co o nut tu van noi,
+// hop gia trang chi tiet va trang Lien he (so cham soc khach hang chuyen sang trang Lien he). Bat lai: true.
+const FOOTER_CONSULTANTS = false;
 const CO_NAME = { en: 'DAI LOI ESTATE CONSULTANT AND TRADING JSC', ja: 'DAI LOI ESTATE CONSULTANT AND TRADING JOINT STOCK COMPANY' };
 // Ban do Google van phong o chan trang (13/12/2026, giong footer web WP: pplus_resi_map_embed_url / pplus_resi_map_link).
 // Khung nhung nang ~500 KB / 16-32 request -> chi gan iframe khi chan trang toi gan man hinh va sau "load" (site.js [data-gmap]).
@@ -107,13 +110,13 @@ const gmapLink = (lang) => `https://www.google.com/maps?ftid=0x3135ac83d7aaa7c9:
 /** Footer: lien he (2 duong day: Viet-Anh va tieng Nhat), quan, cong ty, chinh sach, mang xa hoi. */
 export async function siteFooter(lang) {
   const t = tFor(lang), p = paths(lang);
-  const [f, fvi, nav, cc] = await Promise.all([getFooter(lang), lang === 'vi' ? null : getFooter('vi'), getNav(lang), consultants(lang)]);
+  const [f, fvi, nav, cc] = await Promise.all([getFooter(lang), lang === 'vi' ? null : getFooter('vi'), getNav(lang), FOOTER_CONSULTANTS ? consultants(lang) : null]);
   const c = f?.company || {};
   const viAlias = new Map((fvi?.myHistories || []).map((h) => [h.id, h.alias]));
   const policies = (f?.myHistories || []).map((h) => ({ title: String(h.title || '').trim(), alias: String(h.alias || viAlias.get(h.id) || '').trim(), id: h.id })).filter((h) => h.title && h.alias);
   const social = SOCIAL.map(([n, k, d]) => [n, c[k], d]).filter(([, u]) => /^https?:/.test(String(u || '')));
   const L = svcL(lang);
-  return `<footer class="ftr">
+  return `<footer class="ftr${FOOTER_CONSULTANTS ? '' : ' ftr--4'}">
   <div class="ftr__in">
     <div class="ftr__brand">
       <a class="brand brand--ftr" href="${p.home}"><img src="/assets/img/logo-pin.png" alt="" width="30" height="36" loading="lazy" data-keep><span>Property Plus</span></a>
@@ -127,7 +130,7 @@ export async function siteFooter(lang) {
       </ul>
       <div class="ftr__gmap" data-gmap="${esc(gmapEmbed(lang))}"><a href="${esc(gmapLink(lang))}" target="_blank" rel="noopener">${t('Xem văn phòng trên Google Maps', 'Our office on Google Maps', 'Googleマップで事務所を見る')}</a></div>
     </div>
-    <div class="ftr__col ftr__col--contact">
+    ${FOOTER_CONSULTANTS ? `<div class="ftr__col ftr__col--contact">
       <p class="ftr__h">${t('Chuyên viên tư vấn', 'Your consultants', '担当コンサルタント')}</p>
       ${cc.people.length ? `<ul class="ftr__people">${cc.people.map((x) => `<li><img src="${esc(x.photo)}" alt="" width="48" height="48" loading="lazy" decoding="async"><span><span class="ftr__pn">${esc(x.name)}</span><span class="ftr__pr">${esc(x.role)}</span></span></li>`).join('')}</ul>` : ''}
       <ul class="ftr__list">
@@ -136,7 +139,7 @@ export async function siteFooter(lang) {
         ${cc.emails.map((x) => `<li><span>${esc(x.label)}</span><a href="mailto:${esc(x.v)}">${esc(x.v)}</a></li>`).join('')}
         <li><span>${t('Giờ làm việc', 'Office hours', '営業時間')}</span>${t('Thứ 2 – Thứ 6, 8:30–17:30', 'Mon – Fri, 8:30–17:30', '月〜金 8:30〜17:30')}</li>
       </ul>
-    </div>
+    </div>` : ''}
     <div class="ftr__col">
       <p class="ftr__h">${t('Tìm căn hộ', 'Find an apartment', 'お部屋を探す')}</p>
       <ul class="ftr__links ftr__links--2">${nav.districts.map((d) => `<li><a href="${esc(d.href)}">${esc(d.label)}</a></li>`).join('')}</ul>

@@ -180,6 +180,12 @@ input, textarea { caret-color: var(--brass); }
 .ftr__list a:hover, .ftr__links a:hover { color: var(--lantern); }
 .ftr__links { display: grid; gap: 7px; font-size: var(--fs-small); }
 .ftr__links--2 { grid-template-columns: 1fr; column-gap: 16px; }
+/* 13/12: chan trang 4 cot (tat cot Chuyen vien tu van): danh sach quan chia 2 cot. */
+/* Chi man rong, khong ap cho chan trang nam trong cot danh sach trang tim can (body.is-app, map.css). */
+@media (min-width: 1025px) {
+  body:not(.is-app) .ftr--4 .ftr__in { grid-template-columns: 1.25fr 1.45fr 1.1fr 1fr; gap: 40px; }
+  body:not(.is-app) .ftr--4 .ftr__links--2 { grid-template-columns: 1fr 1fr; }
+}
 .ftr__links a { color: var(--silver); text-decoration: none; }
 .ftr__social { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; max-width: 200px; }
 .ftr__h--2 { margin-top: 22px; }

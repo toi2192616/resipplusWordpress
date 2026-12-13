@@ -7,10 +7,14 @@ import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, business, safeJson, ldPage, ldO
 import { getFooter } from '../api.mjs';
 import { icon, viewingForm } from '../page-parts.mjs';
 import { LINE_URL } from '../detail-parts.mjs';
+import { consultants } from '../concierge.mjs';
 
 export default async function contact({ lang }) {
   const t = tFor(lang), p = paths(lang);
-  const f = (await getFooter(lang)) || {};
+  const [f0, cc] = await Promise.all([getFooter(lang), consultants(lang).catch(() => null)]);
+  const f = f0 || {};
+  // 13/12: so + email cham soc khach hang (truoc chi o chan trang, cot do nay da tat).
+  const care = cc?.care || { phones: [], email: '' };
   const b = business(lang);
   const pair = (arr) => (arr || []).map((x) => ({ label: String(x.value || '').trim(), v: String(x.stringExtension1 || '').trim() })).filter((x) => x.v);
   const phones = pair(f.phone), emails = pair(f.email);
@@ -32,6 +36,8 @@ export default async function contact({ lang }) {
         <div class="cinfo">
           ${jaFirst(phones).map((x) => `<a class="cinfo__row" href="tel:${esc(tel(x.v))}">${icon.phone}<span><span class="cinfo__k">${esc(x.label)}</span><span class="cinfo__v num">${esc(fmt(x.v))}</span></span></a>`).join('')}
           ${jaFirst(emails).map((x) => `<a class="cinfo__row" href="mailto:${esc(x.v)}">${icon.mail}<span><span class="cinfo__k">${esc(x.label)}</span><span class="cinfo__v">${esc(x.v)}</span></span></a>`).join('')}
+          ${care.phones.length ? `<div class="cinfo__row cinfo__row--static">${icon.phone}<span><span class="cinfo__k">${t('Chăm sóc khách hàng', 'Customer care', 'カスタマーサポート')}</span><span class="cinfo__v num">${care.phones.map((n) => `<a href="tel:${esc(tel(n))}">${esc(fmt(n))}</a>`).join(' · ')}</span></span></div>` : ''}
+          ${care.email ? `<a class="cinfo__row" href="mailto:${esc(care.email)}">${icon.mail}<span><span class="cinfo__k">${t('Chăm sóc khách hàng', 'Customer care', 'カスタマーサポート')}</span><span class="cinfo__v">${esc(care.email)}</span></span></a>` : ''}
           <a class="cinfo__row" href="${LINE_URL}" target="_blank" rel="noopener">${icon.external}<span><span class="cinfo__k">LINE</span><span class="cinfo__v">${t('Nhắn tin qua LINE', 'Message us on LINE', 'LINEでメッセージを送る')}</span></span></a>
           <div class="cinfo__row cinfo__row--static">${icon.pin}<span><span class="cinfo__k">${t('Văn phòng', 'Office', 'オフィス')}</span><span class="cinfo__v">${esc(lang === 'vi' ? address || b.street : lang === 'ja' ? OFFICE_JA : b.street)}</span>${lang !== 'vi' && address ? `<span class="cinfo__sub" lang="vi">${t('', 'In Vietnamese, for drivers: ', 'ドライバー向け（ベトナム語）：')}${esc(address)}</span>` : ''}</span></div>
           <p class="cinfo__hours">${t('Thứ Hai – Thứ Sáu: 8:30 – 12:00, 13:30 – 17:30', 'Monday to Friday: 8:30 – 12:00 and 13:30 – 17:30', '月曜日〜金曜日：8:30〜12:00、13:30〜17:30')}</p>
