@@ -108,7 +108,7 @@ export default async function easyLiving({ lang, params }) {
   const ld = {
     '@context': 'https://schema.org', '@type': 'LocalBusiness', name, url: ORIGIN + canonical,
     ...(photos[0] ? { image: photos[0] } : {}), ...(d.tel ? { telephone: String(d.tel) } : {}), ...(site ? { sameAs: [site, fb].filter(Boolean) } : {}),
-    ...(d.address ? { address: { '@type': 'PostalAddress', streetAddress: String(d.address), addressLocality: district(d.districtName), addressRegion: String(d.provinceName || ''), addressCountry: 'VN' } } : {}),
+    ...(d.address ? { address: { '@type': 'PostalAddress', streetAddress: String(d.address), addressLocality: district(d.districtName), addressRegion: district(d.provinceName), addressCountry: 'VN' } } : {}),
     ...(hasGeo ? { geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng } } : {}),
   };
   const html = await layout({
