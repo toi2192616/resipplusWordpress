@@ -37,6 +37,7 @@ const pageModules = {
   buildings: () => import('./src/pages/buildings.mjs'),
   ours: () => import('./src/pages/ours.mjs'),
   service: () => import('./src/pages/service.mjs'),
+  easyLiving: () => import('./src/pages/easy-living.mjs'),
 };
 
 // Duong dan (da bo tien to ngon ngu) -> [ten trang, tham so]. Goc danh sach/ve chung toi/lien he theo ngon ngu.
@@ -65,6 +66,8 @@ function route(lang, p) {
   if (s[0] === OURS[lang] && s.length === 1) return ['ours', {}];
   if ((s[0] === 'danh-sach-yeu-thich' || s[0] === 'favourite') && s.length === 1) return ['favourite', {}];
   if (s[0] === 'buildings' && s.length === 1) return ['buildings', {}];
+  // 13/12: trang tien ich Easy living (~35 URL co backlink, 4 URL co traffic) - web chinh tra 200, thieu route la 404.
+  if (s[0] === 'easy-living' && s.length === 2 && /^\d+$/.test(s[1])) return ['easyLiving', { id: Number(s[1]) }];
   // Dich vu / Chu nha: alias doi chieu theo ngon ngu trong pages/service.mjs (khong khop -> 404).
   if ((s[0] === 'service' || s[0] === 'owner') && s.length === 2) return ['service', { kind: s[0], seg: s[1] }];
   return null;
