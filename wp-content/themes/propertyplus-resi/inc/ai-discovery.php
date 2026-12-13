@@ -33,7 +33,7 @@ function pplus_llms_txt_body(): string {
     $out[] = '';
     $out[] = '> Property Plus (propertyplus.com.vn) is a Hanoi rental agency and apartment-management company. Its website lists furnished and serviced apartments for rent in Hanoi - by district, by apartment type and by building/project - with photos, monthly rent, bedrooms, bathrooms, floor area and map location. The site is available in Vietnamese (/vi), English (/en) and Japanese (/ja).';
     $out[] = '';
-    $out[] = 'Operator: CÔNG TY CỔ PHẦN THƯƠNG MẠI VÀ ĐẦU TƯ BẤT ĐỘNG SẢN ĐẠI LỢI, Floor 4, Kinh Do building, 292 Tay Son, Dong Da, Hanoi, Vietnam.';
+    $out[] = 'Operator: CÔNG TY CỔ PHẦN THƯƠNG MẠI VÀ TƯ VẤN BẤT ĐỘNG SẢN ĐẠI LỢI (Dai Loi Estate Consultant and Trading JSC), Floor 4, Kinh Do building, 292 Tay Son, Dong Da, Hanoi, Vietnam.';
     $out[] = '';
     $out[] = 'Notes for agents:';
     $out[] = '- Listings and prices change often. Read the listing or project page for the current rent and availability instead of relying on a cached summary.';
