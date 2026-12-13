@@ -23,7 +23,7 @@ export function llmsTxt() {
     '',
     '> Property Plus (propertyplus.com.vn) is a Hanoi apartment rental agency and management company, founded in 2011, for foreign residents - many of them staff of Japanese and international companies. It finds rental homes at every level: five-star serviced apartments (such as Lotte, Fraser Suites, Somerset, Pan Pacific and Oakwood), premium condominiums, and homes it runs itself with housekeeping, internet, TV and 24/7 support in one monthly rent. Tenants pay no brokerage fee, and consultants speak Japanese, English and Vietnamese. The site is in Vietnamese (/vi), English (/en) and Japanese (/ja).',
     '',
-    'Operator: CÔNG TY CỔ PHẦN THƯƠNG MẠI VÀ ĐẦU TƯ BẤT ĐỘNG SẢN ĐẠI LỢI, Floor 4, Kinh Do building, 292 Tay Son, Dong Da, Hanoi, Vietnam.',
+    'Operator: CÔNG TY CỔ PHẦN THƯƠNG MẠI VÀ TƯ VẤN BẤT ĐỘNG SẢN ĐẠI LỢI (Dai Loi Estate Consultant and Trading JSC), Floor 4, Kinh Do building, 292 Tay Son, Dong Da, Hanoi, Vietnam.',
     '',
     'Key facts:',
     '- Founded in 2011; more than 1,000 residents from Japanese and international companies have rented their Hanoi home through Property Plus.',

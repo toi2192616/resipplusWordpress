@@ -97,6 +97,8 @@ const SOCIAL = [
   ['Instagram', 'instagram', '<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".6" fill="currentColor"/>'],
 ];
 const LINE_URL = 'https://line.me/ti/p/TAkfiXNubz';
+// Ten phap nhan: VI lay tu Admin (Thong tin doanh nghiep); EN/JA dung ten tieng Anh nhu footer web WP (pplus_localize), 13/12/2026.
+const CO_NAME = { en: 'DAI LOI ESTATE CONSULTANT AND TRADING JSC', ja: 'DAI LOI ESTATE CONSULTANT AND TRADING JOINT STOCK COMPANY' };
 // Ban do Google van phong o chan trang (13/12/2026, giong footer web WP: pplus_resi_map_embed_url / pplus_resi_map_link).
 // Khung nhung nang ~500 KB / 16-32 request -> chi gan iframe khi chan trang toi gan man hinh va sau "load" (site.js [data-gmap]).
 const gmapEmbed = (lang) => `https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d14898.552851937988!2d105.8228791!3d21.0071347!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3135ac83d7aaa7c9%3A0xee4412aece650f2e!2sPropertyPlus%20Viet%20Nam_Apartment%20for%20rent%20in%20Ha%20Noi!5e0!3m2!1s${lang}!2s!4v1696585344584!5m2!1s${lang}!2s`;
@@ -115,7 +117,7 @@ export async function siteFooter(lang) {
   <div class="ftr__in">
     <div class="ftr__brand">
       <a class="brand brand--ftr" href="${p.home}"><img src="/assets/img/logo-pin.png" alt="" width="30" height="36" loading="lazy" data-keep><span>Property Plus</span></a>
-      <p class="ftr__co">${esc(String(c.companyName || '').trim())}</p>
+      <p class="ftr__co">${esc(lang === 'vi' ? String(c.companyName || '').trim() : CO_NAME[lang])}</p>
       <p class="ftr__addr">${esc(officeAddr(lang, c.address))}</p>
       <ul class="ftr__social" aria-label="${t('Mạng xã hội và nhắn tin', 'Social media and chat', 'SNS・チャット')}">
         ${social.map(([n, u, d]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${n}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a></li>`).join('')}
