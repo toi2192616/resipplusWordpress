@@ -88,6 +88,7 @@ function send(req, res, status, body, headers = {}) {
   res.writeHead(status, { ...headers, 'Content-Length': buf.length });
   res.end(req.method === 'HEAD' ? undefined : buf);
 }
+const WWW_HOST = (() => { try { const h = new URL(ORIGIN).hostname.toLowerCase(); return h.startsWith('www.') ? '' : 'www.' + h; } catch { return ''; } })();
 const redirect = (res, to, status = 301) => { res.writeHead(status, { Location: to, 'Cache-Control': status === 301 ? 'public, max-age=3600' : 'no-cache' }); res.end(); };
 
 // File tinh (src/assets.mjs): co ?v= -> giu 1 nam (immutable); khong co -> hoi lai bang ETag (304 neu khong doi).
@@ -201,6 +202,9 @@ const server = http.createServer(async (req, res) => {
     if (!parsed) return send(req, res, 400, 'Bad request', { 'Content-Type': 'text/plain; charset=utf-8' });
     url = parsed.url;
     const pathname = url.pathname;
+    // 13/12/2026: "www.<ten mien chinh>" -> 301 ve ten mien chinh, giu duong dan + query (truoc day theme WP lam, url-canonical.php;
+    // thieu buoc nay thi sau khi thay web, ban www tra 200 = trung noi dung). Chi khi host DUNG BANG "www." + host cua PP_ORIGIN.
+    if (WWW_HOST && String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '') === WWW_HOST) return redirect(res, ORIGIN + pathname + url.search);
     // "//vi/..." -> 1 buoc 301 ve "/vi/..." (cung trang chu, khong de 2 URL cho 1 noi dung; dich luon la duong dan cung site).
     if (parsed.collapsed) return redirect(res, pathname + url.search);
     if (pathname.startsWith('/assets/')) { if (serveStatic(req, res, pathname, url.searchParams)) return; return send(req, res, 404, 'Not found', { 'Content-Type': 'text/plain' }); }
