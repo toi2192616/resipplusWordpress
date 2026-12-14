@@ -9,7 +9,8 @@ import { icon } from './page-parts.mjs';
 export const LINE_URL = 'https://line.me/ti/p/TAkfiXNubz';
 export const ZALO_URL = 'https://zalo.me/0865364866';
 export const MESSENGER_URL = 'https://m.me/100076484342575';
-const LOCAL_PHOTO = { 4: 'hoa', 38: 'megumi' };
+// 14/12: anh moi (Admin nhan-vien 4/38 doi sang anh net hon) -> ten file moi v2 de khong dinh cache 1 ngay cua anh cu.
+const LOCAL_PHOTO = { 4: 'hoa-v2', 38: 'megumi-v2' };
 
 const digits = (s) => String(s || '').replace(/\D/g, '');
 export const telHref = (s) => 'tel:+84' + digits(s).replace(/^0/, '');
