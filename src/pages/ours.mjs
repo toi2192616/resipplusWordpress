@@ -43,9 +43,9 @@ const COPY = {
   menu: ['Dự án của chúng tôi', 'Our residences', '自社運営物件'],
   h1: ['Căn hộ chung cư cao cấp, vận hành bằng dịch vụ của Property Plus', 'Hanoi’s finest condominiums, run with Property Plus service', 'ハノイ屈指のコンドミニアムを、プロパティプラスのサービスとともに'],
   intro: [
-    ['Property Plus giới thiệu căn hộ cho thuê ở mọi phân khúc tại Hà Nội, từ căn hộ dịch vụ 5 sao như Lotte, Fraser, Somerset, Pan Pacific đến chung cư cao cấp. Trang này giới thiệu dòng căn do chính chúng tôi vận hành.',
-      'Property Plus finds rental homes across Hanoi at every level, from five-star serviced apartments such as Lotte, Fraser, Somerset and Pan Pacific to premium condominiums. This page is about the homes we run ourselves.',
-      'プロパティプラスでは、ロッテ、フレイザー、サマセット、パンパシフィックなどの五つ星サービスアパートから高級コンドミニアムまで、ハノイのあらゆる賃貸物件をご紹介しております。こちらのページでは、当社が自ら運営するお部屋をご案内いたします。'],
+    ['Property Plus giới thiệu căn hộ cho thuê ở mọi phân khúc tại Hà Nội, từ hàng loạt căn hộ dịch vụ 5 sao (Lotte, Fraser, Somerset, Oakwood…) đến chung cư cao cấp. Trang này giới thiệu dòng căn do chính chúng tôi vận hành.',
+      'Property Plus finds rental homes across Hanoi at every level, from five-star serviced apartments (Lotte, Fraser, Somerset, Oakwood and many more) to premium condominiums. This page is about the homes we run ourselves.',
+      'プロパティプラスでは、ロッテ、フレイザー、サマセット、オークウッドをはじめとする数多くの五つ星サービスアパートから高級コンドミニアムまで、ハノイのあらゆる賃貸物件をご紹介しております。こちらのページでは、当社が自ら運営するお部屋をご案内いたします。'],
     ['Chúng tôi chọn những căn hộ đẹp nhất tại các khu chung cư cao cấp bậc nhất Hà Nội và vận hành chúng bằng dịch vụ của chính Property Plus. Bạn có không gian rộng rãi, vị trí đắc địa của chung cư cao cấp, cùng sự chăm sóc chu đáo của một căn hộ dịch vụ.',
       'We choose the best homes in Hanoi’s most sought-after condominiums and run them with our own service. You get the space and address of a premium condominium, with the care of a serviced apartment.',
       'ハノイで最も人気の高いコンドミニアムから選りすぐりのお部屋をご用意し、プロパティプラスが自らサービスを運営しております。高級コンドミニアムならではの広さと立地に、サービスアパートと同じきめ細やかなサポートを添えてお届けいたします。'],
@@ -171,7 +171,7 @@ export default async function ours({ lang }) {
 
   const faq = [
     [t('Property Plus có giới thiệu căn hộ dịch vụ 5 sao không?', 'Does Property Plus offer five-star serviced apartments?', 'プロパティプラスでは五つ星のサービスアパートも紹介していますか？'),
-      t('Có. Ngoài các căn do chúng tôi vận hành, chuyên viên giới thiệu và đi cùng bạn xem căn tại các tòa căn hộ dịch vụ 5 sao như Lotte, Fraser, Somerset, Pan Pacific, Oakwood, cùng các khu chung cư cao cấp khắp Hà Nội. Người thuê không mất phí môi giới.', 'Yes. Besides the homes we run ourselves, our consultants introduce and show you homes in five-star serviced apartments such as Lotte, Fraser, Somerset, Pan Pacific and Oakwood, as well as premium condominiums across Hanoi. There is no brokerage fee for tenants.', 'はい。当社運営のお部屋に加え、ロッテ、フレイザー、サマセット、パンパシフィック、オークウッドなどの五つ星サービスアパートや、ハノイ各地の高級コンドミニアムも担当者がご紹介し、内見にご同行いたします。借主様の仲介手数料は無料です。')],
+      t('Có. Ngoài các căn do chúng tôi vận hành, chuyên viên giới thiệu và đi cùng bạn xem căn tại các tòa căn hộ dịch vụ 5 sao (Lotte, Fraser, Somerset, Pan Pacific, Oakwood và nhiều tòa khác), cùng các khu chung cư cao cấp khắp Hà Nội. Người thuê không mất phí môi giới.', 'Yes. Besides the homes we run ourselves, our consultants introduce and show you homes in five-star serviced apartments (Lotte, Fraser, Somerset, Pan Pacific, Oakwood and many more), as well as premium condominiums across Hanoi. There is no brokerage fee for tenants.', 'はい。当社運営のお部屋に加え、ロッテ、フレイザー、サマセット、パンパシフィック、オークウッドをはじめとする数多くの五つ星サービスアパートや、ハノイ各地の高級コンドミニアムも担当者がご紹介し、内見にご同行いたします。借主様の仲介手数料は無料です。')],
     [t('Dự án của Property Plus khác căn hộ dịch vụ thế nào?', 'How is this different from a serviced apartment?', 'サービスアパートとはどう違うのですか？'),
       t('Căn hộ nằm trong các khu chung cư cao cấp nên rộng rãi hơn và có đủ tiện ích của cả khu. Dịch vụ buồng phòng, internet, truyền hình, bảo trì và hỗ trợ 24/7 do Property Plus vận hành như một căn hộ dịch vụ.', 'The homes are in premium condominiums, so they are larger and share the whole complex’s facilities. Housekeeping, internet, TV, repairs and 24/7 support are run by Property Plus, as in a serviced apartment.', '高級コンドミニアム内のお部屋のため広く、敷地内の施設もご利用いただけます。清掃・インターネット・テレビ・メンテナンス・24時間サポートは、サービスアパートと同様にプロパティプラスが運営いたします。')],
     [t('Vì sao mỗi căn có một khoảng giá?', 'Why is each rent shown as a range?', 'なぜ賃料に幅があるのですか？'),
