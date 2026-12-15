@@ -199,8 +199,13 @@ function pplus_seo_project_title(array $pd): string {
     $dist = pplus_seo_district_label($pd);
     $prov = pplus_seo_province_label($pd);
     $brand = ' | Property Plus';
+    // 15/12/2026: en/ja - ten du an tu Backend con dau tieng Viet (vd "1/19 Liễu Giai Apt") -> bo dau trong title (H1/URL giu nguyen).
+    if ($lang !== 'vi' && preg_match('/[^\x00-\x7F]/u', $name) && !pplus_seo_has_cjk($name)) {
+        $name = remove_accents($name);
+    }
     if ($lang === 'en') {
-        $lead = $name . ' Apartments for Rent';
+        // 15/12/2026: ten da ket thuc bang "Apartment(s)"/"Apt" (~305/573 toa co can) -> khong ghep them "Apartments" (tranh "Louis Building Apartment Apartments for Rent").
+        $lead = preg_match('/\b(apartments?|apts?\.?)$/i', $name) ? $name . ' for Rent' : $name . ' Apartments for Rent';
         $locs = [trim($dist . ', ' . $prov, ', '), $dist];
     } elseif ($lang === 'ja') {
         $lead = $name . ' 賃貸アパート';
