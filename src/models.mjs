@@ -2,7 +2,7 @@
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
 import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
-import { noteProjectRobots } from './project-robots.mjs';
+import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
@@ -205,5 +205,24 @@ export async function landingModel(lang, province, alias) {
   }
   if (!ds) return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' };
   if (String(ds.loai) === '8') return { status: 410 };
-  return { status: 200, ds, filter: r.filter || null, alias };
+  return { status: 200, ds, filter: r.filter || null, alias, projectCanon: landingProjectCanon(lang, ds, r.filter) };
+}
+
+/**
+ * 15/12/2026: trang tong quan TOA NHA (Admin loai 4, vd /vi/cho-thue-can-ho/ha-noi/times-city) dung CHUNG ban ghi voi trang du an
+ * (/vi/cho-thue-can-ho/ha-noi/quan-hai-ba-trung/times-city-3): cung tieu de, H1, bai viet -> Google coi la trang trung.
+ * Search Console API 15/12 (21 cap): Google tu chon trang tong quan o 6 toa (Times City, Skylake, Indochina, Authentic, Fraser Suites,
+ * Gardenia) du trang du an co nhieu hien thi/nhap hon; Lotte (tong quan 301 ve trang du an tu 28/11) nay la trang du an manh nhat.
+ * -> canonical ve trang du an CUNG ngon ngu (khong redirect: link menu / URL cu van mo binh thuong). null = giu canonical cua chinh trang.
+ * Bo qua khi: Admin tat index, bo loc cua trang gom du an khac, trang du an dang noindex (vo / Admin tat), URL du an rac.
+ */
+function landingProjectCanon(lang, ds, filter) {
+  const pid = Number(ds?.idApi) || 0, fpid = Number(filter?.project_id) || 0;
+  if (String(ds?.loai) !== '4' || pid <= 0 || (fpid && fpid !== pid) || ds.isIndex === false || projectNoindex(lang, pid) === true) return null;
+  const u0 = unitsOfProject(pid)[0];
+  const at = (l) => (u0 ? projectPath(u0, l) : sitemapProjectPath(pid, l));
+  const path = at(lang);
+  if (!okPath(path)) return null;
+  // hreflang = bo URL cua trang du an (dung cum canonical), giong projectModel.
+  return { path, alts: Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, at(l)]).filter(([, x]) => okPath(x))) };
 }

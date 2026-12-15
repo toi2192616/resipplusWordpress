@@ -54,7 +54,9 @@ export default async function finder({ lang, params, query, url, rawPath }) {
 
   // ---- SEO
   const filtered = hasUserFilter(f);
-  const canonical = `${base}${r.page > 1 ? '/page/' + r.page : ''}`;
+  // 15/12/2026: trang tong quan 1 toa nha (trang 1, khong loc) -> canonical + hreflang = trang du an (src/models.mjs landingProjectCanon).
+  const toProject = !filtered && r.page === 1 && land?.projectCanon ? land.projectCanon : null;
+  const canonical = toProject?.path || `${base}${r.page > 1 ? '/page/' + r.page : ''}`;
   const now = new Date();
   const monthYear = `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
   const dsTitle = String(ds?.title || '').trim();
@@ -83,7 +85,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     const a = l === 'vi' ? ds?.aliasVi : l === 'en' ? ds?.aliasEn : ds?.aliasJa;
     return a ? paths(l).landing(params.province, encAlias(a)) : '';
   };
-  const alts = filtered ? {} : Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, altOf(l)]).filter(([, v]) => v).map(([l, v]) => [l, pg ? `${v}/page/${pg}` : v]));
+  const alts = toProject ? toProject.alts : filtered ? {} : Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, altOf(l)]).filter(([, v]) => v).map(([l, v]) => [l, pg ? `${v}/page/${pg}` : v]));
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: t('Căn hộ cho thuê', 'Apartments for rent', '賃貸アパート'), url: p.list }];
   if (params.province) crumbs.push({ name: t('Hà Nội', 'Hanoi', 'ハノイ'), url: p.province(params.province) });
   if (params.alias) crumbs.push({ name: String(ds?.subTitle || dsTitle).trim() || params.alias, url: base });
