@@ -70,11 +70,13 @@ export function bedsList(raw, lang) {
 }
 
 export function projectTitle(pd, lang) {
-  const name = String(pd.projectName || '').trim();
+  let name = String(pd.projectName || '').trim();
   if (!name) return '';
+  // 15/12/2026 (= theme WP 0d31e0a): en/ja bo dau tieng Viet trong ten ("1/19 Liễu Giai Apt"); ten da co "Apartment(s)"/"Apt" -> khong ghep them "Apartments".
+  if (lang !== 'vi' && /[^\x00-\x7F]/.test(name) && !/[\u3040-\u30ff\u3400-\u9fff]/u.test(name)) name = deaccent(name);
   const dist = districtLabel(pd, lang), prov = provinceLabel(pd, lang), brand = ' | Property Plus';
   let lead, locs;
-  if (lang === 'en') { lead = `${name} Apartments for Rent`; locs = [[dist, prov].filter(Boolean).join(', '), dist]; }
+  if (lang === 'en') { lead = /\b(apartments?|apts?\.?)$/i.test(name) ? `${name} for Rent` : `${name} Apartments for Rent`; locs = [[dist, prov].filter(Boolean).join(', '), dist]; }
   else if (lang === 'ja') { lead = `${name} 賃貸アパート`; locs = [[prov, dist].filter(Boolean).join(' '), prov]; }
   else { lead = `Căn Hộ Cho Thuê Tại ${name}`; locs = [[dist, prov].filter(Boolean).join(', '), dist]; }
   const c = [];
