@@ -50,3 +50,39 @@ marketpartment for rent"), which showed in the breadcrumb JSON-LD on live and as
 Checks: all 31 links returned 200 on live and loikaka before saving. After saving, the API text equals the draft and the links
 are identical; the JA row still equals its draft and the VI row is unchanged.
 Rollback: Office repo `deliverables/admin-backup-2026-12-15/menuitems-1-en.json`.
+
+## Tiêu đề Google các trang tòa nhà (15/12 tối)
+
+**Cách làm**
+- Chỉ điền ô **Meta Title** (tab "Hỗ trợ SEO") của bản ghi Bài viết Dự án. Ô này đổi `<title>` của trang dự án và trang tổng quan tòa nhà dùng chung bản ghi.
+- Không đổi: Tiêu đề (= H1 trang tổng quan), Giới thiệu ngắn, nội dung, URL.
+- Lý do chọn tòa: số liệu Search Console API 90 ngày (15/9–13/12). Khoảng 85% lượt hiển thị trang tòa nhà là tiếng Việt, với cụm "cho thuê căn hộ / thuê chung cư {tên}" hoặc địa chỉ. Chọn các tòa đang ở vị trí 8–25.
+- Kiểm tra sau khi lưu: so toàn bộ form trước/sau, API `vi/Project/Detail` có metaTitle mới, content/title/description giữ nguyên. Đạt 9/9.
+- Hoàn tác: xóa trắng ô Meta Title. Giá trị cũ của cả 9 tòa là rỗng.
+
+| Bản ghi | Dự án | Meta Title mới (vi) | Mốc GSC 90 ngày (vi: hiển thị / nhấp / vị trí) |
+|---|---|---|---|
+| 1219 | Times City (3) | Cho Thuê Căn Hộ Times City – Chung Cư 458 Minh Khai, Hai Bà Trưng | 858 / 2 / 21 |
+| 85 | Vinhomes Nguyễn Chí Thanh (4) | Cho Thuê Căn Hộ Chung Cư Vinhomes Nguyễn Chí Thanh, Đống Đa | 299 / 0 / 22 |
+| 116 | Starlake Tây Hồ Tây (82) | Cho Thuê Căn Hộ Chung Cư Starlake Tây Hồ Tây – Xuân Tảo, Bắc Từ Liêm | 222 / 1 / 17 |
+| 118 | Hongkong Tower (17) | Cho Thuê Căn Hộ Chung Cư Hongkong Tower – 243A Đê La Thành, Đống Đa | 245 / 4 / 18 |
+| 68 | Lancaster Hanoi (265) | Cho Thuê Căn Hộ Lancaster Hà Nội – Chung Cư 20 Núi Trúc, Ba Đình | 94 / 1 / 21 |
+| 103 | Indochina Plaza Hanoi (32) | Cho Thuê Căn Hộ Chung Cư Indochina Plaza Hanoi – 241 Xuân Thủy | 469 / 1 / 8 |
+| 1228 | Vinhomes Skylake (35) | Cho Thuê Căn Hộ Chung Cư Vinhomes Skylake – Phạm Hùng, Nam Từ Liêm | 513 / 6 / 10 |
+| 64 | Somerset West Point (283) | Cho Thuê Căn Hộ Dịch Vụ Somerset West Point – 2 Tây Hồ, Hà Nội | 311 / 8 / 11 |
+| 104 | PentStudio Tây Hồ (203) | Cho Thuê Căn Hộ PentStudio West Lake Hanoi – 699 Lạc Long Quân, Tây Hồ | 1.086 / 7 / 22 |
+
+**EN, bản ghi 104 (dòng ngôn ngữ en, Id 125), ô Tiêu đề**
+- Trước: "Apartment For Rent In Pentstudio West Lake Hanoi - 699 Lac Long Quan, Tay Ho"
+- Sau: "PentStudio West Lake Hanoi – Serviced Apartments for Rent, Tay Ho"
+- Ô này cũng là H1 của trang tổng quan EN.
+- Kiểm tra: API en có title mới; content (758 KB), description, subTitle, alias giữ nguyên; vi/ja không đổi.
+- Mốc GSC 90 ngày (en): 266 / 0 / 22. Truy vấn chính: "pentstudio westlake hanoi" ở vị trí 26.
+
+**Không sửa trong Admin**
+- Các tòa chưa có bản ghi: 11 Tôn Thất Thiệp, 32 Trương Hán Siêu, Mipec Riverside, 68 Xuân Diệu, Sun Grand City, T Place Plaza, Q.Apartment, Amanda Home…
+  - Muốn có bản ghi phải mở link EditOrCreateVP, và link này tự tạo bản ghi trống.
+  - Tiêu đề tự sinh của các tòa này đã được sửa trong code: theme 0d31e0a, web mới 8356d27.
+- Lotte (đã có Meta Title từ 27/11), Five, Fraser, Authentic, Elegant Suites: tiêu đề đã có địa chỉ và vị trí đã tốt (4–14), không đổi.
+
+Đo lại khoảng 05/01–12/01/2027 bằng Search Console API (MCP `gsc`).
