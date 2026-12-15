@@ -29,3 +29,24 @@ draft (ignoring whitespace), the links are identical, and the EN and VI rows are
 
 Rollback: Office repo `deliverables/admin-backup-2026-12-15/menuitems-1-ja.json` (full API payload before the change).
 Images reused: hanoi1/4/6.jpeg, with alt text corrected to match what the photos show.
+
+## Hanoi list page, English (same record, language row id 2, `en`)
+URL: https://propertyplus.com.vn/en/rental-apartment/ha-noi
+
+Why: Search Console (16/11–13/12) shows 321 impressions, 1 click and average position 33.8. Top queries: "apartment for rent in hanoi"
+(43.2), "apartments in hanoi" (36), "hanoi serviced apartment for rent" (14.5). The old article was a poor machine translation
+with typos ("dowm", "geoprapcal", "arange") and 2023 data. Tiêu đề rút gọn held pasted junk ("Hanoi 3. Hanoi apartment rental
+marketpartment for rent"), which showed in the breadcrumb JSON-LD on live and as the article heading on the new site.
+
+| Field | Before | After |
+|---|---|---|
+| Tiêu đề (H1) | Apartment For Rent In Hanoi | unchanged (exact match for the top query) |
+| Tiêu đề rút gọn | Hanoi 3. Hanoi apartment rental marketpartment for rent | Hanoi apartments for rent |
+| Giới thiệu ngắn | Apartments and serviced apartments arange from the normal to high –end… | rewritten (see API) |
+| Meta Description | Browse apartments and serviced apartments for rent in Hanoi… | About 2,200 apartments and serviced apartments for rent in Hanoi. Compare rents by district… |
+| Meta Title | unchanged | Hanoi Apartment for Rent \| Serviced & Luxury Apartments \| Property Plus |
+| Nội dung | 8 sections, machine translation | `hub-2026-12-15/menuitems-1_en.html` (same data and structure as JA, written for all expats; serviced-apartment intent sent to /en/rental-apartment/ha-noi/serviced-apartment to avoid cannibalisation; links to the international-schools blog #66) |
+
+Checks: all 31 links returned 200 on live and loikaka before saving. After saving, the API text equals the draft and the links
+are identical; the JA row still equals its draft and the VI row is unchanged.
+Rollback: Office repo `deliverables/admin-backup-2026-12-15/menuitems-1-en.json`.
