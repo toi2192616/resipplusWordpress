@@ -86,3 +86,9 @@ Rollback: Office repo `deliverables/admin-backup-2026-12-15/menuitems-1-en.json`
 - Lotte (đã có Meta Title từ 27/11), Five, Fraser, Authentic, Elegant Suites: tiêu đề đã có địa chỉ và vị trí đã tốt (4–14), không đổi.
 
 Đo lại khoảng 05/01–12/01/2027 bằng Search Console API (MCP `gsc`).
+
+**Theo dõi 16/12 (Search Console API, kiểm tra URL)**
+- Google đã đọc lại sau khi tiêu đề mới lên web (22:57 15/12): Times City (23:14), Hongkong Tower (00:14 16/12), PentStudio VI (00:44 16/12).
+- Đã gửi "Yêu cầu lập chỉ mục" 16/12 cho 5 trang chưa được đọc lại: Somerset West Point (lần đọc trước 14/12), Lancaster (15/11), Starlake (27/11), Vinhomes Nguyễn Chí Thanh (14/12), PentStudio EN (13/12).
+- Skylake và Indochina: Google vẫn chọn trang tổng quan làm trang chính (lần đọc 01/12). Web WordPress chưa sửa; web mới đã sửa (canonical trang tổng quan → trang dự án, 46a883b), nên không gửi yêu cầu cho 2 trang này.
+- Search Console tổng quan 16/12: 2.096 trang đã lập chỉ mục (01/12: 1.463).
