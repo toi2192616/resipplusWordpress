@@ -18,10 +18,10 @@ export default async function about({ lang }) {
   const diff = diffItems(t);
   const vmm = vmmItems(t);
   // 16/12/2026 (Loi): ong Loi hon 15 nam (cong ty lap 2011); ba Hoa = Director of Sales & Marketing (trung chuc danh trong Admin
-  // nhan-vien id 4), Daewoo 3 nam, hon 9 nam van hanh Property Plus. Dong Janadeco / Sofitel giu nguyen.
+  // nhan-vien id 4), Daewoo 3 nam, hon 9 nam van hanh Property Plus; bo Janadeco (Loi 16/12), dong Sofitel giu nguyen.
   const leaders = [
     [t('Ông Phạm Văn Lợi', 'Mr. Pham Van Loi', 'ファム・ヴァン・ロイ'), t('Nhà sáng lập & Chủ tịch HĐQT', 'Founder & Chairman', '創業者・会長'), [t('4 năm kinh nghiệm tại Savills và Cushman & Wakefield', '4 years at Savills and Cushman & Wakefield', 'サヴィルズ、クッシュマン・アンド・ウェイクフィールドで4年の経験'), t('Hơn 15 năm thành lập và vận hành Property Plus', 'More than 15 years founding and running Property Plus', 'プロパティプラスを創業し、15年以上にわたり経営')]],
-    [t('Bà Trần Thị Hoa', 'Ms. Tran Thi Hoa', 'チャン・ティ・ホア'), t('Giám đốc Sales & Marketing', 'Director of Sales & Marketing', '営業・マーケティング部長'), [t('4 năm tại khách sạn Janadeco, 3 năm tại khách sạn Daewoo', '4 years at the Janadeco hotel and 3 at the Daewoo hotel', 'ジャナデコホテルで4年、大宇ホテルで3年の経験'), t('13 năm kinh doanh tại Sofitel Plaza Hanoi (nay là Pan Pacific)', '13 years in sales at Sofitel Plaza Hanoi (now Pan Pacific)', 'ソフィテル・プラザ・ハノイ（現パンパシフィック）で13年の営業経験'), t('Hơn 9 năm vận hành Property Plus', 'More than 9 years running Property Plus', 'プロパティプラスの運営に9年以上従事')]],
+    [t('Bà Trần Thị Hoa', 'Ms. Tran Thi Hoa', 'チャン・ティ・ホア'), t('Giám đốc Sales & Marketing', 'Director of Sales & Marketing', '営業・マーケティング部長'), [t('3 năm tại khách sạn Daewoo', '3 years at the Daewoo hotel', '大宇ホテルで3年の経験'), t('13 năm kinh doanh tại Sofitel Plaza Hanoi (nay là Pan Pacific)', '13 years in sales at Sofitel Plaza Hanoi (now Pan Pacific)', 'ソフィテル・プラザ・ハノイ（現パンパシフィック）で13年の営業経験'), t('Hơn 9 năm vận hành Property Plus', 'More than 9 years running Property Plus', 'プロパティプラスの運営に9年以上従事')]],
   ];
   // 13/12/2026 (theo yeu cau "toan chu qua nham chan"): giu nguyen noi dung, title, mo ta, JSON-LD; them hinh that cua Property Plus
   // (anh tap the, chan dung ban lanh dao, so do to chuc - lay tu theme WP Resi dang chay, public/img/about/NGUON.txt; anh dich vu
