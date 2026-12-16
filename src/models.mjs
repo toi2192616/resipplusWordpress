@@ -203,9 +203,11 @@ export async function landingModel(lang, province, alias) {
     const want = lang === 'en' ? vi?.dataSelected?.aliasEn : vi?.dataSelected?.aliasJa;
     if (want && want !== alias) return { redirect: `/${lang}/${ROOT[lang]}/${province}/${encodeURIComponent(want).replace(/%2F/gi, '/')}` };
   }
-  if (!ds) return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' };
-  if (String(ds.loai) === '8') return { status: 410 };
-  return { status: 200, ds, filter: r.filter || null, alias, projectCanon: landingProjectCanon(lang, ds, r.filter) };
+  if (!ds) { if (alias) noteLandingCanon(lang, province, alias, false); return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' }; }
+  if (String(ds.loai) === '8') { noteLandingCanon(lang, province, alias, false); return { status: 410 }; }
+  const projectCanon = landingProjectCanon(lang, ds, r.filter);
+  noteLandingCanon(lang, province, alias, !!projectCanon);
+  return { status: 200, ds, filter: r.filter || null, alias, projectCanon };
 }
 
 /**
@@ -216,6 +218,23 @@ export async function landingModel(lang, province, alias) {
  * -> canonical ve trang du an CUNG ngon ngu (khong redirect: link menu / URL cu van mo binh thuong). null = giu canonical cua chinh trang.
  * Bo qua khi: Admin tat index, bo loc cua trang gom du an khac, trang du an dang noindex (vo / Admin tat), URL du an rac.
  */
+// 16/12/2026: so do 'lang|tinh|alias' -> true khi trang tong quan da canonical sang trang du an -> src/sitemap.mjs bo URL do khoi sitemap quan/type
+// (sitemap chi nen liet ke URL chinh tac). Ghi khi trang duoc mo hoac khi sitemap cho lam nong (warmLandingCanon); chua biet -> giu URL.
+const landingCanon = new Map();
+const lcKey = (lang, province, alias) => `${lang}|${String(province || '').toLowerCase()}|${String(alias || '').toLowerCase()}`;
+function noteLandingCanon(lang, province, alias, toProject) { if (alias) landingCanon.set(lcKey(lang, province, alias), toProject); }
+/** true = canonical sang trang du an, false = tu canonical, null = chua biet. */
+export function landingCanonKnown(lang, province, alias) { const v = landingCanon.get(lcKey(lang, province, alias)); return v === undefined ? null : v; }
+let landWarm = null;
+/** list: [{ lang, province, alias }] chua biet -> hoi Admin (2 luong, cache API dung chung), chay nen; moi lan chi 1 dot. */
+export function warmLandingCanon(list) {
+  if (landWarm || !list.length || !index()) return landWarm;
+  const q = list.slice();
+  const worker = async () => { for (let x = q.shift(); x; x = q.shift()) { try { await landingModel(x.lang, x.province, x.alias); } catch (e) { console.warn('[landing-canon]', x.lang, x.alias, e.message); } } };
+  landWarm = Promise.all([worker(), worker()]).finally(() => { landWarm = null; });
+  return landWarm;
+}
+
 function landingProjectCanon(lang, ds, filter) {
   const pid = Number(ds?.idApi) || 0, fpid = Number(filter?.project_id) || 0;
   if (String(ds?.loai) !== '4' || pid <= 0 || (fpid && fpid !== pid) || ds.isIndex === false || projectNoindex(lang, pid) === true) return null;

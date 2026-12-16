@@ -7,7 +7,7 @@ import { ADMIN } from './util.mjs';
 import { ORIGIN } from './seo.mjs';
 import { index, unitsOfProject } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
-import { warmProjectRobots } from './models.mjs';
+import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models.mjs';
 
 const NAMES = new Set(['products', 'posts', 'pages', 'quan', 'type', 'villa']);
 const FRESH = 30 * 60 * 1000, STALE = 7 * 24 * 3600 * 1000;
@@ -66,12 +66,15 @@ const ODD_SPACE = /[   -​  　]/g;
 const xmlEsc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const xmlUnesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
+/** Duong dan da giai ma tu <loc> (giu chu hoa/thuong - alias JA/EN goi Admin nguyen dang). */
+const pathFromLoc = (loc) => { const p = String(loc).replace(/^https?:\/\/[^/]+/i, ''); try { return decodeURIComponent(p); } catch { return p; } };
+
 async function tidy(name, xml, redirectOf) {
   if (!xml.includes('<url>')) return xml;
   const blocks = xml.match(/<url>[\s\S]*?<\/url>/g) || [];
   const head = xml.slice(0, xml.indexOf('<url>')), tail = xml.slice(xml.lastIndexOf('</url>') + 6);
   const ready = name === 'products' && !!index();
-  const seen = new Set(), keep = [], unknown = [];
+  const seen = new Set(), keep = [], unknown = [], landUnknown = [];
   for (let b of blocks) {
     const m = /<loc>\s*([^<]+?)\s*<\/loc>/.exec(b);
     if (!m) { keep.push(b); continue; }
@@ -93,6 +96,13 @@ async function tidy(name, xml, redirectOf) {
     if (name === 'quan' || name === 'type') {
       const d = /\/(vi|en|ja)\/[^/]+\/[^/]+\/([^/]+?)\/?$/.exec(key);
       if (d && DENY_SET[d[1]]?.has(d[2])) continue;
+      // 16/12/2026: trang tong quan toa nha da canonical sang trang du an (src/models.mjs) -> URL du an da co trong sitemap_products, bo o day.
+      const lp = /^\/(vi|en|ja)\/[^/]+\/([^/]+)\/([^/]+?)\/?$/.exec(pathFromLoc(loc));
+      if (lp) {
+        const known = landingCanonKnown(lp[1], lp[2], lp[3]);
+        if (known === true) continue;
+        if (known === null) landUnknown.push({ lang: lp[1], province: lp[2], alias: lp[3] });
+      }
     }
     if (ready) {
       const pid = Number((/-(\d+)\/?$/.exec(loc) || [])[1]);
@@ -106,5 +116,6 @@ async function tidy(name, xml, redirectOf) {
     keep.push(b.replace(m[0], `<loc>${xmlEsc(loc)}</loc>`));
   }
   if (unknown.length) warmProjectRobots(unknown); // chay nen; lan lay sitemap sau se sach
+  if (landUnknown.length) warmLandingCanon(landUnknown);
   return head + keep.join('') + tail;
 }

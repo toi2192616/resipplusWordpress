@@ -162,6 +162,19 @@
     if (i >= 0) a.splice(i, 1); else a.unshift(id);
     store(a);
   });
+  // 16/12/2026: web WordPress cu luu yeu thich o khoa 'listApartmentFavourite' ([{ IdFavourite, apartmentId, ... }], chia theo bo suu tap
+  // 'ListFavourite'). Cung ten mien nen doc duoc -> chuyen 1 lan sang danh sach moi (gop, bo trung, giu thu tu); KHONG xoa khoa cu.
+  (function migrateOld() {
+    try {
+      if (localStorage.getItem('pp-resi-saved-migrated')) return;
+      localStorage.setItem('pp-resi-saved-migrated', '1');
+      var old = JSON.parse(localStorage.getItem('listApartmentFavourite') || '[]');
+      if (!Array.isArray(old) || !old.length) return;
+      var a = saved();
+      old.forEach(function (o) { var id = Number(o && o.apartmentId); if (id > 0 && a.indexOf(id) < 0) a.push(id); });
+      localStorage.setItem(KEY, JSON.stringify(a.slice(0, 40)));
+    } catch (e) { /* che do rieng tu / du lieu cu hong */ }
+  })();
   window.PPSaved = { get: saved, set: store };
   paint();
 
