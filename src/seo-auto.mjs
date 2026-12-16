@@ -69,6 +69,14 @@ export function bedsList(raw, lang) {
   return out.join(lang === 'ja' ? '、' : ', ');
 }
 
+/** "Số 458 Minh Khai, Hai Bà Trưng, Hà Nội" -> "458 Minh Khai"; '' khi khong co so nha hoac ten toa da chua dia chi ("11 Tôn Thất Thiệp"). */
+function viStreet(address, name) {
+  const s = String(address || '').split(',')[0].trim().replace(/^(số|so)\s+/iu, '').replace(/\s+/g, ' ');
+  if (!s || !/\d/.test(s) || [...s].length > 30) return '';
+  const n = (x) => deaccent(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return n(name).includes(n(s)) ? '' : s;
+}
+
 export function projectTitle(pd, lang) {
   let name = String(pd.projectName || '').trim();
   if (!name) return '';
@@ -78,7 +86,17 @@ export function projectTitle(pd, lang) {
   let lead, locs;
   if (lang === 'en') { lead = /\b(apartments?|apts?\.?)$/i.test(name) ? `${name} for Rent` : `${name} Apartments for Rent`; locs = [[dist, prov].filter(Boolean).join(', '), dist]; }
   else if (lang === 'ja') { lead = `${name} 賃貸アパート`; locs = [[prov, dist].filter(Boolean).join(' '), prov]; }
-  else { lead = `Căn Hộ Cho Thuê Tại ${name}`; locs = [[dist, prov].filter(Boolean).join(', '), dist]; }
+  else {
+    // 16/12/2026: Search Console 90 ngay - nguoi tim go "cho thue can ho / chung cu {ten}" va dia chi ("chung cu mipec long bien",
+    // "11 ton that thiep") -> "Cho Thue Can Ho Chung Cu|Dich Vu {ten} - {so nha duong}, {quan}" (projectResiType 2 = chung cu, 1 = can ho dich vu;
+    // cung kieu tieu de Admin da dat cho 9 toa 15/12). Cu: "Can Ho Cho Thue Tai {ten} - Quan X, Ha Noi".
+    const t = Number(pd.projectResiType);
+    const kind = /^(chung cư|căn hộ|cc\b)/iu.test(name) ? '' : t === 2 ? 'Chung Cư ' : t === 1 ? 'Dịch Vụ ' : '';
+    lead = `Cho Thuê Căn Hộ ${kind}${name}`;
+    const d = dist.replace(/^(quận|huyện|thị xã)\s+/iu, '');
+    const street = viStreet(pd.address, name);
+    locs = [street && d ? `${street}, ${d}` : '', street, [d, prov].filter(Boolean).join(', '), d];
+  }
   const c = [];
   for (const loc of locs) if (loc) c.push(`${lead} - ${loc}${brand}`, `${lead} - ${loc}`);
   c.push(lead + brand, lead);
