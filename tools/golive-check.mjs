@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+// Kiem tra web moi SAU KHI gan ten mien chinh (hoac chay thu ban production tren may truoc khi giao Dev A).
+//   Web chinh:  node tools/golive-check.mjs --base https://propertyplus.com.vn --commit 02de5ac
+//   Tren may:   node tools/golive-check.mjs --base http://localhost:3290 --commit 02de5ac --gtm GTM-TEST000 --pace 150
+//               (server chay: NODE_ENV=production PP_GTM_ID=GTM-TEST000 PORT=3290 node server.mjs - KHONG dung GTM that khi thu)
+// Tuy chon: --gtm GTM-WRVHCF8Q (ma GTM phai co), --pace 1000 (ms giua 2 request, web chinh ~1 request/giay), --min-urls 2000.
+// Chi GET (khong gui form, khong goi duong dan cua cua hau WP). Thoat ma 1 neu co muc LOI.
+import http from 'node:http';
+import https from 'node:https';
+
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const BASE = String(arg('base', 'https://propertyplus.com.vn')).replace(/\/+$/, '');
+const COMMIT = arg('commit', '');
+const GTM = arg('gtm', 'GTM-WRVHCF8Q');
+const PACE = Number(arg('pace', '1000'));
+const MIN_URLS = Number(arg('min-urls', '2000'));
+const ORIGIN = 'https://propertyplus.com.vn';
+const LOCAL = !BASE.startsWith(ORIGIN);
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36 pp-golive-check';
+const SPAM = /testmordahead|casinotest2|hermes-bridge/i;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let fails = 0, warns = 0;
+const ok = (cond, msg) => { if (!cond) fails++; console.log((cond ? 'OK   ' : 'LOI  ') + msg); return cond; };
+const warn = (cond, msg) => { if (!cond) warns++; console.log((cond ? 'OK   ' : 'CHU Y ') + msg); return cond; };
+
+/** GET khong theo redirect. url tuyet doi hoac duong dan (noi vao BASE). host = ghi de Host (thu www tren may). */
+async function get(u, { host } = {}) {
+  await sleep(PACE);
+  const url = new URL(/^https?:/.test(u) ? u : BASE + u);
+  const lib = url.protocol === 'https:' ? https : http;
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    const req = lib.request(url, { method: 'GET', headers: { 'User-Agent': UA, Accept: 'text/html,*/*', ...(host ? { Host: host } : {}) }, timeout: 60000 }, (res) => {
+      let ttfb = Date.now() - t0; const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ s: res.statusCode, h: res.headers, b: Buffer.concat(chunks).toString('utf8'), ttfb }));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', (e) => resolve({ s: 0, h: {}, b: '', err: e.message, ttfb: Date.now() - t0 }));
+    req.end();
+  });
+}
+const local = (u) => (LOCAL ? u.replace(ORIGIN, BASE) : u);
+const attr = (html, re) => { const m = html.match(re); return m ? m[1].replace(/&amp;/g, '&') : ''; };
+const canonicalOf = (b) => attr(b, /<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i) || attr(b, /<link[^>]+href="([^"]+)"[^>]+rel="canonical"/i);
+const noindex = (r) => /noindex/i.test(String(r.h['x-robots-tag'] || '')) || /<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(r.b);
+/** Email that tren trang (ke ca khi Cloudflare Email Obfuscation ma hoa thanh data-cfemail / #hex). */
+function emails(b) {
+  const out = new Set((b.match(/[a-z0-9._-]+@propertyplus\.com\.vn/gi) || []).map((e) => e.toLowerCase()));
+  const dec = (hex) => { const k = parseInt(hex.slice(0, 2), 16); let s = ''; for (let i = 2; i < hex.length; i += 2) s += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ k); return s; };
+  for (const m of b.matchAll(/(?:data-cfemail="|email-protection#)([0-9a-f]{4,})/gi)) out.add(dec(m[1]).toLowerCase());
+  return out;
+}
+
+console.log(`Kiem tra ${BASE}${LOCAL ? ' (chay thu tren may)' : ''} - ${new Date().toLocaleString('vi-VN')}\n`);
+
+// 1. Phien ban + san sang
+{
+  const r = await get('/healthz'); let j = {}; try { j = JSON.parse(r.b); } catch {}
+  ok(r.s === 200 && j.ready === true, `/healthz ready=${j.ready} units=${j.units} indexAgeMin=${j.indexAgeMin} memoryMB=${j.memoryMB?.rss}`);
+  if (COMMIT) ok(String(j.version || '').includes(COMMIT), `Phien ban: ${j.version || r.s}`);
+}
+
+// 2. robots.txt
+{
+  const r = await get('/robots.txt');
+  ok(r.s === 200 && !/^Disallow:\s*\/\s*$/m.test(r.b), 'robots.txt KHONG con "Disallow: /" (khong chan Google)');
+  ok(r.b.includes(`Sitemap: ${ORIGIN}/sitemap.xml`), 'robots.txt tro toi sitemap ten mien chinh');
+}
+
+// 3. Trang chinh: 200, khong noindex, canonical ten mien chinh, hreflang, GTM, CSP, khong link spam
+const KEY = [['/vi', 'vi'], ['/', 'en'], ['/ja', 'ja'], ['/vi/lien-he', 'vi'], ['/en/contact', 'en'], ['/ja/contact', 'ja'], ['/vi/ve-chung-toi', 'vi'], ['/en/about-us', 'en'], ['/ja/about-us', 'ja']];
+const pages = {};
+for (const [p, l] of KEY) {
+  const r = await get(p); pages[p] = r;
+  const can = canonicalOf(r.b); const hl = (r.b.match(/hreflang="(vi|en|ja|x-default)"/g) || []).length;
+  ok(r.s === 200 && !noindex(r) && can === ORIGIN + (p === '/' ? '/' : p) && hl >= 4 && !SPAM.test(r.b),
+    `[${l}] ${p} ${r.s} ${r.ttfb}ms canonical=${can || '-'} hreflang=${hl}${noindex(r) ? ' NOINDEX' : ''}${SPAM.test(r.b) ? ' LINK SPAM' : ''}`);
+  ok(r.b.includes(`'${GTM}'`) || r.b.includes(`id=${GTM}`), `[${l}] ${p} co GTM ${GTM}`);
+  ok(!!r.h['content-security-policy'] && r.h['x-content-type-options'] === 'nosniff', `[${l}] ${p} co header bao mat (CSP, nosniff)`);
+}
+ok(/<meta[^>]+name="google-site-verification"/i.test(pages['/vi'].b), 'Trang chu co the xac minh Search Console');
+
+// 4. Noi dung moi nhat (16/12): email chi Hoa, tieu su lanh dao
+for (const p of ['/vi/lien-he', '/en/contact', '/ja/contact']) {
+  const e = emails(pages[p].b);
+  ok(e.has('hoa.tran@propertyplus.com.vn') && e.has('katsu@propertyplus.com.vn'), `${p} email tu van vien: ${[...e].join(', ')}`);
+}
+ok(pages['/vi/lien-he'].b.includes('0866 923 923'), '/vi/lien-he co so CSKH 0866 923 923');
+{
+  const b = pages['/vi/ve-chung-toi'].b;
+  ok(b.includes('Hơn 15 năm') && b.includes('Daewoo') && b.includes('Giám đốc Sales &amp; Marketing') && !/Janadeco/i.test(b), '/vi/ve-chung-toi tieu su moi (15 nam, Daewoo, bo Janadeco)');
+}
+
+// 5. Chuyen huong: www -> ten mien chinh, http -> https, URL cu
+{
+  const r = LOCAL ? await get('/vi?x=1', { host: 'www.propertyplus.com.vn' }) : await get('https://www.propertyplus.com.vn/vi?x=1');
+  ok(r.s === 301 && r.h.location === `${ORIGIN}/vi?x=1`, `www -> ${r.s} ${r.h.location || ''}`);
+}
+if (!LOCAL) {
+  const r = await get('http://propertyplus.com.vn/vi');
+  warn([301, 308].includes(r.s) && String(r.h.location || '').startsWith('https://'), `http -> https: ${r.s} ${r.h.location || ''}`);
+}
+for (const [p, end] of [
+  ['/favourite/favourite-detail', '/en/danh-sach-yeu-thich'],
+  ['/vi/favourite/favourite-detail?ids=5', '/vi/danh-sach-yeu-thich?ids=5'],
+  ['/vi/Project/Detail/533', '/rose-garden-residences-533'],
+  ['/vi/cho-thue-can-ho/ha-noi/thuan-tien-di-khu-cn', '/thuan-tien-di-khu-cong-nghiep'],
+]) {
+  const r = await get(p); ok(r.s === 301 && String(r.h.location || '').endsWith(end), `URL cu ${p} -> ${r.s} ${r.h.location || ''}`);
+}
+
+// 6. WordPress da tat han (khong con wp-json / trang dang nhap tren ten mien chinh)
+for (const p of ['/wp-json/', '/wp-login.php', '/xmlrpc.php', '/wp-admin/']) {
+  const r = await get(p); ok(r.s !== 200 && !/csc\\?\/v1|wp-login|wordpress/i.test(r.b), `${p} -> ${r.s} (khong con WordPress)`);
+}
+
+// 7. 404 dung
+for (const p of ['/en/zzz-not-here', '/en/blog/xyz-99999999', '/en/easy-living/99999999']) {
+  const r = await get(p); ok(r.s === 404, `404: ${p} -> ${r.s}`);
+}
+
+// 8. Sitemap: du URL, dung ten mien, mau tu moi sitemap con = 200 + tu tro canonical + khong noindex.
+//    Trang tong quan toa nha canonical sang trang du an chi bi loai khoi sitemap sau khi server tra cuu xong (vai chuc phut sau khi khoi dong) -> CHU Y, khong phai LOI.
+{
+  const r = await get('/sitemap.xml');
+  const kids = [...r.b.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+  // sitemap.xml goc giu dung dinh dang web WP cu (urlset liet ke cac sitemap con) - Search Console da nhan dang nay.
+  ok(r.s === 200 && kids.length >= 3 && kids.every((k) => /\.xml$/.test(k)), `sitemap.xml ${r.s}: ${kids.length} sitemap con`);
+  let total = 0, wrongHost = 0; const sample = [];
+  for (const k of kids) {
+    const c = await get(local(k)); const locs = [...c.b.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim().replace(/&amp;/g, '&'));
+    total += locs.length; wrongHost += locs.filter((u) => !u.startsWith(ORIGIN + '/')).length;
+    ok(c.s === 200 && locs.length > 0, `  ${k.replace(ORIGIN, '')} ${c.s}: ${locs.length} URL`);
+    if (locs.length) sample.push(locs[0], locs[Math.floor(locs.length / 2)]);
+  }
+  ok(total >= MIN_URLS && wrongHost === 0, `Tong ${total} URL trong sitemap (can >= ${MIN_URLS}), sai ten mien: ${wrongHost}`);
+  for (const u of sample) {
+    const p = await get(local(u)); const can = canonicalOf(p.b);
+    (p.s === 200 && can !== u && !noindex(p) && !SPAM.test(p.b) ? warn : ok)(p.s === 200 && can === u && !noindex(p) && !SPAM.test(p.b), `  mau ${u.replace(ORIGIN, '')} ${p.s} ${p.ttfb}ms${can !== u ? ' canonical=' + can : ''}${noindex(p) ? ' NOINDEX' : ''}`);
+  }
+}
+
+// 9. Tep phu
+for (const p of ['/llms.txt', '/favicon.ico']) { const r = await get(p); ok(r.s === 200, `${p} -> ${r.s}`); }
+{
+  const b = pages['/vi'].b; const css = attr(b, /<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/i); const js = attr(b, /<script[^>]+src="(\/[^"]+)"/i);
+  for (const a of [css, js].filter(Boolean)) { const r = await get(a); ok(r.s === 200 && /max-age=\d{5,}/.test(String(r.h['cache-control'] || '')), `Tai nguyen ${a} -> ${r.s} cache=${r.h['cache-control'] || '-'}`); }
+}
+
+// 10. 25 trang nhieu click nhat (Search Console 18/11-16/12/2026): phai 200 + tu tro canonical, hoac 301 sang trang 200 tu tro canonical.
+const TOP = [
+  '/vi/blog/Top-3-khu-vuc-co-cong-dong-nguoi-Nhat-sinh-song-tai-Ha-Noi-109',
+  '/vi',
+  '/ja/blog/Top-3-areas-with-a-large-Korean-community-in-Hanoi-106',
+  '/en/blog/Top-3-areas-with-a-large-Korean-community-in-Hanoi-106',
+  '/',
+  '/vi/blog/nhung-noi-tot-nhat-tim-nha-cho-nguoi-nuoc-ngoai-thue-o-ha-noi-99',
+  '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/lotte-the-residence-hanoi-80',
+  '/ja/blog/top-3-areas-with-japanese-community-living-in-Hanoi-109',
+  '/vi/blog/Top-3-khu-vuc-co-dong-cong-dong-nguoi-Han-tai-Ha-Noi-106',
+  '/vi/blog/nhung-toa-can-ho-dich-vu-chuan-nhat-tai-ha-noi-131',
+  '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/the-five-residences-hanoi-927',
+  '/en/rental-apartment/ha-noi/dong-da-district/qapartment-725',
+  '/ja',
+  '/ja/blog/Top-06-prestigious-internation-school-in-Hanoi-city-66',
+  '/ja/rental-apartment/ha-noi',
+  '/ja/rental-apartment/ha-noi/cheap-apartments',
+  '/vi/blog/top-3-khu-vuc-co-nhieu-nguoi-nuoc-ngoai-sinh-song-tai-tay-ho-139',
+  '/vi/cho-thue-can-ho/ha-noi/be-boi-gym',
+  '/vi/cho-thue-can-ho/ha-noi/quan-long-bien/the-authentic-280',
+  '/vi/cho-thue-can-ho/ha-noi/the-authentic-haseko-long-bien-residence',
+  '/vi/easy-living/320',
+  '/vi/blog/dia-diem-mua-sam-tai-ha-noi-duoc-nguoi-nuoc-ngoai-yeu-thich-227',
+  '/vi/blog/Top-06-truong-quoc-te-uy-tin-tai-Ha-Noi-66',
+  '/vi/cho-thue-can-ho/ha-noi/quan-hoan-kiem',
+  '/vi/cho-thue-can-ho/ha-noi/studio',
+];
+for (const p of TOP) {
+  let r = await get(p), dest = ORIGIN + p;
+  if (r.s === 301 && r.h.location) { dest = new URL(r.h.location, ORIGIN + '/').href.replace(BASE, ORIGIN); r = await get(local(dest)); }
+  const can = canonicalOf(r.b);
+  // Trang tong quan toa nha (Admin loai 4) canonical sang trang du an la CO Y (46a883b) -> CHU Y, khong phai LOI.
+  (r.s === 200 && can.startsWith(ORIGIN + '/') && !noindex(r) ? warn : ok)(r.s === 200 && can === dest && !noindex(r), `Top ${p}${dest !== ORIGIN + p ? ' -> ' + dest.replace(ORIGIN, '') : ''} ${r.s}${can !== dest ? ' canonical=' + can : ''}${noindex(r) ? ' NOINDEX' : ''}`);
+}
+
+console.log(`\nKet qua: ${fails ? fails + ' LOI' : 'khong co loi'}${warns ? ', ' + warns + ' chu y' : ''}.`);
+process.exit(fails ? 1 : 0);
