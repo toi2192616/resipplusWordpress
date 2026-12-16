@@ -201,7 +201,8 @@ async function run() {
     const L = langOf(p), lj = L === 'ja';
     if (noindex) { if (r.sm) add('I001', 'error', 'URL trong sitemap nhưng noindex', p); continue; }
     const q = p.includes('?');
-    if (!q && !r.sm && !['favourite'].includes(r.type)) add('I002', 'warn', 'Trang index được, có link vào, nhưng không có trong sitemap', p, r.type);
+    // 16/12/2026: trang canonical sang trang khac (vd trang tong quan toa nha -> trang du an) KHONG nen co trong sitemap -> khong bao I002.
+    if (!q && !r.sm && (!r.canonical || r.canonical === p) && !['favourite'].includes(r.type)) add('I002', 'warn', 'Trang index được, có link vào, nhưng không có trong sitemap', p, r.type);
     if (!r.title) add('T001', 'error', 'Thiếu title', p);
     else {
       const len = [...r.title].length;
