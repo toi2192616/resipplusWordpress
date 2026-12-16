@@ -11,6 +11,9 @@ export const ZALO_URL = 'https://zalo.me/0865364866';
 export const MESSENGER_URL = 'https://m.me/100076484342575';
 // 14/12: anh moi (Admin nhan-vien 4/38 doi sang anh net hon) -> ten file moi v2 de khong dinh cache 1 ngay cua anh cu.
 const LOCAL_PHOTO = { 4: 'hoa-v2', 38: 'megumi-v2' };
+// 16/12 (Loi): email rieng tung nguoi - Admin nhan-vien khong co o email, cau hinh chi co email theo duong day (Viet-Anh = enquiry@).
+// Chi doi email tren the nguoi; dong email chung o chan trang / trang Lien he van theo Admin.
+const STAFF_EMAIL = { 4: 'hoa.tran@propertyplus.com.vn' };
 
 const digits = (s) => String(s || '').replace(/\D/g, '');
 export const telHref = (s) => 'tel:+84' + digits(s).replace(/^0/, '');
@@ -37,7 +40,8 @@ export async function consultants(lang) {
       photo: local ? `/assets/img/staff/${local}-160.webp` : img(u.img || u.imgSize),
       portrait: local ? `/assets/img/staff/${local}-300.webp` : img(u.img || u.imgSize),
       phone: phones[i] || null,
-      email: emails[i] || null, // 12/12: email gan voi nguoi (Admin khong co email rieng tung nguoi -> ghep theo thu tu nhu so dien thoai)
+      // 12/12: email gan voi nguoi (Admin khong co email rieng tung nguoi -> ghep theo thu tu nhu so dien thoai); STAFF_EMAIL uu tien
+      email: STAFF_EMAIL[u.id] ? { label: emails[i]?.label || '', v: STAFF_EMAIL[u.id] } : emails[i] || null,
     };
   });
   // Trang tieng Nhat: nguoi/duong day tieng Nhat len dau.
