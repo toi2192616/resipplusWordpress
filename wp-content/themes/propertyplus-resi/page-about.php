@@ -152,7 +152,6 @@ get_template_part('parts/url-box-content', null, [
                 <div class="a-u-c-2-c3">Email: hoa.tran@propertyplus.com.vn</div>
                 <hr class="a-u-cus-hr2" />
                 <div class="a-u-c-2-c3">
-                    - <?php echo esc_html(pplus_t('04 năm kinh nghiệm tại khách sạn Janadeco', '4 years of experience at Janadeco hotel')); ?><br />
                     - <?php echo esc_html(pplus_t('03 năm kinh nghiệm ở khách sạn Daewoo', '3 years of experience at Daewoo hotel')); ?><br />
                     - <?php echo esc_html(pplus_t('13 năm kinh nghiệm kinh doanh ở Sofitel Plaza Hanoi (hiện là Khách sạn Pan Pacific)', '13 years of business experience at Sofitel Plaza Hanoi (now Pan Pacific Hotel)')); ?><br />
                     - <?php echo esc_html(pplus_t('Hơn 09 năm vận hành Property Plus', 'More than 9 years running Property Plus')); ?>
