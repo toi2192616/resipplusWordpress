@@ -136,6 +136,11 @@ function pplus_extra_dictionary(string $lang): array {
                 'Đổi' => '変更',
                 'PN' => '寝室',
                 'WC' => 'バス',
+                // Trang Ve chung toi - tieu su ban lanh dao sua 16/12/2026 (khoa tieng Viet moi, tu dien API chua co)
+                'Giám đốc Sales & Marketing' => '営業・マーケティング部長',
+                '03 năm kinh nghiệm ở khách sạn Daewoo' => 'Daewooホテルでの03年間の経験',
+                'Hơn 09 năm vận hành Property Plus' => 'プロパティプラスの運営に9年以上従事',
+                'Hơn 15 năm thành lập và vận hành Property Plus' => 'プロパティプラスで創立者兼運営者として15年以上の経験',
                 'Liên hệ Property Plus để được tư vấn miễn phí và báo giá nhanh căn hộ cho thuê tại Hà Nội. Hotline 08 5666 2566, văn phòng tầng 4 tòa nhà Kinh Đô, 292 Tây Sơn, Đống Đa.' => 'Property Plusへのお問い合わせ。ハノイのアパート賃貸について無料でご相談いただけ、迅速にお見積もりをお送りします。ホットライン 08 5666 2566。ハノイ市ドンダー区タイソン通り292番地 キンドービル4階。',
             ],
         ];

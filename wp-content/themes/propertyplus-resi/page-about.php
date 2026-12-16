@@ -135,7 +135,7 @@ get_template_part('parts/url-box-content', null, [
                 <hr class="a-u-cus-hr2" />
                 <div class="a-u-c-2-c3">
                     - <?php echo esc_html(pplus_t('04 năm kinh nghiệm tại Savills và Cushman & Wakefield', '4 years of experience at Savills and Cushman & Wakefield')); ?><br />
-                    - <?php echo esc_html(pplus_t('Hơn 10 năm sáng lập và điều hành Property Plus', 'More than 10 years founding and running Property Plus')); ?>
+                    - <?php echo esc_html(pplus_t('Hơn 15 năm thành lập và vận hành Property Plus', 'More than 15 years founding and running Property Plus')); ?>
                 </div>
             </div>
             <div class="col-md-6 a-u-c-3-img hidden-moblie p-0">
@@ -147,15 +147,15 @@ get_template_part('parts/url-box-content', null, [
                 <img class="img-responsive" src="<?php echo esc_url(get_template_directory_uri() . '/assets/Content/ImgAboutUs/Group1218.jpg'); ?>" alt="Trần Thị Hoa" width="960" height="768" loading="lazy" />
             </div>
             <div class="col-md-6 a-u-c-3-content">
-                <div class="a-u-c-2-c1"><?php echo esc_html(pplus_t('Giám đốc kinh doanh', 'Sales Director')); ?></div>
+                <div class="a-u-c-2-c1"><?php echo esc_html(pplus_t('Giám đốc Sales & Marketing', 'Director of Sales & Marketing')); ?></div>
                 <div class="a-u-c-2-c2"><?php echo esc_html(pplus_t('Bà Trần Thị Hoa', 'Ms. Trần Thị Hoa')); ?></div>
                 <div class="a-u-c-2-c3">Email: hoa.tran@propertyplus.com.vn</div>
                 <hr class="a-u-cus-hr2" />
                 <div class="a-u-c-2-c3">
                     - <?php echo esc_html(pplus_t('04 năm kinh nghiệm tại khách sạn Janadeco', '4 years of experience at Janadeco hotel')); ?><br />
-                    - <?php echo esc_html(pplus_t('02 năm kinh nghiệm ở khách sạn Daewoo', '2 years of experience at Daewoo hotel')); ?><br />
+                    - <?php echo esc_html(pplus_t('03 năm kinh nghiệm ở khách sạn Daewoo', '3 years of experience at Daewoo hotel')); ?><br />
                     - <?php echo esc_html(pplus_t('13 năm kinh nghiệm kinh doanh ở Sofitel Plaza Hanoi (hiện là Khách sạn Pan Pacific)', '13 years of business experience at Sofitel Plaza Hanoi (now Pan Pacific Hotel)')); ?><br />
-                    - <?php echo esc_html(pplus_t('Hơn 07 năm điều hành Property Plus', 'More than 7 years running Property Plus')); ?>
+                    - <?php echo esc_html(pplus_t('Hơn 09 năm vận hành Property Plus', 'More than 9 years running Property Plus')); ?>
                 </div>
             </div>
         </div>
