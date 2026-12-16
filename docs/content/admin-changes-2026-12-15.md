@@ -92,3 +92,17 @@ Rollback: Office repo `deliverables/admin-backup-2026-12-15/menuitems-1-en.json`
 - Đã gửi "Yêu cầu lập chỉ mục" 16/12 cho 5 trang chưa được đọc lại: Somerset West Point (lần đọc trước 14/12), Lancaster (15/11), Starlake (27/11), Vinhomes Nguyễn Chí Thanh (14/12), PentStudio EN (13/12).
 - Skylake và Indochina: Google vẫn chọn trang tổng quan làm trang chính (lần đọc 01/12). Web WordPress chưa sửa; web mới đã sửa (canonical trang tổng quan → trang dự án, 46a883b), nên không gửi yêu cầu cho 2 trang này.
 - Search Console tổng quan 16/12: 2.096 trang đã lập chỉ mục (01/12: 1.463).
+
+## 16/12 (sáng)
+
+**Tiêu đề JA tòa Indochina Plaza** (bản ghi 103, dòng `ja` Id 124, ô Tiêu đề = `<title>` + H1 trang tổng quan JA)
+- Trước: "インドシナプラザハノイ のアパート賃貸"
+- Sau: "インドチャイナプラザハノイ（カウザイ区スアントゥイ通り241番地）のアパート賃貸" (cùng kiểu Hongkong Tower, Skylake)
+- Lý do: người Nhật tìm "インドチャイナプラザ ハノイ / インドチャイナ ハノイ" (76 lượt hiển thị trong 90 ngày, vị trí ~8). Tên trên Admin (projectName) cũng là インドチャイナプラザ ハノイ; tiêu đề cũ viết インドシナ nên không khớp.
+- Kiểm tra: so 11 trường của form trước và sau khi lưu, chỉ Tiêu đề đổi; API `ja/Project/Detail?id=32` có content giống hệt bản trước; alias (URL), tiêu đề rút gọn, mô tả, vi, en không đổi.
+- Hoàn tác: đặt lại tiêu đề cũ ở trên.
+- Các tòa EN/JA khác: tiêu đề hiện tại đã khớp truy vấn (vd "apartment for rent in ciputra" ↔ "Apartment For Rent In Ciputra Hanoi…"), nên không sửa. Vị trí 15–28 là vấn đề xếp hạng, không phải tiêu đề. Web mới đã gộp trang tổng quan về trang dự án.
+
+**Chuyển hướng #428:** `/vi/tien-ich` → `/vi/cho-thue-can-ho/ha-noi/pho-nguoi-nhat` (vi, đang dùng)
+- Link hỏng duy nhất mà công cụ rà tìm thấy (409 trang, bản a021dc1 chạy ở máy): bài blog VI #99, cụm "khu phố ẩm thực Nhật Bản", trỏ tới trang "Tiện ích" của web Angular cũ (404).
+- Web mới tự sửa link trong bài sang đích mới (đã kiểm). Web WordPress áp dụng sau lần làm mới bảng chuyển hướng hằng ngày.
