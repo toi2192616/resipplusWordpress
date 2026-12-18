@@ -34,7 +34,15 @@ export async function sitemapFor(pathname, opts = {}) {
 // Trang chi co tren ban thiet ke moi, Admin chua liet ke: them vao cuoi sitemap_pages neu chua co (8/12/2026).
 // /buildings: web chinh (WP) cung tu them 3 trang nay vao sitemap_pages (Admin chua liet ke).
 // 11/12/2026 (site-audit I002): them trang chu /vi, /ja (Admin chi liet ke "/") va 3 trang Lien he - deu index duoc, co hreflang.
-const EXTRA_PAGES = ['/vi', '/ja', '/vi/lien-he', '/en/contact', '/ja/contact', '/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences', '/vi/buildings', '/en/buildings', '/ja/buildings'];
+// 18/12/2026 (sau go-live, kiem tra link menu vs sitemap tren web chinh): 24 trang co link trong menu, 200, tu tro canonical, khong noindex
+// nhung Admin khong liet ke - trang chu de tieng Viet, 2 trang danh sach EN/JA, trang /vi/cho-thue-can-ho, 9 trang chinh sach.
+// (Trang tong quan toa nha canonical sang du an: CO Y khong them.)
+const EXTRA_LANDINGS_VI = ['be-boi-gym', 'can-ho-cao-cap', 'can-ho-chung-cu', 'can-ho-dich-vu', 'can-ho-gia-re', 'ho-tay', 'mua-sam', 'pho-nguoi-nhat',
+  'thuan-tien-di-khu-cong-nghiep', 'thuan-tien-di-truong-quoc-te-nhat', 'truc-bach', 'view-ho'].map((a) => `/vi/cho-thue-can-ho/ha-noi/${a}`);
+const EXTRA_POLICY = ['Chinh-sach-cho-thue-can-ho-46', 'dieu-khoan-su-dung-44'].flatMap((a) => [`/vi/ve-chung-toi/${a}`, `/en/about-us/${a}`, `/ja/about-us/${a}`])
+  .concat(['/vi/ve-chung-toi/chinh-sach-bao-mat-41', '/en/about-us/privacy-policy-41', '/ja/about-us/privacy-policy-41']);
+const EXTRA_PAGES = ['/vi', '/ja', '/vi/lien-he', '/en/contact', '/ja/contact', '/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences', '/vi/buildings', '/en/buildings', '/ja/buildings',
+  '/vi/cho-thue-can-ho', '/en/rental-apartment', '/ja/rental-apartment', ...EXTRA_LANDINGS_VI, ...EXTRA_POLICY];
 function withExtra(name, xml) {
   if (name !== 'pages') return xml;
   const add = EXTRA_PAGES.filter((p) => !xml.includes(`${MAIN}${p}<`)).map((p) => `<url><loc>${MAIN}${p}</loc></url>`).join('');
