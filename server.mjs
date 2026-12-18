@@ -342,7 +342,25 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// 18/12/2026 (sau go-live, bao cao 404 cua Search Console): Google van giu URL kieu cu co backlink - "/vi/du-an/{ten}-{id}",
+// "/vi/blogs/{alias}-{id}", "/vi/can-ho/{ten}-{id can}", goc cheo ngon ngu "/en/cho-thue-can-ho/.../{toa}-{id}", "/en/blog"...
+// Truoc khi tra 404: neu bo sua link trong bai viet (src/link-fix.mjs fixHref) biet CHAC URL moi -> 301 sang do.
+// Khong biet chac (fixHref tra null / '' / chinh URL do) -> van 404 nhu cu. Chi GET/HEAD; chi duong dan noi bo.
+async function oldUrlTarget(req, lang) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null;
+  try {
+    const u = new URL(req.url, 'http://x');
+    let redirects = null;
+    try { redirects = await getRedirectMap(); } catch { /* API loi: chi dung bang file */ }
+    const to = (await import('./src/link-fix.mjs')).fixHref(u.pathname, lang, redirects);
+    if (!to || !to.startsWith('/') || to.startsWith('//') || redirectKey(to) === redirectKey(u.pathname)) return null;
+    return to + (to.includes('?') ? '' : u.search);
+  } catch { return null; }
+}
+
 async function notFound(req, res, lang, p) {
+  const to = await oldUrlTarget(req, lang);
+  if (to) return redirect(res, to);
   const nf = await import('./src/pages/notfound.mjs');
   const out = await nf.default({ lang, path: p });
   return send(req, res, 404, out.html, { 'Content-Type': 'text/html; charset=utf-8' });

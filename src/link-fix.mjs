@@ -117,6 +117,7 @@ function mapPath(p, lang) {
   if (root === 'lien-he' || root === 'contact') return s.length === 2 ? P.contact : null;
   if (root === 'du-an-cua-chung-toi' || root === 'our-residences') return P.ours;
   if (root === 'buildings') return P.buildings;
+  if (root === 'blog' && s.length === 2) return P.blogs; // "/en/blog" (khong co bai) -> danh sach
   if (root === 'blogs') return s.length === 2 ? P.blogs : /-\d+$/.test(s[2]) ? `/${lang}/blog/${s[2]}` : null;
   if (root === 'service' && (m = /-([1-4])$/.exec(s[2] || ''))) return svcHref(lang, 'service', Number(m[1]));
   return null;
