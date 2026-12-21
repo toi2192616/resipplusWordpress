@@ -55,6 +55,10 @@ export function scopeFromReference(rf, districtEnSlug = '') {
   if (pids.length) { s.pids = new Set(pids); delete s.box; }
   if (Number(rf.bedroom_qty) > 0) s.beds = Number(rf.bedroom_qty);
   if (Number(rf.apartment_type) > 0) s.type = Number(rf.apartment_type);
+  // 21/12/2026: trang chu de (can ho dich vu / cao cap) dat loai trong Admin la "apartmentTypeList" ("1" = dich vu, "2" = chung cu),
+  // API khong tra "apartment_type" -> truoc day liet ke ca chung cu. Chi thu hep khi danh sach co dung 1 loai ("1,2" = tat ca).
+  const types = String(rf.apartmentTypeList || '').split(',').map((x) => x.trim()).filter((x) => x === '1' || x === '2');
+  if (!s.type && types.length === 1) s.type = Number(types[0]);
   return s;
 }
 

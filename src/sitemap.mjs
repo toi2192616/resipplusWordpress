@@ -19,7 +19,7 @@ export async function sitemapFor(pathname, opts = {}) {
   const m = /^\/(?:sitemap\.xml|sitemaps\/sitemap_(\w+)\.xml)$/.exec(pathname);
   if (!m) return null;
   const name = m[1] || 'index';
-  const out = async (xml) => local(await tidy(name, withExtra(name, xml), opts.redirectOf));
+  const out = async (xml) => local(asIndex(name, await tidy(name, withExtra(name, xml), opts.redirectOf)));
   if (name !== 'index' && !NAMES.has(name)) return null;
   const hit = store.get(name);
   if (hit && Date.now() - hit.at < FRESH) return out(hit.body);
@@ -47,6 +47,16 @@ function withExtra(name, xml) {
   if (name !== 'pages') return xml;
   const add = EXTRA_PAGES.filter((p) => !xml.includes(`${MAIN}${p}<`)).map((p) => `<url><loc>${MAIN}${p}</loc></url>`).join('');
   return add ? xml.replace(/<\/urlset>\s*$/, add + '</urlset>') : xml;
+}
+
+// 21/12/2026: Admin tra sitemap.xml goc dang <urlset> liet ke cac file con -> Google doc chung nhu trang thuong, khong tu mo file con
+// (sitemap_type chua tung duoc doc). Doi thanh <sitemapindex> chuan khi moi <loc> deu la file .xml; khong thi giu nguyen.
+export function asIndex(name, xml) {
+  if (name !== 'index' || !/<urlset\b/.test(xml)) return xml;
+  const items = (xml.match(/<url>[\s\S]*?<\/url>/g) || []).map((b) => ({ loc: (/<loc>\s*([^<]+?)\s*<\/loc>/.exec(b) || [])[1], mod: (/<lastmod>\s*([^<]+?)\s*<\/lastmod>/.exec(b) || [])[1] }));
+  if (!items.length || !items.every((x) => x.loc && /\.xml$/i.test(x.loc))) return xml;
+  return '<?xml version="1.0" encoding="utf-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + items.map((x) => `  <sitemap><loc>${x.loc}</loc>${x.mod ? `<lastmod>${x.mod}</lastmod>` : ''}</sitemap>`).join('\n') + '\n</sitemapindex>\n';
 }
 
 const local = (xml) => (ORIGIN === MAIN ? xml : xml.split(`${MAIN}/`).join(`${ORIGIN}/`));

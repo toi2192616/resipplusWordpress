@@ -139,8 +139,8 @@ for (const p of ['/en/zzz-not-here', '/en/blog/xyz-99999999', '/en/easy-living/9
 {
   const r = await get('/sitemap.xml');
   const kids = [...r.b.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
-  // sitemap.xml goc giu dung dinh dang web WP cu (urlset liet ke cac sitemap con) - Search Console da nhan dang nay.
-  ok(r.s === 200 && kids.length >= 3 && kids.every((k) => /\.xml$/.test(k)), `sitemap.xml ${r.s}: ${kids.length} sitemap con`);
+  // Tu 21/12/2026 sitemap.xml goc la <sitemapindex> chuan (truoc do la urlset nen Google khong tu mo cac file con).
+  ok(r.s === 200 && r.b.includes('<sitemapindex') && kids.length >= 3 && kids.every((k) => /\.xml$/.test(k)), `sitemap.xml ${r.s}: sitemapindex, ${kids.length} sitemap con`);
   let total = 0, wrongHost = 0; const sample = [];
   for (const k of kids) {
     const c = await get(local(k)); const locs = [...c.b.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim().replace(/&amp;/g, '&'));
