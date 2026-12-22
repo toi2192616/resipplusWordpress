@@ -1,35 +1,71 @@
 // Can da ngung dang web: 301 ve trang toa nha / 410, khong lo ghi chu noi bo (src/unit-listing.mjs). Chay: node --test   (khong goi API)
 // Du lieu gia lap theo dung dang Apartment/_GetDetail tra ve ngay 23/12/2026 (can 1540, 3949 ngung dang; 4484 dang dang).
+// webStatus = trang thai dang web (API chua tra, sap co); status = trang thai duyet ho so (Backend PP xac nhan 23/12).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LISTED, unitListing, isDelisted, publicDescription, delistedOutcome } from '../src/unit-listing.mjs';
+import { WEB, APPROVAL, webListing, unitListing, isDelisted, publicDescription, delistedOutcome } from '../src/unit-listing.mjs';
 
 const OFF = { apartmentId: 1540, projectId: 32, status: 0, statusDisp: '', isOurApartment: false, description: 'GHI CHU NOI BO - goi chu nha 09xx', alasUrlBaseVi: '/ha-noi/quan-cau-giay/indochina-plaza-hanoi/1540', alasUrlBase: '/ha-noi/cau-giay-district/indochina-plaza-hanoi/1540' };
 const ON = { apartmentId: 4484, projectId: 1665, status: 1, statusDisp: 'Đã duyệt', isOurApartment: false, description: 'Căn góc, hai ban công.' };
+const READY = { ticked: false, inIndex: false, indexReady: true }; // chi muc da san sang, can khong co trong chi muc, khong tich
 
-test('truong trang thai: 1 = dang dang, so khac = ngung dang, thieu truong = khong ro', () => {
-  assert.deepEqual(LISTED, { field: 'status', value: 1 });
+test('ten truong o mot cho; doc gia tri so va chuoi so, thieu truong = khong ro', () => {
+  assert.deepEqual(WEB, { field: 'webStatus', on: 1, off: 0 });
+  assert.deepEqual(APPROVAL, { field: 'status', approved: 1 });
+  assert.deepEqual([{ webStatus: 1 }, { webStatus: '1' }, { webStatus: 0 }, { webStatus: '0' }].map(webListing), ['on', 'on', 'off', 'off']);
+  for (const a of [{}, { webStatus: null }, { webStatus: '' }, { webStatus: 'abc' }, { webStatus: 2 }, { webStatus: true }, null]) assert.equal(webListing(a), 'unknown', JSON.stringify(a));
   assert.equal(unitListing(ON), 'listed');
   assert.equal(unitListing({ status: '1' }), 'listed');
   assert.equal(unitListing(OFF), 'unlisted');
-  assert.equal(unitListing({ status: 2 }), 'unlisted');
+  assert.equal(unitListing({ status: 9 }), 'unlisted');
   for (const a of [{}, { status: null }, { status: '' }, { status: 'abc' }, null, undefined]) assert.equal(unitListing(a), 'unknown', JSON.stringify(a));
 });
 
-test('ngung dang phai du CA BA: trang thai khac 1 + khong tich "cua chung toi" + khong co trong chi muc', () => {
-  assert.equal(isDelisted(OFF, { ticked: false, inIndex: false }), true);
-  assert.equal(isDelisted(OFF, { ticked: false, inIndex: true }), false); // status 0 nhung con trong chi muc -> van 200
-  assert.equal(isDelisted(OFF, { ticked: true, inIndex: false }), false); // can tich "cua chung toi" -> van 200
-  assert.equal(isDelisted(ON, { ticked: false, inIndex: false }), false); // status 1 -> 200 du chi muc chua co
-  assert.equal(isDelisted({ projectId: 32 }, { ticked: false, inIndex: false }), false); // API tra thieu truong -> khong chuyen huong nham
-  assert.equal(isDelisted(OFF), true);
+test('API CO webStatus: ngung dang = webStatus 0, bat ke status; webStatus 1 luon giu trang', () => {
+  assert.equal(isDelisted({ ...ON, webStatus: 0 }, READY), true); // webStatus 0 + status 1 + khong trong chi muc -> 301 (1.599 can kieu nay)
+  assert.equal(isDelisted({ ...OFF, webStatus: 0 }, READY), true);
+  assert.equal(isDelisted({ ...OFF, webStatus: 1 }, READY), false); // webStatus 1 + status 0 -> 200 (23 can kieu nay)
+  assert.equal(isDelisted({ ...ON, webStatus: 1 }, READY), false);
+  assert.equal(isDelisted({ ...ON, webStatus: '0' }, READY), true); // chuoi "0" / "1" cung nhan
+  assert.equal(isDelisted({ ...OFF, webStatus: '1' }, READY), false);
+  assert.equal(isDelisted({ ...ON, webStatus: 0 }, { ...READY, inIndex: true }), false); // webStatus 0 nhung con trong chi muc -> 200
+  assert.equal(isDelisted({ ...ON, webStatus: 0 }, { ...READY, ticked: true }), false); // tich "cua chung toi" -> 200
+  assert.equal(isDelisted({ ...OFF, webStatus: 5 }, READY), true); // gia tri webStatus la -> coi nhu API chua tra, dung luat status
+  assert.equal(isDelisted({ ...ON, webStatus: 5 }, READY), false);
 });
 
-test('ghi chu noi bo: description chi cong khai khi can dang dang', () => {
-  assert.equal(publicDescription(ON), 'Căn góc, hai ban công.');
-  assert.equal(publicDescription(OFF), '');
-  assert.equal(publicDescription({ description: 'khong ro trang thai' }), '');
-  assert.equal(publicDescription({ status: 1 }), '');
+test('API KHONG co webStatus: luat cu (status khac 1 + khong tich + khong trong chi muc)', () => {
+  assert.equal(isDelisted(OFF, READY), true);
+  assert.equal(isDelisted(OFF, { ...READY, inIndex: true }), false); // status 0 nhung con trong chi muc -> van 200
+  assert.equal(isDelisted(OFF, { ...READY, ticked: true }), false); // can tich "cua chung toi" -> van 200
+  assert.equal(isDelisted(ON, READY), false); // status 1 -> 200
+  assert.equal(isDelisted({ projectId: 32 }, READY), false); // API tra thieu ca hai truong -> khong chuyen huong nham
+});
+
+test('chi muc chua san sang / rong -> KHONG chuyen huong, o ca hai nhanh luat', () => {
+  const notReady = { ticked: false, inIndex: false, indexReady: false };
+  assert.equal(isDelisted(OFF, notReady), false); // khong co webStatus + chi muc chua san sang -> 200
+  assert.equal(isDelisted({ ...ON, webStatus: 0 }, notReady), false);
+  assert.equal(isDelisted({ ...OFF, webStatus: 0 }, notReady), false);
+  assert.equal(isDelisted(OFF), false); // quen truyen indexReady -> mac dinh an toan
+  assert.equal(isDelisted(OFF, { ticked: false, inIndex: false }), false);
+});
+
+test('ghi chu noi bo: co webStatus thi chi hien khi webStatus 1; khong co thi can status 1 VA co trong chi muc / duoc tich', () => {
+  const IN = { inIndex: true }, OUT = { inIndex: false };
+  // co webStatus
+  assert.equal(publicDescription({ ...ON, webStatus: 1 }, OUT), 'Căn góc, hai ban công.');
+  assert.equal(publicDescription({ ...OFF, webStatus: '1' }, OUT), OFF.description); // dang dang web, ho so chua duyet: backend noi la dang dang
+  assert.equal(publicDescription({ ...ON, webStatus: 0 }, IN), ''); // khong dang web: khong hien du status 1, du con trong chi muc
+  assert.equal(publicDescription({ ...ON, webStatus: '0' }, { ticked: true }), '');
+  // khong co webStatus (API hien tai)
+  assert.equal(publicDescription(ON, IN), 'Căn góc, hai ban công.');
+  assert.equal(publicDescription(ON, { ticked: true }), 'Căn góc, hai ban công.');
+  assert.equal(publicDescription(ON, OUT), ''); // status 1 nhung khong co trong chi muc (1.599 can khong dang web): khong lo ghi chu
+  assert.equal(publicDescription(ON), '');
+  assert.equal(publicDescription(OFF, IN), '');
+  assert.equal(publicDescription({ description: 'khong ro trang thai' }, IN), '');
+  assert.equal(publicDescription({ status: 1 }, IN), '');
 });
 
 // Chi muc gia lap: toa 32 dang co can dang; toa 16 khong con can nao nhung trang toa con (co trong sitemap Admin); toa 77 con trang nhung
@@ -51,6 +87,7 @@ test('can ngung dang, toa dang co can dang -> 301 ve trang toa nha, dung ngon ng
   assert.deepEqual(await delistedOutcome('vi', OFF, deps('vi')), { redirect: '/vi/cho-thue-can-ho/ha-noi/quan-cau-giay/indochina-plaza-hanoi-32' });
   assert.deepEqual(await delistedOutcome('en', OFF, deps('en')), { redirect: '/en/rental-apartment/ha-noi/cau-giay-district/indochina-plaza-hanoi-32' });
   assert.deepEqual(await delistedOutcome('ja', OFF, deps('ja')), { redirect: '/ja/rental-apartment/ha-noi/cau-giay-district/indochina-plaza-hanoi-32' });
+  assert.deepEqual(await delistedOutcome('vi', { ...ON, webStatus: 0, projectId: 32 }, deps('vi')), { redirect: '/vi/cho-thue-can-ho/ha-noi/quan-cau-giay/indochina-plaza-hanoi-32' });
   assert.deepEqual(calls, []);
 });
 
