@@ -89,6 +89,17 @@ export function plate(lang, g, i, o = {}) {
 </li>`;
 }
 
+/**
+ * Mo ta meta cua trang phan trang /page/N (23/12/2026, site-audit D010). Truoc day la "Trang N: " + mo ta trang 1; trang khong co mo ta rieng
+ * roi ve cau chung cua ca Ha Noi nen trung nhau giua cac trang khu vuc. Nay lay TEN cua chinh trang do + so trang + so can / so toa.
+ */
+export function pageDescription(lang, { name, page, pages, total, buildings }) {
+  return tFor(lang)(
+    `${name}, trang ${page}/${pages}: ${num(total, lang)} căn đang cho thuê trong ${num(buildings, lang)} tòa nhà, có giá, ảnh thật và bản đồ.`,
+    `${name}, page ${page} of ${pages}: ${num(total, lang)} homes for rent in ${num(buildings, lang)} buildings, with real prices, photos and a map.`,
+    `${name}（${page}/${pages}ページ目）：${num(buildings, lang)}棟・${num(total, lang)}件の賃貸物件を、実際の賃料・写真・地図とあわせてご覧いただけます。`);
+}
+
 /** Ket qua + phan trang. base: duong dan trang (de tao link trang N). */
 export function resultsHtml(lang, f, r, base) {
   const t = tFor(lang);

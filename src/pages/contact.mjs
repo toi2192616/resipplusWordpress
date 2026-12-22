@@ -56,7 +56,7 @@ export default async function contact({ lang }) {
   const title = t('Liên hệ | Property Plus', 'Contact | Property Plus', 'お問い合わせ | Property Plus');
   const html = await layout({
     lang, title,
-    desc: t('Liên hệ Property Plus để được tư vấn miễn phí và báo giá nhanh căn hộ cho thuê tại Hà Nội. Hotline 08 5666 2566, văn phòng tầng 4 tòa nhà Kinh Đô, 292 Tây Sơn, Đống Đa.',
+    desc: t('Liên hệ Property Plus: tư vấn miễn phí, báo giá nhanh căn hộ cho thuê tại Hà Nội. Hotline 08 5666 2566. Văn phòng: tầng 4 tòa Kinh Đô, 292 Tây Sơn, Đống Đa.',
       'Contact Property Plus for free advice and fast quotes on apartments for rent in Hanoi. Hotline 08 5666 2566, 4th floor Kinh Do Building, 292 Tay Son, Dong Da.',
       'Property Plusへのお問い合わせ。ハノイのアパート賃貸について無料でご相談いただけ、迅速にお見積もりをお送りします。ホットライン 08 5666 2566。ハノイ市ドンダー区タイソン通り292番地 キンドービル4階。'),
     canonical: p.contact, alts: { vi: paths('vi').contact, en: paths('en').contact, ja: paths('ja').contact }, robots: ROBOTS_INDEX,

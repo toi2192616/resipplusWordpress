@@ -1,6 +1,6 @@
 // Khung trang chung: <head> (the SEO), header (menu khu vuc/toa nha tu API), footer (lien he, chinh sach, quan).
 // Menu/footer in thang ra HTML tu server -> Google doc duoc toan bo lien ket noi bo nhu site goc.
-import { esc, img, decodeEntities } from './util.mjs';
+import { esc, img, decodeEntities, fitDesc } from './util.mjs';
 import { tFor, paths, LANGS } from './i18n.mjs';
 import { getFooter } from './api.mjs';
 import { getNav } from './menu.mjs';
@@ -221,7 +221,8 @@ function firstPhoto(html) {
 export async function layout(o) {
   const { lang = 'en', alts = {}, nav = '', body, css = [], js = [], map = false, app = false, head = '', bodyClass = '' } = o;
   // 22/12/2026: mo ta/tieu de lay tu noi dung CKEditor co thuc the HTML ("gi&aacute;c") -> esc() ghi "&amp;aacute;" -> Google hien ma tho (8/412 trang mau).
-  const title = decodeEntities(o.title), desc = decodeEntities(o.desc || '');
+  // 23/12/2026 (site-audit D002): mo ta dai hon 160 ky tu (tieng Nhat 130) -> cat o cuoi cau thay vi de Google cat giua chung (util.fitDesc).
+  const title = decodeEntities(o.title), desc = fitDesc(decodeEntities(o.desc || ''), lang === 'ja' ? 130 : 160);
   const t = tFor(lang);
   const [menu, ft0, cc0] = await Promise.all([getNav(lang), app ? '' : siteFooter(lang), conciergeHtml(lang).catch(() => '')]);
   const D = deferImgs(`<main id="main">${body}</main>\n${ft0}\n${cc0}`);

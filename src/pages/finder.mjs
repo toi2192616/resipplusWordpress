@@ -7,7 +7,7 @@ import { tFor, paths, ROOT } from '../i18n.mjs';
 import { layout, siteFooter } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, crumbsHtml, safeJson } from '../seo.mjs';
 import { parseQuery, runFinder, scopeFromReference, hasUserFilter, districtCounts } from '../finder-query.mjs';
-import { filtersHtml, resultsHtml, summaryText } from '../finder-view.mjs';
+import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
 import { landingModel } from '../models.mjs';
 import { districtFaq } from '../faq.mjs';
 import { index as aptIndex, districtName as dName } from '../apt-index.mjs';
@@ -79,7 +79,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     `${r.total} căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật, ảnh thật, xem trên bản đồ.`,
     `${r.total} serviced apartments and condominiums for rent in Hanoi with real prices and photos, on a map.`,
     `ハノイの賃貸サービスアパート・コンドミニアム${r.total}件を、実際の賃料と写真で地図からお探しいただけます。`);
-  const desc = pg ? `${t(`Trang ${pg}: `, `Page ${pg}: `, `${pg}ページ目：`)}${desc0}` : desc0;
+  const desc = pg ? pageDescription(lang, { name: h1Main, page: pg, pages: r.pages, total: r.total, buildings: r.buildings }) : desc0;
   // Bai tin noi bo/video Admin luu chung bang voi trang dich (loai 90-92: "silent-connection", JA "12345"...) ma chua co bai viet that
   // (< 200 ky tu) -> noindex du Admin de isIndex = true (giong theme WP inc/landing-hygiene.php, 20/11/2026). Viet bai >= 200 ky tu -> tu index lai.
   const newsShell = Number(ds?.loai) >= 90 && stripHtml(`${ds?.content || ''} ${ds?.description || ''}`).replace(/\s+/g, ' ').trim().length < 200;

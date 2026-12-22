@@ -67,7 +67,7 @@ export default async function buildings({ lang }) {
     lang,
     title: t('Danh Sách Tòa Nhà Cho Thuê Căn Hộ Tại Hà Nội | Property Plus', 'All Apartment Buildings for Rent in Hanoi | Property Plus', 'ハノイの賃貸アパート・マンション建物一覧｜Property Plus'),
     desc: t(`Danh sách ${total} tòa nhà, dự án căn hộ đang có căn cho thuê tại Hà Nội, xếp theo quận. Bấm vào tên tòa nhà để xem giá thuê và các căn hộ đang trống.`,
-      `Browse ${total} apartment buildings and projects with apartments for rent in Hanoi, grouped by district. Select a building to see rental prices and available apartments.`,
+      `Browse ${total} apartment buildings with homes for rent in Hanoi, grouped by district. Select a building to see rental prices and available apartments.`,
       `${total}棟の賃貸アパート・マンションを区ごとにご紹介しております。建物名を選ぶと、家賃や空室のお部屋をご覧いただけます。`),
     canonical: p.buildings, alts: { vi: paths('vi').buildings, en: paths('en').buildings, ja: paths('ja').buildings }, robots: ROBOTS_INDEX,
     nav: 'buildings', body, css: ['pages.css'], js: ['pages.js'], bodyClass: 'pg-bdir', jsonld: [ldBreadcrumb(crumbs)],

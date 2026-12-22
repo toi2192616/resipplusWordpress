@@ -411,7 +411,7 @@ export default async function home({ lang }) {
     // Title giu nguyen van site goc (doi SEO); mo ta lam moi thang/nam va bo biet thu (da ngung tu 13/09/2026).
     title: t('Căn Hộ Cho Thuê Cao Cấp Cho Người Nước Ngoài Ở Hà Nội | PROPERTY PLUS', 'Luxury Apartment For Rent For Foreigners In Hanoi | PROPERTY PLUS', 'ハノイの外国人向け高級賃貸アパート | PROPERTY PLUS'),
     desc: t(`Căn hộ chung cư, căn hộ dịch vụ cho thuê ở Tây Hồ, Ba Đình, Hoàn Kiếm, Hai Bà Trưng, cập nhật T${mm}/${yy}. Miễn phí môi giới, tư vấn tiếng Nhật, tiếng Anh.`,
-      `Condominiums and serviced apartments for rent in Tay Ho, Ba Dinh, Hoan Kiem and Hai Ba Trung, updated ${mm}/${yy}. No brokerage fee, Japanese and English-speaking consultants.`,
+      `Condominiums and serviced apartments for rent in Tay Ho, Ba Dinh, Hoan Kiem and Hai Ba Trung, updated ${mm}/${yy}. No brokerage fee; Japanese and English spoken.`,
       `タイホー、バーディン、ホアンキエム、ハイバチュンの賃貸コンドミニアム・サービスアパートを${yy}年${Number(mm)}月に更新いたしました。仲介手数料無料、日本語でご案内いたします。`),
     canonical: p.home, alts: { vi: paths('vi').home, en: paths('en').home, ja: paths('ja').home }, robots: ROBOTS_INDEX,
     nav: 'home', map: true, body, css: ['map.css', 'home.css', 'clients.css'], js: ['home.js'], bodyClass: 'pg-home',

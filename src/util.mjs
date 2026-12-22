@@ -31,6 +31,24 @@ export const decodeEntities = (s) => String(s ?? '').replace(/&(#x[0-9a-f]+|#\d+
 export const plainText = (h) => decodeEntities(stripHtml(h)).replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
 export const clip = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
 
+/**
+ * Mo ta meta vua gioi han (23/12/2026, site-audit D002: mo ta dai bi Google cat giua chung): dai hon max -> cat o CUOI CAU cuoi cung con vua
+ * (phai giu duoc it nhat 60% do dai, de khong con moi cau dau ngan cun); khong co cho cat nhu vay -> cat o ranh gioi tu + "…".
+ * Dau cham sau chu viet tat ("No. 46", "Tp. HCM") va trong so ("$1.150") khong tinh la het cau. max: 160 (vi / en), 130 (ja).
+ */
+export function fitDesc(s, max = 160) {
+  const str = String(s ?? '').replace(/\s+/g, ' ').trim();
+  if (str.length <= max) return str;
+  const head = str.slice(0, max);
+  let end = -1;
+  for (const m of head.matchAll(/[.!?…](?=\s|$)|[。！？]/g)) {
+    if (m[0] === '.' && /(?:^|[\s(])(?:No|Tp|St|Mr|Ms|Mrs|Dr|Q|P|vs|approx)$/i.test(head.slice(0, m.index))) continue;
+    if (m.index + 1 === max && str[max] && !/\s/.test(str[max]) && !/[。！？]/.test(m[0])) continue; // dau cham nam giua mot tu bi cat
+    end = m.index + m[0].length;
+  }
+  return end >= Math.ceil(max * 0.6) ? head.slice(0, end).trim() : clip(str, max);
+}
+
 /** "$3,275" (gia USD/thang, giu nguyen so API tra ve, chi them dau phan cach). */
 export function usd(n) {
   const v = Number(n);
