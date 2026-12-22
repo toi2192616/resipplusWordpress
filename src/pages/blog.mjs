@@ -49,7 +49,12 @@ export default async function blog({ lang, params, url }) {
   const content = await fixLinks(cleanArticle(d.content), lang); // src/link-fix.mjs
   const title = cleanTitle(d.title);
   const sub = cleanTitle(d.subTitle) === title ? '' : String(d.subTitle || '').trim();
-  const date = d.dateUpdate || d.dateCreate;
+  // 22/12/2026 (site-audit J007): ngay chi hien khi Admin co du lieu (42/64 bai VI khong co ngay - khong bia). Truoc day luon ghi
+  // "Cap nhat" ke ca khi chi co ngay dang -> nay: "Dang <ngay tao>", them "Cap nhat <ngay sua>" khi ngay sua la ngay khac.
+  const day = (x) => (x && !isNaN(new Date(x)) ? String(x).slice(0, 10) : '');
+  const pub = day(d.dateCreate), upd = day(d.dateUpdate);
+  const stamp = (label, x) => `<span>${label} <time datetime="${esc(x)}">${fmtDate(x)}</time></span>`;
+  const dates = (pub ? stamp(t('Đăng', 'Published', '公開日'), pub) : '') + (upd && upd !== pub && (!pub || upd > pub) ? stamp(t('Cập nhật', 'Updated', '更新日'), upd) : '');
   const related = (r.listLQ || []).filter((x) => x.id && x.alias && x.id !== id).slice(0, 4);
   const cat = r.catalog?.id ? r.catalog : null;
   const author = d.dataModel?.title ? d.dataModel : null;
@@ -68,7 +73,7 @@ export default async function blog({ lang, params, url }) {
       ${crumbsHtml(lang, crumbs)}
       <h1 class="art__h1">${esc(title)}</h1>
       ${sub ? `<p class="art__lead">${esc(sub)}</p>` : ''}
-      <p class="art__meta">${author ? `<span>${esc(author.title)}</span>` : ''}${date ? `<span>${t('Cập nhật', 'Updated', '更新日')} <time datetime="${esc(String(date).slice(0, 10))}">${fmtDate(date)}</time></span>` : ''}</p>
+      <p class="art__meta">${author ? `<span>${esc(author.title)}</span>` : ''}${dates}</p>
     </header>
     ${d.img ? `<figure class="art__hero"><img src="${esc(img(d.img))}" alt="" width="1200" height="675" fetchpriority="high" decoding="async"></figure>` : ''}
     <div class="art__cols">
