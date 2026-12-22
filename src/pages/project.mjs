@@ -17,7 +17,7 @@ import { ourProjectUnits } from '../our-projects.mjs';
 import { buildingFaq, mergeFaq } from '../faq.mjs';
 import { consultants } from '../concierge.mjs';
 import { vndHtml, fxNote } from '../fx.mjs';
-import { bedRows, priceTableHtml } from '../price-table.mjs';
+import { bedRows, priceTableHtml, rentId, PAGE_IDS } from '../price-table.mjs';
 import { index } from '../apt-index.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
@@ -71,7 +71,7 @@ export default async function project({ lang, params, rawPath, url }) {
   // Dong chu thich ty gia (dung 1 dong / trang) nam duoi bang; khong co bang thi nam cuoi muc "Can dang trong".
   const fxLine = s.min || s.max ? fxNote(lang) : '';
   const ptab = m.units.length >= 2 ? priceTableHtml(lang, {
-    id: 'rent-by-bedroom', cls: 'dsec', by: 'beds', rows: bedRows(m.units), updated: index()?.built, bedHref: (b) => `#beds-${b}`, after: fxLine,
+    id: rentId(lang), cls: 'dsec', by: 'beds', rows: bedRows(m.units), updated: index()?.built, bedHref: (b) => `#beds-${b}`, after: fxLine,
     heading: t(`Giá thuê ${m.name} theo số phòng ngủ`, `${m.name} rent by number of bedrooms`, `${m.name}の間取り別賃料`),
   }) : '';
 
@@ -96,7 +96,7 @@ export default async function project({ lang, params, rawPath, url }) {
   const svc = servicesHtml(lang, m);
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
-  const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3 }) : { html: '', toc: '' };
+  const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3, reserve: PAGE_IDS }) : { html: '', toc: '' };
   art.html = await fixLinks(art.html, lang); // src/link-fix.mjs
   m.faq = m.faq.filter((q) => !wrongLang(lang, q.q) && !wrongLang(lang, q.a));
   for (const q of m.faq) q.a = await fixLinks(q.a, lang);

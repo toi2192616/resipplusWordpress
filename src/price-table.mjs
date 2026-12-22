@@ -13,6 +13,12 @@ import { num } from './page-parts.mjs';
 import { vndText, fxDateText } from './fx.mjs';
 
 export const MIN_TYPICAL = 5;
+// 22/12/2026: id CO DINH cua bang gia theo ngon ngu -> bai viet, trang quan, tin nhan cua chuyen vien link thang toi duoc
+// (.../vinhomes-metropolis-1#gia-thue). Khong doi cac id nay: da co link tro toi.
+export const RENT_ID = { vi: 'gia-thue', en: 'rent', ja: 'yachin' };
+export const rentId = (lang) => RENT_ID[lang] || RENT_ID.en;
+/** id cua cac khoi tren trang toa nha / trang khu vuc: tieu de trong bai viet Admin khong duoc lay trung (structureArticle reserve). */
+export const PAGE_IDS = [...Object.values(RENT_ID), 'homes', 'viewing'];
 const priceOf = (u) => Number(u.price) || 0;
 const topOf = (u) => Math.max(Number(u.priceTo) || 0, priceOf(u));
 const span = (arr) => { const v = arr.filter((x) => x > 0); return v.length ? [Math.min(...v), Math.max(...v)] : null; };

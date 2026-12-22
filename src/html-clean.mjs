@@ -100,7 +100,7 @@ function headingId(text, n, used) {
  * - chuoi doan "• ..." -> danh sach <ul> that; anh + chu thich nghieng ngay duoi -> <figure>/<figcaption>;
  * - muc luc (2 cap, lui dau dong cap 2) khi co tu 2 tieu de chinh va bai chua tu co muc luc (lien ket "#...").
  */
-export function structureArticle(html, { lang = 'en', base = 2 } = {}) {
+export function structureArticle(html, { lang = 'en', base = 2, reserve = [] } = {}) {
   let s = String(html || '');
   if (!s.trim()) return { html: '', toc: '' };
   let prev;
@@ -110,7 +110,10 @@ export function structureArticle(html, { lang = 'en', base = 2 } = {}) {
   const off = levels.length ? base - Math.min(...levels) : 0;
   if (off) s = s.replace(/<(\/?)h([1-6])\b/gi, (m, c, n) => `<${c}h${Math.min(6, Number(n) + off)}`);
 
-  const used = new Set([...s.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]));
+  // reserve (22/12/2026): id cua cac khoi khac tren trang (vd bang gia #gia-thue). Tieu de bai "Giá thuê" truoc day cung ra id="gia-thue"
+  // -> trung id, link #gia-thue nhay sai cho. Tieu de trung se thanh "gia-thue-2"; id Admin tu dat ma trung cung bi doi.
+  const held = new Set(reserve);
+  const used = new Set([...held, ...[...s.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1])]);
   const items = [];
   let n = 0;
   s = s.replace(/<h([1-6])\b([^>]*)>([\s\S]*?)<\/h\1>/gi, (m, lv, attrs, inner) => {
@@ -119,6 +122,7 @@ export function structureArticle(html, { lang = 'en', base = 2 } = {}) {
     if (!plainText(text).trim()) return '';
     n++;
     let id = (attrs.match(/\sid\s*=\s*["']([^"']+)["']/i) || [])[1];
+    if (id && held.has(id)) { attrs = attrs.replace(/\sid\s*=\s*["'][^"']*["']/i, ''); id = ''; }
     if (!id) { id = headingId(text, n, used); attrs += ` id="${id}"`; }
     items.push({ lv: Number(lv), id, text });
     return `<h${lv}${attrs}>${x}</h${lv}>`;

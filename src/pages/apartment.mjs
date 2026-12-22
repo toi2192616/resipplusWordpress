@@ -53,7 +53,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
   const svc = servicesHtml(lang, m);
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   // Mo ta toa nha: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
-  const about = m.about && !wrongLang(lang, m.about) ? structureArticle(m.about, { lang, base: 3 }) : { html: '', toc: '' };
+  const about = m.about && !wrongLang(lang, m.about) ? structureArticle(m.about, { lang, base: 3, reserve: ['homes', 'viewing'] }) : { html: '', toc: '' };
   about.html = await fixLinks(about.html, lang); // src/link-fix.mjs
   const subject = `${m.name}${m.floor ? ' – ' + t(`tầng ${m.floor}`, `floor ${m.floor}`, `${m.floor}階`) : ''} (ID ${m.id})`;
 

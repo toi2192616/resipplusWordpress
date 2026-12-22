@@ -21,7 +21,7 @@ import { HANOI } from '../api.mjs';
 import { LIGHT } from '../theme.mjs';
 import { vndOn, fxNote } from '../fx.mjs';
 import { filterItems } from '../apt-index.mjs';
-import { bedRows, districtRows, groupStats, priceTableHtml } from '../price-table.mjs';
+import { bedRows, districtRows, groupStats, priceTableHtml, rentId, PAGE_IDS } from '../price-table.mjs';
 import { wrongLang } from '../detail-parts.mjs';
 import { priorityIn, priorityHtml } from '../priority-buildings.mjs';
 
@@ -102,7 +102,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const counts = districtCounts(f);
   // Bai viet Admin: H2 "Ve <khu vuc>" + muc luc (neo toi tung tieu de, cap 2 lui dau dong) luon hien; than bai trong <details>.
   // Tieu de trong bai ha mot cap (H2 -> H3) de nam duoi H2 cua muc nay: H1 trang -> H2 muc -> H3/H4 bai viet.
-  const art = structureArticle(cleanHtml(ds?.content || ''), { lang, base: 3 });
+  const art = structureArticle(cleanHtml(ds?.content || ''), { lang, base: 3, reserve: PAGE_IDS });
   art.html = await fixLinks(art.html, lang); // link cu / sai ngon ngu trong bai Admin -> URL chuan (src/link-fix.mjs)
   const areaName = String(ds?.subTitle || '').trim();
   const artHead = areaName ? t(`Về ${areaName}`, `About ${areaName}`, `${areaName}について`) : t('Về khu vực này', 'About this area', 'このエリアについて');
@@ -139,7 +139,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
       : place
       ? t(`Giá thuê căn hộ ${place.replace(/^(Quận|Huyện|Thị xã)\b/, (x) => x.toLowerCase())} theo ${by}`, `Apartment rents in ${place} by ${by}`, `${place}の${by}賃料相場`)
       : label ? t(`${label}: giá thuê theo ${by}`, `${label}: rents by ${by}`, `${label}：${by}の賃料相場`) : t(`Giá thuê theo ${by}`, `Rents by ${by}`, `${by}の賃料相場`);
-    ptab = priceTableHtml(lang, { id: 'rent-table', cls: 'finder__ptab', hClass: 'finder__article-h', by: byDistrict ? 'district' : 'beds', typical: true, rows: ptRows, total: ptAll, updated: aptIndex()?.built, heading, after: fxn });
+    ptab = priceTableHtml(lang, { id: rentId(lang), cls: 'finder__ptab', hClass: 'finder__article-h', by: byDistrict ? 'district' : 'beds', typical: true, rows: ptRows, total: ptAll, updated: aptIndex()?.built, heading, after: fxn });
   }
   // 22/12: trang QUAN (pham vi dung 1 quan) -> khoi "Toa nha duoc tim nhieu" tro thang trang du an cua toa uu tien trong quan (data/priority-buildings.json).
   const tSlug = scope.districts && scope.districts.size === 1 && !scope.pids && !scope.beds && !scope.type && !scope.box ? [...scope.districts][0] : '';

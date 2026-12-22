@@ -142,7 +142,8 @@ body.pg-finder { overflow: hidden; }
 .style-day .tops__h, .style-day .tops__l small { color: var(--silver); }
 .style-day .finder__panel .tops__l a { background: transparent; color: #fff; border-color: var(--line-dk); }
 /* ---- Bang gia theo so phong ngu (src/price-table.mjs, 22/12): bang that; khung hep hon 560px thi moi dong thanh 1 khoi nhan - gia tri */
-.ptab { container-type: inline-size; }
+.ptab { container-type: inline-size; scroll-margin-top: calc(var(--hdr) + 12px); } /* link #gia-thue / #rent / #yachin: khong bi thanh dau trang che */
+@media (min-width: 1025px) { .finder__ptab { scroll-margin-top: 16px; } }
 .finder__ptab { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
 .ptab__box { overflow-x: auto; }
 .ptable { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
