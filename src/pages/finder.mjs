@@ -23,6 +23,7 @@ import { vndOn, fxNote } from '../fx.mjs';
 import { filterItems } from '../apt-index.mjs';
 import { bedRows, districtRows, groupStats, priceTableHtml } from '../price-table.mjs';
 import { wrongLang } from '../detail-parts.mjs';
+import { priorityIn, priorityHtml } from '../priority-buildings.mjs';
 
 const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/gi, '/');
 
@@ -140,6 +141,9 @@ export default async function finder({ lang, params, query, url, rawPath }) {
       : label ? t(`${label}: giá thuê theo ${by}`, `${label}: rents by ${by}`, `${label}：${by}の賃料相場`) : t(`Giá thuê theo ${by}`, `Rents by ${by}`, `${by}の賃料相場`);
     ptab = priceTableHtml(lang, { id: 'rent-table', cls: 'finder__ptab', hClass: 'finder__article-h', by: byDistrict ? 'district' : 'beds', typical: true, rows: ptRows, total: ptAll, updated: aptIndex()?.built, heading, after: fxn });
   }
+  // 22/12: trang QUAN (pham vi dung 1 quan) -> khoi "Toa nha duoc tim nhieu" tro thang trang du an cua toa uu tien trong quan (data/priority-buildings.json).
+  const tSlug = scope.districts && scope.districts.size === 1 && !scope.pids && !scope.beds && !scope.type && !scope.box ? [...scope.districts][0] : '';
+  const topsHtml = tSlug ? priorityHtml(lang, priorityIn(tSlug, lang), dName(tSlug, lang, areaName)) : '';
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
   // Giao dien sang (src/theme.mjs): ban do luon nen sang -> tat script nay va nut "Thu kieu" (giu code de bat lai khi PP_THEME=dark).
@@ -152,6 +156,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
       ${intro ? `<p class="finder__intro">${esc(clip(intro, 320))}</p>` : ''}
     </div>
     ${filtersHtml(lang, f, { action: base, districtCounts: counts, lockDistrict, districtHref })}
+    ${topsHtml}
     <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
     <div class="finder__results" data-results>${resultsHtml(lang, f, r, base)}</div>
     ${ptab || fxn}

@@ -1,0 +1,15 @@
+{
+ "_note": "Toa nha uu tien (22/12/2026). Trang QUAN hien khoi 'Toa nha duoc tim nhieu' tro thang trang DU AN cua cac toa thuoc quan do. Sua danh sach nay (id = ma du an trong Admin, thu tu = thu tu hien) roi khoi dong lai web. 'name' chi de nguoi sua de doc va dung khi toa chua co can dang trong. Xem src/priority-buildings.mjs.",
+ "buildings": [
+  { "id": 80, "name": "Lotte The Residence Hanoi" },
+  { "id": 1, "name": "Vinhomes Metropolis" },
+  { "id": 203, "name": "PentStudio Tây Hồ" },
+  { "id": 3, "name": "Times City" },
+  { "id": 35, "name": "Vinhomes Skylake" },
+  { "id": 280, "name": "The Authentic" },
+  { "id": 927, "name": "The Five Residences Hanoi" },
+  { "id": 45, "name": "Elegant Suites Westlake" },
+  { "id": 15, "name": "Ciputra Apartment Hanoi" },
+  { "id": 742, "name": "Grandeur Palace Giảng Võ" }
+ ]
+}
