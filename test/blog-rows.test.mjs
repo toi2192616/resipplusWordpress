@@ -2,7 +2,7 @@
 // Du lieu gia lap theo dung dang Blogs/GetDetail tra ve ngay 22/12/2026.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { translationTarget, isChildPost, noteChildPost } from '../src/blog-rows.mjs';
+import { translationTarget, isChildPost, noteChildPost, isTranslationRow } from '../src/blog-rows.mjs';
 
 const PARENTS = {
   109: { id: 109, idParent: null, lang: null, title: 'Phố Nhật ở Hà Nội', aliasVi: 'Top-3-khu-vuc-co-cong-dong-nguoi-Nhat-sinh-song-tai-Ha-Noi', aliasEn: 'top-3-areas-with-japanese-community-living-in-Hanoi', aliasJa: 'top-3-areas-with-japanese-community-living-in-Hanoi' },
@@ -50,6 +50,12 @@ test('API loi khi hoi bai goc -> bao tam ngung, khong 404 va khong 301 nham', as
   assert.deepEqual(await translationTarget(row(500, 109, 'ja'), 500, async () => undefined), { unavailable: true });
   // API tra nham bai khac -> 404 chu khong chuyen huong toi bai sai
   assert.deepEqual(await translationTarget(row(501, 109, 'ja'), 501, async () => PARENTS[229]), { notFound: true });
+});
+
+test('danh sach bai viet: dong ban dich bi loc, bai goc (idParent null / 0) giu nguyen', () => {
+  const list = [{ id: 283, idParent: null }, { id: 236, idParent: 0 }, { id: 117, idParent: 109, lang: 'ja' }, { id: 263, idParent: '229' }, { id: 50, idParent: 50 }, { id: 8 }];
+  assert.deepEqual(list.filter((x) => !isTranslationRow(x)).map((x) => x.id), [283, 236, 50, 8]);
+  assert.equal(isTranslationRow(null), false);
 });
 
 test('ghi nho id dong con: chi nhan so duong', () => {

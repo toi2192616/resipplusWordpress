@@ -6,6 +6,9 @@
 // Ham thuan (khong goi API truc tiep) -> test/blog-rows.test.mjs.
 import { paths, LANGS } from './i18n.mjs';
 
+/** Muc trong danh sach bai viet (Blogs/GetIndex.listBlog, GetDetail.listLQ) la DONG BAN DICH cua bai khac -> khong hien (link toi no chi 301). */
+export const isTranslationRow = (x) => { const p = Number(x?.idParent) || 0; return p > 0 && p !== Number(x.id); };
+
 // id dong con da gap (trong bo nho): src/sitemap.mjs bo URL co id nay khoi sitemap_posts neu Admin lo liet ke.
 const childIds = new Set();
 export const noteChildPost = (id) => { const n = Number(id); if (n > 0) childIds.add(n); };

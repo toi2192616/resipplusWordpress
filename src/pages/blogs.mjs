@@ -6,6 +6,7 @@ import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, ldPage } from '../seo.mjs';
 import { getBlogs } from '../api.mjs';
 import { pagination, unavailableBody, icon } from '../page-parts.mjs';
+import { isTranslationRow } from '../blog-rows.mjs';
 
 const SEO = {
   vi: ['Tin Tức, Cẩm Nang Thuê Căn Hộ Tại Hà Nội | Property Plus', 'Cẩm nang thuê căn hộ và sinh sống tại Hà Nội: thủ tục nhập cảnh, tạm trú cho người nước ngoài, khu vực nên ở, ăn uống, mua sắm và văn hóa Việt Nam.'],
@@ -27,7 +28,8 @@ export default async function blogs({ lang, query }) {
 
   const cats = (r.listCatalog || []).filter((c) => c.id && c.nameCatalog);
   const curCat = cats.find((c) => String(c.id) === catalogid);
-  const list = (r.listBlog || []).filter((x) => x.id && x.alias && x.title).map((x) => ({ ...x, title: cleanTitle(x.title), subTitle: cleanTitle(x.subTitle) === cleanTitle(x.title) ? '' : String(x.subTitle || '').trim() }));
+  // 22/12/2026: dong ban dich (idParent > 0) khong duoc hien trong danh sach - hien Admin khong tra dong nao nhu vay, day la chot chan.
+  const list = (r.listBlog || []).filter((x) => x.id && x.alias && x.title && !isTranslationRow(x)).map((x) => ({ ...x, title: cleanTitle(x.title), subTitle: cleanTitle(x.subTitle) === cleanTitle(x.title) ? '' : String(x.subTitle || '').trim() }));
   const feature = page === 1 && !catalogid && list.length ? list.shift() : null;
   const card = (x, i) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}">
     <span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy"${i < 4 ? ' data-keep' : ''} decoding="async">` : ''}</span>

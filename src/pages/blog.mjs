@@ -12,7 +12,7 @@ import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { LINE_URL, contactPhone } from '../detail-parts.mjs';
 import { cleanTitle } from './blogs.mjs';
-import { translationTarget } from '../blog-rows.mjs';
+import { translationTarget, isTranslationRow } from '../blog-rows.mjs';
 
 /** Doan <p> dau tien du dai lam mo ta (bo muc luc), cat o cuoi cau. */
 function excerpt(html, lang) {
@@ -62,7 +62,7 @@ export default async function blog({ lang, params, url }) {
   const pub = day(d.dateCreate), upd = day(d.dateUpdate);
   const stamp = (label, x) => `<span>${label} <time datetime="${esc(x)}">${fmtDate(x)}</time></span>`;
   const dates = (pub ? stamp(t('Đăng', 'Published', '公開日'), pub) : '') + (upd && upd !== pub && (!pub || upd > pub) ? stamp(t('Cập nhật', 'Updated', '更新日'), upd) : '');
-  const related = (r.listLQ || []).filter((x) => x.id && x.alias && x.id !== id).slice(0, 4);
+  const related = (r.listLQ || []).filter((x) => x.id && x.alias && x.id !== id && !isTranslationRow(x)).slice(0, 4);
   const cat = r.catalog?.id ? r.catalog : null;
   const author = d.dataModel?.title ? d.dataModel : null;
   const phone = await contactPhone(lang);
