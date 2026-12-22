@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { getHeader } from './api.mjs';
 import { paths } from './i18n.mjs';
 import { redirectKey } from './api.mjs';
+import { unitsOfProject, projectPath, sitemapProjectPath } from './apt-index.mjs';
+import { projectNoindex } from './project-robots.mjs';
+import { junkAlias } from './util.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 let fallback = null;
@@ -22,6 +25,18 @@ const MERGED = new Map([
 ]);
 const merged = (href) => MERGED.get(redirectKey(href)) || href;
 
+// 22/12/2026 (quet SEO site that): menu 'Khu do thi & toa nha pho bien' + the luxury o trang chu tro toi trang TONG QUAN (loai 4),
+// ma trang do da canonical ve trang du an (models.landingProjectCanon) -> 23 link x moi trang x 3 ngon ngu deu vao URL khong chinh tac
+// (audit C002: 70 trang 200 + canonical khac). Link thang toi trang du an (cung dieu kien voi landingProjectCanon); chua biet URL du an
+// (chi muc chua nap) hoac du an dang noindex -> giu link tong quan nhu cu.
+function projectHref(lang, x) {
+  const pid = Number(x?.idApi) || Number(x?.project?.projectId) || Number(x?.externalID) || 0; // idApi = ma du an (nhu landingProjectCanon); externalID thuong rong
+  if (pid <= 0 || String(x?.loai) !== '4' || x?.isIndex === false || projectNoindex(lang, pid) === true) return '';
+  const u0 = unitsOfProject(pid)[0];
+  const path = u0 ? projectPath(u0, lang) : sitemapProjectPath(pid, lang);
+  return path && !path.split('/').some((s, i) => i > 2 && junkAlias(s)) ? path : '';
+}
+
 const cache = new Map(); // lang -> { t, v }
 
 /** { districts[], kinds[], rooms[], buildings[], luxury[] } - moi muc { label, href, alias, img? } */
@@ -35,7 +50,8 @@ export async function getNav(lang) {
     const alias = String(x?.alias || '').trim();
     const label = String((labelKey === 'project' ? x?.project?.projectName || x?.subTitle : x?.[labelKey]) || '').trim();
     if (!alias || !label) return null;
-    return { label, alias, href: merged(p.landing('ha-noi', alias)), img: x.img || '', title: String(x.title || '').trim(), pid: Number(x.externalID) || 0 };
+    const href = labelKey === 'project' && projectHref(lang, x) || merged(p.landing('ha-noi', alias));
+    return { label, alias, href, img: x.img || '', title: String(x.title || '').trim(), pid: Number(x.externalID) || 0 };
   };
   const list = (key, labelKey) => ((h[key]?.length ? h[key] : f[key]) || []).map((x) => item(x, labelKey)).filter(Boolean);
   const v = {
