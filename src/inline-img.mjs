@@ -12,11 +12,18 @@ export const INLINE_NAME = /^[a-f0-9]{32}\.(jpg|png|gif|webp)$/;
 const EXT = { jpeg: 'jpg', jpg: 'jpg', png: 'png', gif: 'gif', webp: 'webp' };
 const MIN_CHARS = 2048; // anh rat nho (icon, dau cham) -> giu nguyen trong HTML
 
-/** [rong, cao] doc tu dau file JPEG/PNG/GIF; khong doc duoc -> null. */
+/** [rong, cao] doc tu dau file JPEG/PNG/GIF/WebP; khong doc duoc -> null. */
 export function imageSize(b) {
   try {
     if (b[0] === 0x89 && b.toString('ascii', 1, 4) === 'PNG') return [b.readUInt32BE(16), b.readUInt32BE(20)];
     if (b.toString('ascii', 0, 3) === 'GIF') return [b.readUInt16LE(6), b.readUInt16LE(8)];
+    // WebP (22/12/2026, anh Admin moi co the la .webp - src/img-size.mjs): RIFF....WEBP + khoi VP8 / VP8L / VP8X
+    if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+      const k = b.toString('ascii', 12, 16);
+      if (k === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+      if (k === 'VP8L') return [1 + (((b[22] & 0x3F) << 8) | b[21]), 1 + (((b[24] & 0x0F) << 10) | (b[23] << 2) | ((b[22] & 0xC0) >> 6))];
+      if (k === 'VP8 ') return [b.readUInt16LE(26) & 0x3FFF, b.readUInt16LE(28) & 0x3FFF];
+    }
     if (b[0] === 0xFF && b[1] === 0xD8) {
       let i = 2;
       while (i + 9 < b.length) {

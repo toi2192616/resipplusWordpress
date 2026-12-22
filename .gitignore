@@ -18,3 +18,5 @@ data/inline-img/
 runtime/
 # Trang du an nao dang noindex (src/project-robots.mjs), server tu ghi khi trang du an duoc mo + khi sitemap hoi truoc
 data/project-robots.json
+# Kich thuoc anh Admin trong bai (src/img-size.mjs), server tu do va ghi
+data/img-size.json

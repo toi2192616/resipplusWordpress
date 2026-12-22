@@ -1,6 +1,7 @@
 // Lam sach HTML tu CKEditor (mo ta toa nha, bai viet SEO): bo script/style/iframe/form, thuoc tinh on*, url javascript:, chuan hoa anh.
 import { ADMIN } from './util.mjs';
 import { extractInlineImages } from './inline-img.mjs';
+import { knownImgSize } from './img-size.mjs';
 
 const SITE = /^https?:\/\/(?:www\.)?propertyplus\.com\.vn(?=\/|$)/i;
 
@@ -29,7 +30,12 @@ export function cleanHtml(html) {
   // Anh Admin ghi nham ten mien web ("https://propertyplus.com.vn/Files/...", vd. trang Chinh sach) -> 404 ca tren web chinh; file nam o Admin.
   s = s.replace(/(<img\b[^>]*?\ssrc\s*=\s*)("|')https?:\/\/(?:www\.)?propertyplus\.com\.vn\/(Files\/[^"']+)\2/gi, (m, pre, q, u) => `${pre}${q}${ADMIN}/${u}${q}`);
   // (bo ca dau "/" tu dong cua <img ... />, neu khong thanh <img ... / loading=...>)
-  s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => `<img${attrs.replace(/\s(width|height|loading|decoding)\s*=\s*("[^"]*"|'[^']*'|\d+|[a-z]+)/gi, '').replace(/\s*\/\s*$/, '')}${/\salt\s*=/i.test(attrs) ? '' : ` alt="${altFromSrc(attrs)}"`} loading="lazy" decoding="async">`);
+  // 22/12/2026 (site-audit A002): anh Admin da do duoc kich thuoc that (src/img-size.mjs) -> them width/height, het nhay bo cuc.
+  s = s.replace(/<img\b([^>]*)>/gi, (m, attrs) => {
+    const a = attrs.replace(/\s(width|height|loading|decoding)\s*=\s*("[^"]*"|'[^']*'|\d+|[a-z]+)/gi, '').replace(/\s*\/\s*$/, '');
+    const wh = knownImgSize((/\ssrc\s*=\s*("([^"]*)"|'([^']*)')/i.exec(a) || [])[2] || '');
+    return `<img${a}${/\salt\s*=/i.test(attrs) ? '' : ` alt="${altFromSrc(attrs)}"`}${wh ? ` width="${wh[0]}" height="${wh[1]}"` : ''} loading="lazy" decoding="async">`;
+  });
   // Anh base64 dan thang trong bai -> file rieng /media/i/... (HTML nhe, anh tai luoi), xem src/inline-img.mjs.
   s = extractInlineImages(s);
   // Lien ket noi bo (propertyplus.vn) -> duong dan tuong doi, mo cung tab (giu suc manh lien ket noi bo);
