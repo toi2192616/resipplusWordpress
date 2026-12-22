@@ -7,7 +7,7 @@ import { tFor, paths, parseAliasId } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
 import { getBlog } from '../api.mjs';
-import { cleanArticle } from '../html-clean.mjs';
+import { cleanArticle, structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { LINE_URL, contactPhone } from '../detail-parts.mjs';
@@ -53,7 +53,10 @@ export default async function blog({ lang, params, url }) {
   const canonical = p.blog(want, id);
   const alts = Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, aliasOf(l) ? paths(l).blog(aliasOf(l), id) : '']).filter(([, v]) => v));
 
-  const content = await fixLinks(cleanArticle(d.content), lang); // src/link-fix.mjs
+  // 23/12/2026: bai co tu 4 tieu de cap cao nhat -> muc luc gon dau bai (toi da 6 muc mo san, nhieu hon thi thu lai 1 dong). Chi gan id cho
+  // tieu de + sinh muc luc, khong doi trinh bay bai (base: null, tidy: false).
+  const st = structureArticle(await fixLinks(cleanArticle(d.content), lang), { lang, base: null, tidy: false, tocMin: 4, tocDepth: 1, fold: 6, reserve: ['rel-h', 'areas-h'] });
+  const content = st.html;
   const title = cleanTitle(d.title);
   const sub = cleanTitle(d.subTitle) === title ? '' : String(d.subTitle || '').trim();
   // 22/12/2026 (site-audit J007): ngay chi hien khi Admin co du lieu (42/64 bai VI khong co ngay - khong bia). Truoc day luon ghi
@@ -84,7 +87,7 @@ export default async function blog({ lang, params, url }) {
     </header>
     ${d.img ? `<figure class="art__hero"><img src="${esc(img(d.img))}" alt="" width="1200" height="675" fetchpriority="high" decoding="async"></figure>` : ''}
     <div class="art__cols">
-      <div class="prose art__body">${content}</div>
+      <div class="prose art__body">${st.toc}${content}</div>
       <aside class="art__aside" aria-label="${t('Tìm căn hộ', 'Find a home', 'お部屋探し')}">
         <div class="dcard">
           <p class="dcard__h">${t('Đang tìm căn hộ ở Hà Nội?', 'Looking for a home in Hanoi?', 'ハノイでお部屋をお探しですか？')}</p>

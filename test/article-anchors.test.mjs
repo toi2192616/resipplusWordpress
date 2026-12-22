@@ -46,3 +46,44 @@ test('muc luc: co tu 2 tieu de cap cao nhat (bai 4 tieu de tro len luon co), moi
   assert.match(structureArticle('<h2>One</h2><p>a</p><h2>Two</h2><p>b</p>', { lang: 'en' }).toc, />Contents</);
   assert.match(structureArticle('<h2>一</h2><p>a</p><h2>二</h2><p>b</p>', { lang: 'ja' }).toc, />目次</);
 });
+
+// 23/12/2026: muc luc gon cho bai blog - tu 4 tieu de cap cao nhat, chi cap do, dang <details>; khong doi trinh bay bai.
+const BLOG = '<p><span style="color:#c00">Mở bài</span></p><h2>Một</h2><p>&bull; a</p><p>&bull; b</p><h3>Con của một</h3><p>x</p><h2>Hai</h2><p>b</p><h2>Ba</h2><p>c</p><h2>Bốn</h2><p>d</p>';
+const BLOG_OPT = { lang: 'vi', base: null, tidy: false, tocMin: 4, tocDepth: 1, fold: 6, reserve: ['rel-h', 'areas-h'] };
+
+test('bai blog: muc luc chi gom tieu de cap cao nhat, mo san khi <= 6 muc, moi muc tro toi id co that', () => {
+  const r = structureArticle(BLOG, BLOG_OPT);
+  assert.match(r.toc, /^<nav class="toc toc--fold" aria-label="Mục lục" data-toc><details open><summary class="toc__h">Mục lục<span class="toc__n">4<\/span><\/summary><ol class="toc__l">/);
+  const links = [...r.toc.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(links, ['mot', 'hai', 'muc-4', 'bon']); // khong co "con-cua-mot"; tieu de qua ngan ("Ba") lay id theo so thu tu
+  for (const id of links) assert.ok(r.html.includes(`<h2 id="${id}">`), id);
+  assert.match(r.html, /<h3 id="con-cua-mot">Con của một<\/h3>/); // tieu de con van co id de link toi
+});
+
+test('bai blog: khong doi trinh bay (giu <span>, gach dau dong, cap tieu de)', () => {
+  const r = structureArticle(BLOG, BLOG_OPT);
+  assert.ok(r.html.includes('<span style="color:#c00">Mở bài</span>'));
+  assert.ok(r.html.includes('<p>&bull; a</p><p>&bull; b</p>'));
+  const h3top = structureArticle('<h3>A</h3><p>1</p><h3>B</h3><p>2</p><h3>C</h3><p>3</p><h3>D</h3><p>4</p>', BLOG_OPT);
+  assert.match(h3top.html, /^<h3 id="muc-1">A<\/h3>/); // khong bi nang len h2
+  assert.equal((h3top.toc.match(/<li>/g) || []).length, 4);
+});
+
+test('bai blog: duoi 4 tieu de khong co muc luc; tren 6 muc thi thu lai; bai da tu co link # thi khong them', () => {
+  assert.equal(structureArticle('<h2>Một</h2><p>a</p><h2>Hai</h2><p>b</p><h2>Ba</h2><p>c</p>', BLOG_OPT).toc, '');
+  const many = structureArticle(Array.from({ length: 9 }, (_, i) => `<h2>Mục số ${'abcdefghi'[i]}</h2><p>x</p>`).join(''), BLOG_OPT);
+  assert.match(many.toc, /<details><summary class="toc__h">Mục lục<span class="toc__n">9<\/span>/);
+  assert.equal((many.toc.match(/<li>/g) || []).length, 9);
+  assert.equal(structureArticle('<p><a href="#x">nhảy</a></p>' + BLOG, BLOG_OPT).toc, '');
+  assert.match(structureArticle(BLOG, { ...BLOG_OPT, lang: 'ja' }).toc, /aria-label="目次"/);
+  assert.match(structureArticle(BLOG, { ...BLOG_OPT, lang: 'en' }).toc, /<summary class="toc__h">Contents</);
+});
+
+test('trang toa nha / khu vuc: mac dinh van nhu cu (nav mo san, 2 cap, go span, doi gach dau dong)', () => {
+  const r = structureArticle(BLOG, { lang: 'vi', base: 3 });
+  assert.match(r.toc, /^<nav class="toc" aria-labelledby="toc-h" data-toc><p class="toc__h" id="toc-h">Mục lục<\/p>/);
+  assert.ok(r.toc.includes('href="#con-cua-mot"'));
+  assert.ok(!r.html.includes('<span'));
+  assert.ok(r.html.includes('<ul><li>a</li><li>b</li></ul>'));
+  assert.match(r.html, /<h3 id="mot">Một<\/h3>/);
+});

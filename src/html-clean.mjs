@@ -100,14 +100,18 @@ function headingId(text, n, used) {
  * - chuoi doan "• ..." -> danh sach <ul> that; anh + chu thich nghieng ngay duoi -> <figure>/<figcaption>;
  * - muc luc (2 cap, lui dau dong cap 2) khi co tu 2 tieu de chinh va bai chua tu co muc luc (lien ket "#...").
  */
-export function structureArticle(html, { lang = 'en', base = 2, reserve = [] } = {}) {
+// 23/12/2026 - tuy chon cho BAI BLOG (mac dinh = hanh vi cu cua trang toa nha / trang khu vuc):
+//   base: null  -> khong doi cap tieu de;  tidy: false -> khong go <span>, khong doi gach dau dong / chu thich anh (bai blog giu nguyen trinh bay);
+//   tocMin: so tieu de cap cao nhat toi thieu de co muc luc (mac dinh 2);  tocDepth: 1 = chi cap cao nhat, 2 = them cap ke (mac dinh);
+//   fold: so -> muc luc dang <details> gon: mo san khi so muc <= fold, nhieu hon thi thu lai con 1 dong (khong day bai xuong qua xa tren dien thoai).
+export function structureArticle(html, { lang = 'en', base = 2, reserve = [], tidy = true, tocMin = 2, tocDepth = 2, fold = 0 } = {}) {
   let s = String(html || '');
   if (!s.trim()) return { html: '', toc: '' };
   let prev;
-  do { prev = s; s = s.replace(/<span\b(?![^>]*\bid\s*=)[^>]*>((?:(?!<\/?span\b)[\s\S])*)<\/span>/gi, '$1'); } while (s !== prev);
+  if (tidy) do { prev = s; s = s.replace(/<span\b(?![^>]*\bid\s*=)[^>]*>((?:(?!<\/?span\b)[\s\S])*)<\/span>/gi, '$1'); } while (s !== prev);
 
   const levels = [...s.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
-  const off = levels.length ? base - Math.min(...levels) : 0;
+  const off = levels.length && base ? base - Math.min(...levels) : 0;
   if (off) s = s.replace(/<(\/?)h([1-6])\b/gi, (m, c, n) => `<${c}h${Math.min(6, Number(n) + off)}`);
 
   // reserve (22/12/2026): id cua cac khoi khac tren trang (vd bang gia #gia-thue). Tieu de bai "Giá thuê" truoc day cung ra id="gia-thue"
@@ -129,22 +133,24 @@ export function structureArticle(html, { lang = 'en', base = 2, reserve = [] } =
   });
 
   const BUL = /<p[^>]*>\s*(?:&bull;|•|&#8226;)(?:&nbsp;|\s)*((?:(?!<\/p>)[\s\S])*)<\/p>/.source;
-  s = s.replace(new RegExp(`(?:${BUL}\\s*){2,}`, 'gi'), (block) => `<ul>${[...block.matchAll(new RegExp(BUL, 'gi'))].map((m) => `<li>${m[1].trim()}</li>`).join('')}</ul>\n`);
+  if (tidy) s = s.replace(new RegExp(`(?:${BUL}\\s*){2,}`, 'gi'), (block) => `<ul>${[...block.matchAll(new RegExp(BUL, 'gi'))].map((m) => `<li>${m[1].trim()}</li>`).join('')}</ul>\n`);
   // (anh co the nam trong <em>/<strong> thua cua CKEditor, hoac trong mot lien ket - giu lien ket)
-  s = s.replace(/<p[^>]*>\s*(?:<(?:em|i|strong|b)>\s*)*((?:<a\b[^>]*>\s*)?<img\b[^>]*>(?:\s*<\/a>)?)\s*(?:<\/(?:em|i|strong|b)>\s*)*<\/p>\s*<p[^>]*>\s*<(em|i)>((?:(?!<\/?(?:p|em|i|img)\b)[\s\S]){1,240})<\/\2>\s*<\/p>/gi, (m, img, tag, cap) => `<figure>${img}<figcaption>${cap.trim()}</figcaption></figure>`);
+  if (tidy) s = s.replace(/<p[^>]*>\s*(?:<(?:em|i|strong|b)>\s*)*((?:<a\b[^>]*>\s*)?<img\b[^>]*>(?:\s*<\/a>)?)\s*(?:<\/(?:em|i|strong|b)>\s*)*<\/p>\s*<p[^>]*>\s*<(em|i)>((?:(?!<\/?(?:p|em|i|img)\b)[\s\S]){1,240})<\/\2>\s*<\/p>/gi, (m, img, tag, cap) => `<figure>${img}<figcaption>${cap.trim()}</figcaption></figure>`);
 
   let toc = '';
   const top = items.length ? Math.min(...items.map((i) => i.lv)) : 0;
   const tops = items.filter((i) => i.lv === top).length;
-  if (tops >= 2 && !/<a\b[^>]*href\s*=\s*["']#/i.test(s)) {
+  if (tops >= Math.max(2, tocMin) && !/<a\b[^>]*href\s*=\s*["']#/i.test(s)) {
     const tree = [];
-    for (const it of items.filter((i) => i.lv <= top + 1)) {
+    for (const it of items.filter((i) => i.lv <= top + (tocDepth > 1 ? 1 : 0))) {
       if (it.lv === top || !tree.length) tree.push({ ...it, kids: [] });
       else tree[tree.length - 1].kids.push(it);
     }
     const li = (it) => `<li><a href="#${it.id}">${it.text}</a>${it.kids && it.kids.length ? `<ol class="toc__l">${it.kids.map(li).join('')}</ol>` : ''}</li>`;
     const label = lang === 'vi' ? 'Mục lục' : lang === 'ja' ? '目次' : 'Contents';
-    toc = `<nav class="toc" aria-labelledby="toc-h" data-toc><p class="toc__h" id="toc-h">${label}</p><ol class="toc__l">${tree.map(li).join('')}</ol></nav>`;
+    toc = fold > 0
+      ? `<nav class="toc toc--fold" aria-label="${label}" data-toc><details${tree.length <= fold ? ' open' : ''}><summary class="toc__h">${label}<span class="toc__n">${tree.length}</span></summary><ol class="toc__l">${tree.map(li).join('')}</ol></details></nav>`
+      : `<nav class="toc" aria-labelledby="toc-h" data-toc><p class="toc__h" id="toc-h">${label}</p><ol class="toc__l">${tree.map(li).join('')}</ol></nav>`;
   }
   return { html: s, toc };
 }
