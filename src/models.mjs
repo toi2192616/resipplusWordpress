@@ -9,6 +9,7 @@ import { cleanHtml } from './html-clean.mjs';
 import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
+import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
 
 // Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
 export const FACILITY = {
@@ -59,6 +60,15 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   // Can da tich "Can cua chung toi" khong co trong chi muc (API an khoi tim kiem) -> lay tu lan quet cua trang Du an cua chung toi
   const ticked = !!a.isOurApartment;
   const it = unitById(id) || ourUnit(id);
+  // 23/12/2026: can da NGUNG DANG WEB (trang thai khac "dang dang" + khong tich "cua chung toi" + khong co trong chi muc - du ca ba) ->
+  // 301 ve trang toa nha cung ngon ngu, khong biet toa thi 410. Truoc day van 200, index, va lo ghi chu noi bo. src/unit-listing.mjs.
+  if (isDelisted(a, { ticked, inIndex: !!it })) {
+    const out = await delistedOutcome(lang, a, {
+      firstUnit: (pid) => unitsOfProject(pid)[0] || null, projectPath, sitemapPath: sitemapProjectPath, root: ROOT[lang],
+      projectExists: async (l, pid) => { const pr = await getProject(l, pid); if (pr === undefined) return undefined; const pd = pr?.projectDetail; return !!pd?.projectId && Number(pd.projectResiType) !== 3; },
+    });
+    return out.redirect ? { redirect: out.redirect } : { status: out.status };
+  }
   // Dang chuan: duong dan trong chi muc (alias EN cho en/ja, alias VI cho vi). Khong co trong chi muc -> tu API.
   let canonical = it ? aptPath(it, lang) : '';
   if (!canonical) {
@@ -89,7 +99,8 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     photos: photosOf(a.photoList, a.photoList2, name),
     included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
     near: nearby(a.specialLocationList, lat, lng, lang),
-    about: cleanHtml(a.projectDesc || a.description || ''),
+    // description cua can chi cong khai khi can dang dang web (voi can khac do la ghi chu noi bo) - publicDescription, src/unit-listing.mjs
+    about: cleanHtml(a.projectDesc || publicDescription(a) || ''),
     video: String(a.videoUrl || '').trim(),
     videoMobile: String(a.videoUrlMobile || '').trim(),
     consultants: (d.listUser || []).map((u) => ({ name: String(u.title || '').trim(), role: String(u.content || '').trim(), photo: img(u.img) })).filter((u) => u.name),

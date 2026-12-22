@@ -21,6 +21,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
   const m = await apartmentModel(lang, params, safeDecode(rawPath));
   if (m.redirect) return { redirect: m.redirect + url.search };
   if (m.status === 503) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
+  if (m.status === 410) return (await import('./notfound.mjs')).default({ lang, gone: 'unit' }); // can da ngung dang, khong biet toa (src/unit-listing.mjs)
   if (m.status !== 200) return (await import('./notfound.mjs')).default({ lang });
 
   const [nav, phone, team] = await Promise.all([getNav(lang), contactPhone(lang), consultants(lang).catch(() => null)]);
