@@ -3,7 +3,7 @@
 // Chay tren chi muc (src/apt-index.mjs); chi muc chua san sang -> goi thang API (24 can, it ghim hon).
 import { index, filterItems, sortItems, groupByBuilding, aptPath, projectPath, districtName, enSlugOf } from './apt-index.mjs';
 import { getApartmentsRaw, zoneBounds } from './api.mjs';
-import { img, imgSmall } from './util.mjs';
+import { img, imgSmall, rangeArea } from './util.mjs';
 
 export const PER_PAGE = 24; // 4/12: 1 trang = 24 toa, gia cao -> thap (yeu cau cua chu web)
 /** Anh nho cua ghim: bo tien to chung (JS ghep lai = PHOTO_BASE) de goi ghim nhe hon. */
@@ -102,7 +102,7 @@ const span = (arr) => { const v = arr.filter((x) => x > 0); return v.length ? [M
 // Dong loai phong tren the: moi so phong ngu + so can; loai can pho bien nhat (1 dich vu, 2 chung cu, 0 khong ro).
 const roomsOf = (units) => { const m = new Map(); units.forEach((x) => m.set(x.beds || 0, (m.get(x.beds || 0) || 0) + 1)); return [...m].sort((a, b) => a[0] - b[0]).map(([beds, n]) => ({ beds, n })); };
 const typeOf = (units) => { const c = {}; units.forEach((x) => { if (x.type) c[x.type] = (c[x.type] || 0) + 1; }); const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return k ? Number(k) : 0; };
-const ranges = (units) => ({ b: span(units.map((x) => x.beds)) || (units.some((x) => x.beds === 0) ? [0, 0] : null), a: span(units.map((x) => Math.round(x.area))) });
+const ranges = (units) => ({ b: span(units.map((x) => x.beds)) || (units.some((x) => x.beds === 0) ? [0, 0] : null), a: span(units.map((x) => rangeArea(x.area))) });
 
 /**
  * Chay tim kiem. Tra ve { ok, total (so can), buildings (so toa), groups[] (trang hien tai), pins[] (moi toa khop), source }.

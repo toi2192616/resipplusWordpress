@@ -43,6 +43,9 @@ export function priceTop(raw, from) {
   const v = Math.round(Number(raw) || 0), f = Number(from) || 0;
   return f > 0 && v > f ? v : 0;
 }
+/** Dien tich dung de tinh KHOANG min-max (FAQ, the toa nha): duoi 15 m² coi la nhap sai trong Admin (vd can 4907 ghi 8 m²) -> 0 = bo qua.
+ *  Trang cua chinh can do van hien so Admin. (22/12/2026) */
+export const rangeArea = (a) => { const v = Number(a) || 0; return v >= 15 ? Math.round(v) : 0; };
 /** "$3,275 – $3,450" khi co gia den, nguoc lai "$3,275". */
 export const usdRange = (a, b) => (a && b && b > a ? `${usd(a)} – ${usd(b)}` : usd(a || b));
 /** "$3.3k" cho pin ban do (gon). */

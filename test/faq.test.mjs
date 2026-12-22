@@ -133,3 +133,13 @@ test('du lieu Admin ban: nha khoa xep loai benh vien, gia tri "あり", thuc the
   assert.equal(ja[0].text, '賃料には、物件管理費、清掃（週6回）が含まれております。');
   assert.equal(plainText('<p>S&acirc;n bay N&ocirc;i B&agrave;i&nbsp;&amp; <b>x</b></p>'), 'Sân bay Nôi Bài & x');
 });
+
+test('dien tich < 15 m² (nhap sai) khong vao khoang min-max', () => {
+  const units = [{ price: 1600, area: 8, beds: 2 }, { price: 1500, area: 15, beds: 1 }, { price: 3000, area: 120, beds: 3 }];
+  const size = (lang) => plainText(buildingFaq(lang, { name: 'Vinhomes Metropolis', units }, opt).find((x) => x.id === 'size' || x.topic === 'size' || /rộng|big|広さ/.test(x.q)).a);
+  assert.match(size('vi'), /từ 15 đến 120 m²/);
+  assert.match(size('en'), /15 to 120 m²/);
+  assert.match(size('ja'), /15〜120m²/);
+  const only = buildingFaq('vi', { name: 'X', units: [{ price: 900, area: 8, beds: 1 }] }, opt).find((x) => /rộng/.test(x.q));
+  assert.doesNotMatch(plainText(only.a), /m²/);
+});

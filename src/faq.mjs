@@ -7,7 +7,7 @@
 // Mau 16 toa (12/12): 0/16 co questionList Admin -> hau het toa dung cau tu sinh. Cau "truong Nhat gan nhat" da bo theo yeu cau:
 // API khong co loai "truong Nhat" (loai 5 = truong hoc chung, 0/16 toa co truong Nhat).
 // Ham THUAN (khong goi API): nhan du lieu, tra [{ q, a (HTML), topic }] -> test duoc (test/faq.test.mjs). JA viet です・ます.
-import { esc, usd } from './util.mjs';
+import { esc, usd, rangeArea } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
 import { FACILITY } from './models.mjs';
@@ -80,7 +80,7 @@ export function buildingFaq(lang, { name, units = [], included = [], near = [] }
 
   // 2) Dien tich + so phong ngu
   if (units.length) {
-    const areas = units.map((u) => Math.round(Number(u.area) || 0)).filter((a) => a > 0);
+    const areas = units.map((u) => rangeArea(u.area)).filter((a) => a > 0);
     const aLo = areas.length ? Math.min(...areas) : 0, aHi = areas.length ? Math.max(...areas) : 0;
     const area = !aLo ? '' : aHi > aLo ? (lang === 'ja' ? `${aLo}〜${aHi}m²` : t(`từ ${aLo} đến ${aHi} m²`, `${aLo} to ${aHi} m²`, '')) : (lang === 'ja' ? `${aLo}m²` : `${aLo} m²`);
     const mix = bedMix(units);

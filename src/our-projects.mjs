@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADMIN } from './util.mjs';
+import { ADMIN, rangeArea } from './util.mjs';
 import { index, compact, projectPath, districtName } from './apt-index.mjs';
 import { unitView } from './finder-query.mjs';
 
@@ -180,7 +180,7 @@ export function ourData(lang) {
       min: lo.length ? Math.min(...lo) : 0, max: hi.length ? Math.max(...hi) : 0,
       rooms: roomsOf(list), type: typeOf(list),
       units: shownUnits.map((x) => ({ ...unitView(x, lang), pp: G.tickedIds.has(x.id) })),
-      b: span(list.map((x) => x.beds)), a: span(list.map((x) => Math.round(x.area))),
+      b: span(list.map((x) => x.beds)), a: span(list.map((x) => rangeArea(x.area))),
     };
   }).filter(Boolean).sort((a, b) => rank(a.pid) - rank(b.pid) || b.pp - a.pp || b.n - a.n);
   const withPrice = projects.filter((x) => x.min);
