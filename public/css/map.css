@@ -132,6 +132,36 @@ body.pg-finder { overflow: hidden; }
 .room small { font-size: .75rem; font-weight: 400; color: var(--ink-2); }
 .empty { padding: 28px 0; display: grid; gap: 14px; justify-items: start; color: var(--ink-2); }
 /* Bai viet khu vuc (8/12): H2 "Ve <khu vuc>" + muc luc luon hien; than bai mo/dong. Tieu de bai = H3/H4 (duoi H2 nay). */
+/* ---- Bang gia theo so phong ngu (src/price-table.mjs, 22/12): bang that; khung hep hon 560px thi moi dong thanh 1 khoi nhan - gia tri */
+.ptab { container-type: inline-size; }
+.finder__ptab { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
+.ptab__box { overflow-x: auto; }
+.ptable { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.ptable th, .ptable td { padding: 12px 16px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-weight: 400; }
+.ptable th:last-child, .ptable td:last-child { padding-right: 0; }
+.ptable thead th { padding-top: 0; padding-bottom: 8px; font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+.ptable tbody th, .ptable tfoot th { font-weight: 600; white-space: nowrap; }
+.ptable tbody th a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.ptable tbody th a:hover { text-decoration-color: currentColor; }
+.ptable__usd { display: block; font-weight: 600; white-space: nowrap; }
+.ptable__vnd { display: block; margin-top: 1px; font-size: var(--fs-xs); color: var(--ink-2); }
+.ptable__na { color: var(--ink-2); }
+.ptable tfoot th, .ptable tfoot td { border-bottom: 0; border-top: 1px solid var(--ink-2); }
+.ptab__foot { margin-top: 12px; font-size: var(--fs-xs); line-height: 1.5; color: var(--ink-2); max-width: 68ch; }
+.ptab .fxnote { margin-top: 6px; }
+@container (max-width: 560px) {
+  .ptable, .ptable tbody, .ptable tfoot, .ptable tr, .ptable th, .ptable td { display: block; }
+  .ptable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ptable tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .ptable tbody tr:first-child { padding-top: 0; }
+  .ptable tfoot tr { border-bottom: 0; }
+  .ptable tbody th, .ptable tfoot th, .ptable tbody td, .ptable tfoot td { border: 0; }
+  .ptable tbody th, .ptable tfoot th { padding: 0; }
+  .ptable tbody th, .ptable tfoot th { margin-bottom: 6px; font-size: 1rem; }
+  .ptable tbody td, .ptable tfoot td { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; padding: 3px 0; text-align: right; }
+  .ptable td::before { content: attr(data-l); grid-row: span 2; color: var(--ink-2); text-align: left; }
+  .ptable td > * { grid-column: 2; }
+}
 .finder__article { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
 .finder__faq { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
 .finder__faq .faq { border-top: 0; }
@@ -236,6 +266,7 @@ body.pg-finder { overflow: hidden; }
 .style-day .finder__panel .pager a[aria-current="page"] { background: var(--mist); color: var(--ink); }
 /* Ban do sang = bang toi: chu bai viet sang mau (truoc 8/12 bo chon ".finder__article .prose" khong khop vi 2 lop nam tren cung 1 the -> chu den tren nen toi). */
 .style-day .finder__article-h { color: #fff; }
+.style-day .ptable thead th, .style-day .ptable__vnd, .style-day .ptable__na, .style-day .ptab__foot, .style-day .ptable td::before { color: var(--silver); }
 .style-day .finder__article summary { color: var(--lantern); }
 .style-day .finder__article summary::after { background: var(--lantern); }
 .style-day .finder__article .prose { color: var(--mist); }

@@ -17,6 +17,8 @@ import { ourProjectUnits } from '../our-projects.mjs';
 import { buildingFaq, mergeFaq } from '../faq.mjs';
 import { consultants } from '../concierge.mjs';
 import { vndHtml, fxNote } from '../fx.mjs';
+import { bedRows, priceTableHtml } from '../price-table.mjs';
+import { index } from '../apt-index.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -62,8 +64,16 @@ export default async function project({ lang, params, rawPath, url }) {
   for (const u of m.units) { if (!byBeds.has(u.beds)) byBeds.set(u.beds, []); byBeds.get(u.beds).push(u); }
   const bedHead = (b, n) => `${b ? t(`${b} phòng ngủ`, `${b} bedroom${b > 1 ? 's' : ''}`, `${b}LDK`) : t('Studio', 'Studio', 'スタジオ')} <span class="num">(${n})</span>`;
   const homes = m.units.length
-    ? [...byBeds].map(([b, arr]) => `<div class="ugrp"><h3 class="dsec__h3">${bedHead(b, arr.length)}</h3>${unitRows(lang, arr)}</div>`).join('')
+    ? [...byBeds].map(([b, arr]) => `<div class="ugrp" id="beds-${b}"><h3 class="dsec__h3">${bedHead(b, arr.length)}</h3>${unitRows(lang, arr)}</div>`).join('')
     : `<div class="empty"><p>${t('Hiện tòa nhà này chưa có căn trống. Hãy để lại yêu cầu, chúng tôi sẽ báo khi có căn phù hợp.', 'No home in this building is free right now. Leave a request and we will tell you when one becomes available.', '現在、この建物に空室はございません。ご希望をお知らせいただければ、空室が出た際にご連絡いたします。')}</p><p><a class="link" href="${esc(dHref)}">${esc(t(`Xem căn trống khác ở ${m.district}`, `See available homes in ${m.district}`, `${m.district}の空室を見る`))} ${icon.arrow}</a></p></div>`;
+
+  // 22/12: bang gia theo so phong ngu (src/price-table.mjs) - tu 2 can dang trong moi hien; ten loai can tro xuong nhom can ben duoi.
+  // Dong chu thich ty gia (dung 1 dong / trang) nam duoi bang; khong co bang thi nam cuoi muc "Can dang trong".
+  const fxLine = s.min || s.max ? fxNote(lang) : '';
+  const ptab = m.units.length >= 2 ? priceTableHtml(lang, {
+    id: 'rent-by-bedroom', cls: 'dsec', by: 'beds', rows: bedRows(m.units), updated: index()?.built, bedHref: (b) => `#beds-${b}`, after: fxLine,
+    heading: t(`Giá thuê ${m.name} theo số phòng ngủ`, `${m.name} rent by number of bedrooms`, `${m.name}の間取り別賃料`),
+  }) : '';
 
   // 12/12: gia tri Admin chua dich (tieng Viet tren trang EN/JA) -> bo dong / muc do (wrongLang, src/detail-parts.mjs).
   const ok = (v) => (v && !wrongLang(lang, v) ? v : '');
@@ -118,7 +128,8 @@ export default async function project({ lang, params, rawPath, url }) {
         ${m.intro && !wrongLang(lang, m.intro) ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
       </header>
       <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone, vnd: true })}</div>
-      <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}${s.min || s.max ? fxNote(lang) : ''}</section>
+      ${ptab}
+      <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}${ptab ? '' : fxLine}</section>
       ${facts || priceInfo ? `<section class="dsec" aria-labelledby="s-bld"><h2 id="s-bld" class="dsec__h">${t('Tòa nhà', 'The building', '建物の概要')}</h2>${facts}${priceInfo}</section>` : ''}
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}

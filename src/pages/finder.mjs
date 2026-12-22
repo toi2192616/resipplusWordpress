@@ -20,6 +20,9 @@ import { icon, unavailableBody } from '../page-parts.mjs';
 import { HANOI } from '../api.mjs';
 import { LIGHT } from '../theme.mjs';
 import { vndOn, fxNote } from '../fx.mjs';
+import { filterItems } from '../apt-index.mjs';
+import { bedRows, districtRows, groupStats, priceTableHtml } from '../price-table.mjs';
+import { wrongLang } from '../detail-parts.mjs';
 
 const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/gi, '/');
 
@@ -109,8 +112,34 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const dSlug = dOnly ? [...scope.districts][0] : '';
   const fq = dOnly ? districtFaq(lang, { area: areaName || dName(dSlug, lang, ''), units: (aptIndex()?.items || []).filter((x) => x.dslug === dSlug) }) : [];
   const faqHtml = fq.length ? `<section class="finder__faq" aria-labelledby="faq-h"><h2 id="faq-h" class="finder__article-h">${t('Câu hỏi thường gặp', 'Questions about this area', 'よくあるご質問')}</h2><div class="faq">${fq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
-  // Dong chu thich ty gia: dung 1 dong / trang, khi trang co so tien dong (the toa nha ban VI, hoac cau tra loi FAQ ve gia o ca 3 ngon ngu).
-  const fxn = (vndOn(lang) && r.groups.length) || fq.some((q) => q.topic === 'price') ? fxNote(lang) : '';
+  // 22/12: bang gia theo so phong ngu cho trang quan / chu de / Ha Noi (trang 1, khong loc, khong phai trang tong quan 1 toa nha):
+  // gia pho bien + khoang giua tu chi muc can trong pham vi cua trang. Trang da co dinh so phong ngu -> chia dong theo quan.
+  // Trang chu de ma Admin chua dat pham vi loc (danh sach la toan bo Ha Noi) -> KHONG in bang: so lieu se la cua ca Ha Noi duoi ten chu de.
+  let ptRows = [], ptAll = null, byDistrict = false;
+  const scoped = !params.alias || Object.keys(scope).length > 0;
+  if (params.province && scoped && !filtered && r.page === 1 && r.source === 'index' && !toProject && String(ds?.loai) !== '4') {
+    const inScope = filterItems((aptIndex()?.items || []).filter((x) => x.dslug), scope);
+    byDistrict = !!scope.beds;
+    ptRows = byDistrict ? districtRows(inScope, { typical: true, nameOf: (slug, u) => dName(slug, lang, u.dname), hrefOf: districtHref }) : bedRows(inScope, { typical: true });
+    if (ptRows.length >= 2) ptAll = groupStats(inScope, { typical: true }); else ptRows = [];
+  }
+  // Dong chu thich ty gia: dung 1 dong / trang, khi trang co so tien dong (the toa nha ban VI; cau tra loi FAQ ve gia va bang gia o ca 3 ngon ngu).
+  const fxn = (vndOn(lang) && r.groups.length) || fq.some((q) => q.topic === 'price') || ptRows.some((x) => x.lo) ? fxNote(lang) : '';
+  let ptab = '';
+  if (ptRows.length) {
+    const one = scope.districts && scope.districts.size === 1 && !scope.pids && !scope.type && !scope.box ? [...scope.districts][0] : '';
+    const place = !params.alias ? t('Hà Nội', 'Hanoi', 'ハノイ') : one ? dName(one, lang, areaName) : '';
+    const label = areaName && !wrongLang(lang, areaName) ? areaName : '';
+    const by = byDistrict ? t('quận', 'district', 'エリア別') : t('số phòng ngủ', 'number of bedrooms', '間取り別');
+    // Trang theo so phong ngu: ten lay tu so phong THAT cua bo loc (trang "Studio" cua Admin dang loc 1 phong ngu), khong lay nhan Admin.
+    const nb = Number(scope.beds) || 0;
+    const heading = byDistrict
+      ? t(`Giá thuê căn hộ ${nb} phòng ngủ theo quận`, `${nb}-bedroom apartment rents by district`, `${nb}LDKのエリア別賃料相場`)
+      : place
+      ? t(`Giá thuê căn hộ ${place.replace(/^(Quận|Huyện|Thị xã)\b/, (x) => x.toLowerCase())} theo ${by}`, `Apartment rents in ${place} by ${by}`, `${place}の${by}賃料相場`)
+      : label ? t(`${label}: giá thuê theo ${by}`, `${label}: rents by ${by}`, `${label}：${by}の賃料相場`) : t(`Giá thuê theo ${by}`, `Rents by ${by}`, `${by}の賃料相場`);
+    ptab = priceTableHtml(lang, { id: 'rent-table', cls: 'finder__ptab', hClass: 'finder__article-h', by: byDistrict ? 'district' : 'beds', typical: true, rows: ptRows, total: ptAll, updated: aptIndex()?.built, heading, after: fxn });
+  }
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
   // Giao dien sang (src/theme.mjs): ban do luon nen sang -> tat script nay va nut "Thu kieu" (giu code de bat lai khi PP_THEME=dark).
@@ -125,7 +154,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     ${filtersHtml(lang, f, { action: base, districtCounts: counts, lockDistrict, districtHref })}
     <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
     <div class="finder__results" data-results>${resultsHtml(lang, f, r, base)}</div>
-    ${fxn}
+    ${ptab || fxn}
     ${art.html ? `<section class="finder__article" aria-labelledby="art-h"><h2 id="art-h" class="finder__article-h">${esc(artHead)}</h2>${art.toc}<details class="finder__more" data-art><summary>${t('Đọc toàn bộ bài viết', 'Read the full article', '記事の全文を読む')}</summary><div class="prose">${art.html}</div></details></section>` : ''}
     ${faqHtml}
     ${await siteFooter(lang)}
