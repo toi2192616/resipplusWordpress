@@ -32,6 +32,19 @@ try {
   ({ extra, fix } = JSON.parse(execFileSync(php, ['-r', code], { encoding: 'utf8' })));
 } catch (e) { console.warn('Khong doc duoc i18n-extra.php:', e.message); }
 
+// 22/12/2026: sua loi chinh ta / dich sai cua tu dien Admin (en). [chuoi cu, chuoi dung]: chi thay khi nguon con dung chuoi cu -> Admin sua roi thi lay theo Admin.
+const FIX_TEXT = {
+  en: {
+    'Đại diện khách hàng làm việc với chính quyền sở tại về việc lưu trú và các thủ tục hành chính': ['Representing customer to work with local authorities on residence permit registration, to perform administrative produres', 'Representing customer to work with local authorities on residence permit registration, to handle administrative procedures'],
+    'Đưa giải pháp và phương án xử lý chỉ trong 02 tiếng': ['Responding solution or result to customer within 02 hours', 'We reply with a solution or a result within 2 hours'],
+    'Xử lý rác và các vật dụng không sử dụng trong căn hộ': ['Disposing of garbare and unused items in the apartment', 'Removing rubbish and unwanted items from the apartment'],
+    'Hút bụi': ['Vacuum cleaner', 'Vacuuming'],
+    'Hút bụi sàn và lau sạch các bề mặt trong nhà, ban công và lô gia': ['Cleaning and vaccuming floors and indoor surfaces, balcony and loggia', 'Vacuuming floors and wiping indoor surfaces, balcony and loggia'],
+    'Tường, rèm, cửa, két, đồng hồ, điều khiển': ['Wall, curtain, door, safety boxe, clock, and remote control', 'Wall, curtain, door, safe, clock, and remote control'],
+    'Chuyên viên sẽ liên hệ ngay với bạn khi nhận thông tin': ['Consultant will contact you as soon as you receive the information', 'A consultant will contact you as soon as we receive your information'],
+  },
+};
+
 const out = { _note: 'Sinh boi tools/build-static-i18n.mjs - khong sua tay; chay lai khi theme/Admin doi ban dich.', en: {}, ja: {} };
 for (const lang of ['en', 'ja']) {
   const r = await apiGet(`${lang}/Home/GetLangApi`, {}, 0, 30000);
@@ -41,7 +54,8 @@ for (const lang of ['en', 'ja']) {
   let miss = 0;
   for (const k of keys) {
     const v = dict.get(k) ?? extra[lang]?.[k];
-    if (v && v !== k) out[lang][k] = v; else miss++;
+    const f = FIX_TEXT[lang]?.[k];
+    if (v && v !== k) out[lang][k] = f && v.trim() === f[0] ? f[1] : v; else miss++;
   }
   console.log(lang, 'keys', keys.size, 'translated', Object.keys(out[lang]).length, 'missing', miss);
 }
