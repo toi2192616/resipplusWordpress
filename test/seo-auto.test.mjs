@@ -2,7 +2,7 @@
 // 22/12/2026: rong hon 60 (chu Nhat tinh 2) -> bo dan tung phan, dung ngay khi vua; ten toa va ma ID luon con nguyen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectTitle, apartmentTitle, titleWidth } from '../src/seo-auto.mjs';
+import { projectTitle, apartmentTitle, apartmentDescription, projectDescription, latinName, titleWidth } from '../src/seo-auto.mjs';
 
 const pd = (o) => ({ provinceName: 'Hà Nội', districtNameEn: 'Tay Ho District', districtName: 'Quận Tây Hồ', ...o });
 const ja = (o) => ({ provinceName: 'ハノイ', districtNameEn: 'Tay Ho District', districtName: 'タイホ区', ...o });
@@ -70,4 +70,39 @@ test('ten toa khong bao gio bi cat, ke ca khi van > 60', () => {
     assert.ok(titleWidth(t) <= 60 || t.startsWith('Thuê Căn Hộ '), t); // van > 60 thi da rut het cac phan khac
     assert.match(apartmentTitle({ ...p, apartmentId: 99, bedRoomQty: 2, price: 1000 }, 'vi'), new RegExp(`${name}.*\\(ID 99\\)$`));
   }
+});
+
+// 23/12/2026: trang CAN ban EN / JA con dau tieng Viet trong title va mo ta ("2BR Apartment for Rent at 46 Ngõ Yết Kiêu Apt (ID 5014)").
+test('ten rieng tieng Viet: EN / JA khong dau, VI giu nguyen, ten co chu Nhat giu nguyen', () => {
+  assert.equal(latinName('46 Ngõ Yết Kiêu Apt', 'en'), '46 Ngo Yet Kieu Apt');
+  assert.equal(latinName(' PentStudio Tây Hồ ', 'ja'), 'PentStudio Tay Ho');
+  assert.equal(latinName('46 Ngõ Yết Kiêu Apt', 'vi'), '46 Ngõ Yết Kiêu Apt');
+  assert.equal(latinName('メトロ ポリス ハノイ', 'ja'), 'メトロ ポリス ハノイ');
+  assert.equal(latinName('Đống Đa Tower', 'en'), 'Dong Da Tower');
+  assert.equal(latinName('Lancaster Hanoi', 'en'), 'Lancaster Hanoi');
+  assert.equal(latinName(null, 'en'), '');
+  // H1 trang can ban JA: ten Latin co dau + chu Nhat -> chi bo dau phan Latin, chu Nhat (ke ca chu co dau nhay ガ, ド, プ) giu nguyen tung ky tu
+  assert.equal(latinName('Vinhomes Nguyễn Chí Thanh - 7 階 (ID: 5423)', 'ja'), 'Vinhomes Nguyen Chi Thanh - 7 階 (ID: 5423)');
+  assert.equal(latinName('Tây Hồ ガーデン ドンダー プラザ', 'ja'), 'Tay Ho ガーデン ドンダー プラザ');
+  assert.equal(latinName('ガーデン ドンダー プラザ', 'ja'), 'ガーデン ドンダー プラザ');
+  assert.equal(latinName('Kosmo – Tay Ho', 'en'), 'Kosmo – Tay Ho'); // gach dai khong phai dau tieng Viet
+});
+
+test('trang can EN / JA: title va mo ta tu sinh khong con dau tieng Viet; ban VI van co dau', () => {
+  const a = { apartmentId: 5014, bedRoomQty: 2, bathRoomQty: 2, area: 90, price: 850, projectName: '46 Ngõ Yết Kiêu Apt', districtNameEn: 'Hoan Kiem District', districtName: 'Quận Hoàn Kiếm' };
+  assert.equal(apartmentTitle(a, 'en'), '2BR Apartment for Rent at 46 Ngo Yet Kieu Apt (ID 5014)'); // dang co gia dai hon 72 ky tu nen khong chon
+  assert.match(apartmentDescription(a, 'en', 'No. 46 Alley Yet Kieu, Hoan Kiem, Hanoi'), /^2-Bedroom apartment for rent at 46 Ngo Yet Kieu Apt, Hoan Kiem District, \$850\/month\./);
+  const ja = { ...a, districtName: 'ホアンキエム区' };
+  assert.match(apartmentTitle(ja, 'ja'), /^46 Ngo Yet Kieu Apt 2ベッドルーム/);
+  assert.match(apartmentDescription(ja, 'ja'), /^46 Ngo Yet Kieu Aptの2ベッドルーム賃貸アパートです/);
+  assert.match(apartmentTitle(a, 'vi'), /46 Ngõ Yết Kiêu Apt/);
+  assert.match(apartmentDescription(a, 'vi'), /tại 46 Ngõ Yết Kiêu Apt/);
+  for (const l of ['en', 'ja']) assert.doesNotMatch(apartmentTitle(l === 'ja' ? ja : a, l) + apartmentDescription(l === 'ja' ? ja : a, l), /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, l);
+});
+
+test('trang toa EN / JA: mo ta tu sinh cung khong dau', () => {
+  const pd = { projectName: '46 Ngõ Yết Kiêu Apt', beedRoom: '2 phòng ngủ' };
+  assert.match(projectDescription(pd, 'en', { total: 2, min: 800, max: 900 }, 'No. 46 Alley Yet Kieu'), /^Apartments for rent at 46 Ngo Yet Kieu Apt, No\. 46 Alley Yet Kieu\./);
+  assert.match(projectDescription(pd, 'ja', { total: 2, min: 800, max: 900 }), /^46 Ngo Yet Kieu Aptの賃貸アパート情報です。/);
+  assert.match(projectDescription(pd, 'vi', { total: 2, min: 800, max: 900 }), /tại 46 Ngõ Yết Kiêu Apt/);
 });

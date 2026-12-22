@@ -6,7 +6,7 @@ import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
-import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue } from './seo-auto.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 
@@ -71,7 +71,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const pid = Number(a.projectId) || 0;
   const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', pid).catch(() => null);
   const address = addressFor(lang, String(a.address || ''), String(lite?.address || ''));
-  const name = String(a.projectName || '').trim();
+  const name = latinName(a.projectName, lang); // 23/12/2026: EN / JA viet ten tieng Viet khong dau (H1, breadcrumb, JSON-LD, title, mo ta)
   // Can da tich: "can khac" + link toa nha = che do Du an cua chung toi (?pp=1) cua du an
   const ours = ticked ? ourProjectUnits(pid, lang) : null;
   const pool = ours ? ours.units : unitsOfProject(pid).map((x) => unitView(x, lang));
@@ -79,7 +79,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const projPath = it ? (ours ? ourProjectPath(it, lang) : projectPath(it, lang)) : '';
   return {
     status: 200, canonical, alts,
-    id, pid, name, h1: String(a.apartmentNameDisp || a.title || name).trim(), building: String(a.buildingName || '').trim(), floor: String(a.floorNo || '').trim(),
+    id, pid, name, h1: latinName(a.apartmentNameDisp || a.title || name, lang), building: latinName(a.buildingName, lang), floor: String(a.floorNo || '').trim(),
     district: it ? districtName(it.dslug, lang, a.districtName) : String(a.districtName || '').trim(), dslug: it?.dslug || '',
     address, lat, lng,
     // Gia den: API chi tiet truoc, chua co thi lay tu chi muc (API danh sach).
@@ -155,7 +155,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const lat = Number(pd.lat) || 0, lng = Number(pd.lng) || 0;
   const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', id).catch(() => null);
   const address = addressFor(lang, String(pd.address || ''), String(lite?.address || ''));
-  const name = String(pd.projectName || '').trim();
+  const name = latinName(pd.projectName, lang);
   const sorted = units.slice().sort((p, q) => p.beds - q.beds || p.price - q.price);
   const prices = units.map((x) => x.price).filter(Boolean);
   const tops = units.filter((x) => x.price).map((x) => x.priceTo || x.price); // muc cao nhat tinh ca "gia den" cua tung can

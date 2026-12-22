@@ -6,6 +6,15 @@ const CJK = /[぀-ヿ一-鿿]/;
 const NON_ASCII = /[^\x00-\x7F]/;
 const deaccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 
+/** Quy tac ten rieng (Loi 22/12/2026): trang EN / JA viet ten tieng Viet KHONG DAU ("46 Ngõ Yết Kiêu Apt" -> "46 Ngo Yet Kieu Apt").
+ *  Ten da co chu Nhat / Han thi giu nguyen; trang VI giu nguyen. Dung cho title, mo ta, H1, breadcrumb, JSON-LD cua trang toa va trang can. */
+export const latinName = (s, lang) => {
+  const n = String(s ?? '').trim();
+  // Chi dung toi chuoi co chu Latin mang dau (À-ɏ, Ḁ-ỿ: du moi chu tieng Viet). Chuoi tron chu Nhat ("賃貸 - 7 階") khong doi;
+  // chuoi tron ("Vinhomes Nguyễn Chí Thanh - 7 階") chi bo dau phan Latin - NFC ghep lai dau cua chu Nhat (が = か + ゛) sau khi tach.
+  return lang !== 'vi' && /[\u00C0-\u024F\u1E00-\u1EFF]/.test(n) ? deaccent(n).normalize('NFC') : n;
+};
+
 export const trimValue = (v) => String(v || '').trim().replace(/[\s 　.。,，、;；:：]+$/u, '');
 
 // 22/12/2026: API ban JA viet 2 quan nay khac danh ba dung tren trang (H1, breadcrumb, menu) -> tieu de / mo ta theo danh ba.
@@ -103,10 +112,9 @@ function viStreet(address, name) {
 }
 
 export function projectTitle(pd, lang) {
-  let name = String(pd.projectName || '').trim();
-  if (!name) return '';
   // 15/12/2026 (= theme WP 0d31e0a): en/ja bo dau tieng Viet trong ten ("1/19 Liễu Giai Apt"); ten da co "Apartment(s)"/"Apt" -> khong ghep them "Apartments".
-  if (lang !== 'vi' && /[^\x00-\x7F]/.test(name) && !/[\u3040-\u30ff\u3400-\u9fff]/u.test(name)) name = deaccent(name);
+  const name = latinName(pd.projectName, lang);
+  if (!name) return '';
   const dist = districtLabel(pd, lang), prov = provinceLabel(pd, lang);
   // locs: dia diem tu day den gon, moi kieu la mang cac phan; lead(o): phan dau, luon co ten toa.
   let lead, locs, glue = ', ', steps;
@@ -140,7 +148,7 @@ export function projectTitle(pd, lang) {
 
 /** facts: { total, min, max } (tu chi muc, day du nen co khoang gia that). */
 export function projectDescription(pd, lang, facts = {}, address = '') {
-  const name = String(pd.projectName || '').trim();
+  const name = latinName(pd.projectName, lang);
   if (!name) return '';
   const addr = address;
   const beds = bedsList(pd.beedRoom, lang), areas = trimValue(pd.areas);
@@ -175,7 +183,7 @@ export function projectDescription(pd, lang, facts = {}, address = '') {
 }
 
 export function apartmentTitle(d, lang) {
-  const name = String(d.projectName || d.buildingName || '').trim();
+  const name = latinName(d.projectName || d.buildingName, lang); // 23/12/2026: truoc day chi projectTitle bo dau
   const id = Number(d.apartmentId) || 0;
   const idtxt = id ? ` (ID ${id})` : '';
   const bed = bedLabel(Number(d.bedRoomQty) || 0, lang), price = Number(d.price) || 0, dist = districtLabel(d, lang);
@@ -201,7 +209,7 @@ export function apartmentTitle(d, lang) {
 }
 
 export function apartmentDescription(d, lang, address = '') {
-  const name = String(d.projectName || '').trim();
+  const name = latinName(d.projectName, lang);
   const beds = Number(d.bedRoomQty) || 0, baths = Number(d.bathRoomQty) || 0, area = Number(d.area) || 0, price = Number(d.price) || 0;
   const top = priceTop(d.priceTo ?? d.offerPriceTo, price);
   const dist = districtLabel(d, lang);
