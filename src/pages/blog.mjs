@@ -12,7 +12,10 @@ import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { LINE_URL, contactPhone } from '../detail-parts.mjs';
 import { cleanTitle } from './blogs.mjs';
-import { translationTarget, isTranslationRow } from '../blog-rows.mjs';
+import { translationTarget, isTranslationRow, BLOG_AREAS, blogAreasHtml } from '../blog-rows.mjs';
+import { getNav } from '../menu.mjs';
+import { districtHref } from '../detail-parts.mjs';
+import { index, districtName } from '../apt-index.mjs';
 
 /** Doan <p> dau tien du dai lam mo ta (bo muc luc), cat o cuoi cau. */
 function excerpt(html, lang) {
@@ -68,7 +71,10 @@ export default async function blog({ lang, params, url }) {
   const related = (r.listLQ || []).filter((x) => x.id && x.alias && x.id !== id && !isTranslationRow(x)).slice(0, 4);
   const cat = r.catalog?.id ? r.catalog : null;
   const author = d.dataModel?.title ? d.dataModel : null;
-  const phone = await contactPhone(lang);
+  const [phone, nav] = await Promise.all([contactPhone(lang), getNav(lang)]);
+  // 23/12/2026: cuoi moi bai co link sang 4 trang quan cung ngon ngu (src/blog-rows.mjs) - so can lay tu chi muc, chua co chi muc thi khong ghi so.
+  const units = index()?.items || [];
+  const areasHtml = blogAreasHtml(lang, BLOG_AREAS.map((slug) => ({ name: districtName(slug, lang), href: districtHref(lang, nav, slug), n: units.filter((x) => x.dslug === slug).length })));
 
   const crumbs = [
     { name: t('Trang chủ', 'Home', 'ホーム'), url: p.home },
@@ -100,6 +106,7 @@ export default async function blog({ lang, params, url }) {
         </div>
       </aside>
     </div>
+    ${areasHtml}
     ${related.length ? `<section class="art__rel" aria-labelledby="rel-h"><h2 id="rel-h" class="dsec__h">${t('Bài liên quan', 'Related articles', '関連記事')}</h2>
       <ul class="bgrid bgrid--4">${related.map((x) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}"><span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy" decoding="async">` : ''}</span><span class="bcard__t">${esc(cleanTitle(x.title))}</span></a></li>`).join('')}</ul></section>` : ''}
   </article>

@@ -32,3 +32,20 @@ export async function translationTarget(d, id, getParent) {
   if (!alias) return { notFound: true };
   return { redirect: paths(lang).blog(alias, parent) };
 }
+
+// ---------- Khoi "Can ho cho thue theo khu" cuoi bai blog (23/12/2026)
+// Nhieu bai blog khong co link nao sang trang cho thue -> cuoi MOI bai co 4 link trang quan cung ngon ngu (quan co nhieu can / nhieu nguoi tim).
+// Chi link toi trang quan that (URL chinh tac trong menu); link roi ve trang loc "?district=" (noindex) thi bo.
+export const BLOG_AREAS = ['ba-dinh-district', 'tay-ho-district', 'cau-giay-district', 'nam-tu-liem-district'];
+const escHtml = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** areas: [{ name, href, n (so can dang cho thue, 0 = khong ghi) }] -> HTML; khong con muc nao hop le -> ''. */
+export function blogAreasHtml(lang, areas) {
+  const list = (areas || []).filter((a) => a && a.name && /^\/(vi|en|ja)\/[^?#]+$/.test(a.href || ''));
+  if (!list.length) return '';
+  const t = (vi, en, ja) => (lang === 'vi' ? vi : lang === 'ja' ? ja : en);
+  const count = (n) => (n > 0 ? `<small>${t(`${n.toLocaleString('vi-VN')} căn`, `${n.toLocaleString('en-US')} ${n === 1 ? 'home' : 'homes'}`, `${n.toLocaleString('en-US')}件`)}</small>` : '');
+  return `<section class="art__areas" aria-labelledby="areas-h">
+      <h2 id="areas-h" class="art__areas-h">${t('Căn hộ cho thuê theo khu', 'Apartments for rent by district', 'エリア別の賃貸アパート')}</h2>
+      <ul class="art__areas-l">${list.map((a) => `<li><a href="${escHtml(a.href)}">${escHtml(a.name)}${count(Number(a.n) || 0)}</a></li>`).join('')}</ul>
+    </section>`;
+}

@@ -2,7 +2,7 @@
 // Du lieu gia lap theo dung dang Blogs/GetDetail tra ve ngay 22/12/2026.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { translationTarget, isChildPost, noteChildPost, isTranslationRow } from '../src/blog-rows.mjs';
+import { translationTarget, isChildPost, noteChildPost, isTranslationRow, BLOG_AREAS, blogAreasHtml } from '../src/blog-rows.mjs';
 
 const PARENTS = {
   109: { id: 109, idParent: null, lang: null, title: 'Phố Nhật ở Hà Nội', aliasVi: 'Top-3-khu-vuc-co-cong-dong-nguoi-Nhat-sinh-song-tai-Ha-Noi', aliasEn: 'top-3-areas-with-japanese-community-living-in-Hanoi', aliasJa: 'top-3-areas-with-japanese-community-living-in-Hanoi' },
@@ -63,4 +63,25 @@ test('ghi nho id dong con: chi nhan so duong', () => {
   assert.equal(isChildPost(0), false);
   assert.equal(isChildPost(777), true);
   assert.equal(isChildPost(undefined), false);
+});
+
+// 23/12/2026: khoi "Can ho cho thue theo khu" cuoi moi bai blog
+test('bai blog: 4 link trang quan cung ngon ngu, co so can; bo link ve trang loc (noindex) va muc thieu ten', () => {
+  assert.deepEqual(BLOG_AREAS, ['ba-dinh-district', 'tay-ho-district', 'cau-giay-district', 'nam-tu-liem-district']);
+  const vi = blogAreasHtml('vi', [
+    { name: 'Quận Ba Đình', href: '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh', n: 677 },
+    { name: 'Quận Tây Hồ', href: '/vi/cho-thue-can-ho/ha-noi/quan-tay-ho', n: 1712 },
+    { name: 'Quận Cầu Giấy', href: '/vi/cho-thue-can-ho?district=cau-giay-district', n: 227 },
+    { name: '', href: '/vi/cho-thue-can-ho/ha-noi/nam-tu-liem', n: 86 },
+  ]);
+  assert.match(vi, /<h2 id="areas-h" class="art__areas-h">Căn hộ cho thuê theo khu<\/h2>/);
+  assert.deepEqual([...vi.matchAll(/<a href="([^"]+)">([^<]+)(?:<small>([^<]*)<\/small>)?/g)].map((m) => [m[1], m[2], m[3]]),
+    [['/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh', 'Quận Ba Đình', '677 căn'], ['/vi/cho-thue-can-ho/ha-noi/quan-tay-ho', 'Quận Tây Hồ', '1.712 căn']]);
+  const en = blogAreasHtml('en', [{ name: 'Tay Ho', href: '/en/rental-apartment/ha-noi/tay-ho-district', n: 1 }, { name: 'A & B', href: '/en/rental-apartment/ha-noi/x', n: 0 }]);
+  assert.match(en, />Apartments for rent by district</);
+  assert.match(en, />Tay Ho<small>1 home<\/small><\/a>/);
+  assert.match(en, />A &amp; B<\/a>/); // chua co chi muc can -> khong ghi so
+  assert.match(blogAreasHtml('ja', [{ name: 'タイホー区', href: '/ja/rental-apartment/ha-noi/tay-ho-district', n: 712 }]), /エリア別の賃貸アパート<\/h2>[\s\S]*タイホー区<small>712件<\/small>/);
+  assert.equal(blogAreasHtml('vi', []), '');
+  assert.equal(blogAreasHtml('vi', [{ name: 'X', href: 'https://evil.example/x', n: 1 }, { name: 'Y', href: '//evil.example', n: 1 }]), '');
 });
