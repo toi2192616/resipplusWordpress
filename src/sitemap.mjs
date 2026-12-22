@@ -88,7 +88,7 @@ const xmlUnesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&
 /** Duong dan da giai ma tu <loc> (giu chu hoa/thuong - alias JA/EN goi Admin nguyen dang). */
 const pathFromLoc = (loc) => { const p = String(loc).replace(/^https?:\/\/[^/]+/i, ''); try { return decodeURIComponent(p); } catch { return p; } };
 
-async function tidy(name, xml, redirectOf) {
+export async function tidy(name, xml, redirectOf) {
   if (!xml.includes('<url>')) return xml;
   const blocks = xml.match(/<url>[\s\S]*?<\/url>/g) || [];
   const head = xml.slice(0, xml.indexOf('<url>')), tail = xml.slice(xml.lastIndexOf('</url>') + 6);
@@ -108,8 +108,9 @@ async function tidy(name, xml, redirectOf) {
         loc = /^https?:\/\//i.test(to) ? to : MAIN + '/' + to.replace(/^\/+/, '');
       }
     }
+    // Khoa chong trung: NFC de cung mot URL viet 2 dang Unicode (tach dau / gop dau) khong nam 2 lan trong sitemap (23/12/2026).
     let key;
-    try { key = decodeURIComponent(loc).toLowerCase(); } catch { key = loc.toLowerCase(); }
+    try { key = decodeURIComponent(loc).normalize('NFC').toLowerCase(); } catch { key = loc.normalize('NFC').toLowerCase(); }
     if (seen.has(key)) continue;
     seen.add(key);
     // 22/12/2026: bai viet goi bang id cua dong ban dich da 301 ve bai goc (src/blog-rows.mjs) -> khong de URL do trong sitemap_posts.

@@ -102,11 +102,14 @@ export const getReference = async (lang, province, alias) => alias
   ? res(await apiGet(`${lang}/Reference/GetIndex`, { province, alias }, 1800))
   : res(await apiGet(`${lang}/Reference/GetIndexProvince`, { alias: province }, 1800));
 
-/** Khoa bang chuyen huong: giai ma %XX, chu thuong, bo "/" cuoi (giong pplus_legacy_redirect_key cua theme). */
+/** Khoa bang chuyen huong: giai ma %XX, chuan hoa Unicode NFC, chu thuong, bo "/" cuoi (giong pplus_legacy_redirect_key cua theme).
+ *  23/12/2026 - NFC: Admin luu alias tieng Nhat o dang TACH dau (NFD: パ = ハ + U+309A) va sitemap cua Admin cung vay, con dong chuyen huong
+ *  go tay thuong o dang GOP (NFC). Hai dang la hai chuoi khac nhau nen truoc day URL dang NFD khong khop dong NFC (van 200, van nam trong
+ *  sitemap). Khoa dung o CA HAI phia (alias trong bang va duong dan yeu cau) nen chuan hoa o day la du; URL dich giu nguyen. */
 export function redirectKey(p) {
   let s = String(p || '').trim();
   try { s = decodeURIComponent(s); } catch { /* giu nguyen */ }
-  s = s.toLowerCase();
+  s = s.normalize('NFC').toLowerCase();
   return s.length > 1 ? s.replace(/\/+$/, '') : s;
 }
 
