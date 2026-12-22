@@ -1,0 +1,31 @@
+// Bai viet: id cua DONG BAN DICH (22/12/2026).
+// Admin luu moi ban dich cua 1 bai thanh 1 dong rieng (idParent = id bai goc, lang = 'en' | 'ja'). API Blogs/GetDetail nhan ca id dong con
+// -> truoc day /vi/blog/...-117 tra 200, <html lang="vi">, tu canonical, nhung ruot la ban tieng Nhat cua bai #109 (85 id, ~150 URL Google da thay).
+// Nay: goi bang id dong con -> 301 MOT buoc ve bai goc o dung ngon ngu cua dong do: /{lang dong}/blog/{alias ngon ngu do cua bai goc}-{idParent}.
+// Ngon ngu la, bai goc khong co / dang an / lai la dong con -> 404. Bai goc (idParent = 0 hoac null) khong dung toi.
+// Ham thuan (khong goi API truc tiep) -> test/blog-rows.test.mjs.
+import { paths, LANGS } from './i18n.mjs';
+
+// id dong con da gap (trong bo nho): src/sitemap.mjs bo URL co id nay khoi sitemap_posts neu Admin lo liet ke.
+const childIds = new Set();
+export const noteChildPost = (id) => { const n = Number(id); if (n > 0) childIds.add(n); };
+export const isChildPost = (id) => childIds.has(Number(id));
+
+/**
+ * d: result.data cua dong vua goi; id: id tren URL.
+ * getParent(lang, idParent) -> data bai goc | null (khong co) | undefined (API loi).
+ * Tra: null (khong phai dong con) | { redirect } | { notFound: true } | { unavailable: true }.
+ */
+export async function translationTarget(d, id, getParent) {
+  const parent = Number(d?.idParent) || 0;
+  if (parent <= 0 || parent === Number(id)) return null;
+  noteChildPost(id);
+  const lang = String(d.lang || '').trim().toLowerCase();
+  if (!LANGS.includes(lang)) return { notFound: true };
+  const p = await getParent(lang, parent);
+  if (p === undefined) return { unavailable: true }; // API loi: khong ket luan (khong 404 nham, khong 301 nham)
+  if (!p?.id || !p.title || Number(p.id) !== parent || Number(p.idParent) > 0 || p.isHienThi === false) return { notFound: true };
+  const alias = String((lang === 'vi' ? p.aliasVi : lang === 'en' ? p.aliasEn : p.aliasJa) || '').trim();
+  if (!alias) return { notFound: true };
+  return { redirect: paths(lang).blog(alias, parent) };
+}

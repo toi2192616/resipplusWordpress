@@ -1,5 +1,6 @@
 // Bai viet /{lang}/blog/{alias}-{id} (Blogs/GetDetail: result.data, result.catalog, result.listLQ).
 // Alias sai / alias ngon ngu khac -> 301 sang alias dung (aliasVi/aliasEn/aliasJa). Title = metaTitle Admin hoac tieu de;
+// id cua dong ban dich (idParent > 0) -> 301 ve bai goc dung ngon ngu (src/blog-rows.mjs, 22/12/2026).
 // mo ta: metaDescription -> subTitle -> doan mo dau (nhu inc/blog-routes.php). isIndex === false -> noindex.
 import { esc, img, fmtDate, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, parseAliasId } from '../i18n.mjs';
@@ -11,6 +12,7 @@ import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { LINE_URL, contactPhone } from '../detail-parts.mjs';
 import { cleanTitle } from './blogs.mjs';
+import { translationTarget } from '../blog-rows.mjs';
 
 /** Doan <p> dau tien du dai lam mo ta (bo muc luc), cat o cuoi cau. */
 function excerpt(html, lang) {
@@ -39,6 +41,11 @@ export default async function blog({ lang, params, url }) {
   const r = raw?.result || {};
   const d = r.data;
   if (!d?.id || !d.title) return notFound();
+  // 22/12/2026: id tren URL la DONG BAN DICH cua bai khac (idParent > 0) -> 301 mot buoc ve bai goc o ngon ngu cua dong do (src/blog-rows.mjs).
+  const tr = await translationTarget(d, id, async (l, pid) => { const x = await getBlog(l, pid, String(d.alias || alias || '')); return x === undefined ? undefined : x?.result?.data || null; });
+  if (tr?.redirect) return { redirect: tr.redirect + url.search };
+  if (tr?.unavailable) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
+  if (tr?.notFound) return notFound();
 
   const aliasOf = (l) => String((l === 'vi' ? d.aliasVi : l === 'en' ? d.aliasEn : d.aliasJa) || '').trim();
   const want = aliasOf(lang) || String(d.alias || alias);

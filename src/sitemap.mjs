@@ -8,6 +8,7 @@ import { ORIGIN } from './seo.mjs';
 import { index, unitsOfProject } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
 import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models.mjs';
+import { isChildPost } from './blog-rows.mjs';
 
 const NAMES = new Set(['products', 'posts', 'pages', 'quan', 'type', 'villa']);
 const FRESH = 30 * 60 * 1000, STALE = 7 * 24 * 3600 * 1000;
@@ -111,6 +112,8 @@ async function tidy(name, xml, redirectOf) {
     try { key = decodeURIComponent(loc).toLowerCase(); } catch { key = loc.toLowerCase(); }
     if (seen.has(key)) continue;
     seen.add(key);
+    // 22/12/2026: bai viet goi bang id cua dong ban dich da 301 ve bai goc (src/blog-rows.mjs) -> khong de URL do trong sitemap_posts.
+    if (name === 'posts' && isChildPost((/\/blog\/[^/]*-(\d+)\/?$/.exec(key) || [])[1])) continue;
     if (name === 'quan' || name === 'type') {
       const d = /\/(vi|en|ja)\/[^/]+\/[^/]+\/([^/]+?)\/?$/.exec(key);
       if (d && DENY_SET[d[1]]?.has(d[2])) continue;
