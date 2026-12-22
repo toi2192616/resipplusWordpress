@@ -62,6 +62,39 @@ export function districtRows(units, { nameOf, hrefOf = null, ...opt } = {}) {
     .filter((r) => r.name).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 }
 
+/**
+ * JSON-LD cho bang gia trang toa nha (22/12/2026): moi loai can co gia -> 1 AggregateOffer (thue theo thang, USD) voi itemOffered la
+ * Apartment thuoc toa (containedInPlace -> @id cua ApartmentComplex). CUNG so lieu voi bang dang hien (rows = bedRows(units)):
+ * lowPrice / highPrice = gia thap nhat / cao nhat, offerCount = so can co gia. Dong khong co can nao co gia -> bo. Khong co dong nao -> null.
+ * Chi dung kieu schema.org thong dung (AggregateOffer, Apartment, UnitPriceSpecification, QuantitativeValue) - khong gan Product de
+ * Google khong doi cac truong cua san pham ban le.
+ * o: { name (ten toa), lang, url (URL tuyet doi cua trang), placeId (@id cua toa), sellerId (@id to chuc) }.
+ */
+export function rentOffersLd(rows, o) {
+  const t = tFor(o.lang);
+  const offers = (rows || []).filter((r) => r.lo > 0 && r.priced > 0).map((r) => {
+    const hi = Math.max(r.hi, r.lo);
+    const kind = r.beds ? t(`căn ${r.beds} phòng ngủ`, `${r.beds}-bedroom apartments`, `${r.beds}LDK`) : t('căn studio', 'studio apartments', 'スタジオ');
+    return {
+      '@type': 'AggregateOffer',
+      name: t(`Giá thuê ${kind} tại ${o.name}`, `Rent for ${kind} at ${o.name}`, `${o.name} ${kind}の賃料`),
+      url: `${o.url}#${rentId(o.lang)}`,
+      lowPrice: r.lo, highPrice: hi, priceCurrency: 'USD', offerCount: r.priced,
+      priceSpecification: { '@type': 'UnitPriceSpecification', minPrice: r.lo, maxPrice: hi, priceCurrency: 'USD', unitText: 'MONTH' },
+      businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut', availability: 'https://schema.org/InStock',
+      ...(o.sellerId ? { seller: { '@id': o.sellerId } } : {}),
+      itemOffered: {
+        '@type': 'Apartment',
+        name: t(`${kind[0].toUpperCase()}${kind.slice(1)} tại ${o.name}`, `${kind[0].toUpperCase()}${kind.slice(1)} at ${o.name}`, `${o.name}の${kind}`),
+        ...(r.beds ? { numberOfBedrooms: r.beds } : {}),
+        ...(r.area ? { floorSize: { '@type': 'QuantitativeValue', ...(r.area[0] === r.area[1] ? { value: r.area[0] } : { minValue: r.area[0], maxValue: r.area[1] }), unitCode: 'MTK' } } : {}),
+        ...(o.placeId ? { containedInPlace: { '@id': o.placeId } } : {}),
+      },
+    };
+  });
+  return offers.length ? { '@context': 'https://schema.org', '@graph': offers } : null;
+}
+
 /** Ngay (gio Ha Noi) cua 1 moc thoi gian -> "22/12/2026" / "22 December 2026" / "2026年12月22日". */
 export function dayText(lang, ts) {
   const d = new Date((Number(ts) || Date.now()) + 7 * 3600e3);

@@ -5,7 +5,7 @@
 import { esc, usd, plainText } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs } from '../seo.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
 import { projectModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, unavailableBody } from '../page-parts.mjs';
@@ -17,7 +17,7 @@ import { ourProjectUnits } from '../our-projects.mjs';
 import { buildingFaq, mergeFaq } from '../faq.mjs';
 import { consultants } from '../concierge.mjs';
 import { vndHtml, fxNote } from '../fx.mjs';
-import { bedRows, priceTableHtml, rentId, PAGE_IDS } from '../price-table.mjs';
+import { bedRows, priceTableHtml, rentId, PAGE_IDS, rentOffersLd } from '../price-table.mjs';
 import { index } from '../apt-index.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
@@ -70,8 +70,9 @@ export default async function project({ lang, params, rawPath, url }) {
   // 22/12: bang gia theo so phong ngu (src/price-table.mjs) - tu 2 can dang trong moi hien; ten loai can tro xuong nhom can ben duoi.
   // Dong chu thich ty gia (dung 1 dong / trang) nam duoi bang; khong co bang thi nam cuoi muc "Can dang trong".
   const fxLine = s.min || s.max ? fxNote(lang) : '';
-  const ptab = m.units.length >= 2 ? priceTableHtml(lang, {
-    id: rentId(lang), cls: 'dsec', by: 'beds', rows: bedRows(m.units), updated: index()?.built, bedHref: (b) => `#beds-${b}`, after: fxLine,
+  const rentRows = m.units.length >= 2 ? bedRows(m.units) : null; // dung chung cho bang va JSON-LD (rentOffersLd)
+  const ptab = rentRows ? priceTableHtml(lang, {
+    id: rentId(lang), cls: 'dsec', by: 'beds', rows: rentRows, updated: index()?.built, bedHref: (b) => `#beds-${b}`, after: fxLine,
     heading: t(`Giá thuê ${m.name} theo số phòng ngủ`, `${m.name} rent by number of bedrooms`, `${m.name}の間取り別賃料`),
   }) : '';
 
@@ -143,12 +144,14 @@ export default async function project({ lang, params, rawPath, url }) {
 ${mobileBar(lang, { price: s.min, priceMax: s.max, phone, fee: true })}`;
 
   const ld = [ldBreadcrumb(crumbs), {
-    '@context': 'https://schema.org', '@type': 'ApartmentComplex', name: m.name, url: abs(m.canonical),
+    '@context': 'https://schema.org', '@type': 'ApartmentComplex', '@id': abs(m.canonical) + '#building', name: m.name, url: abs(m.canonical),
     address: m.address ? { '@type': 'PostalAddress', streetAddress: m.address, addressLocality: 'Hà Nội', addressCountry: 'VN' } : undefined,
     geo: m.lat && m.lng ? { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } : undefined,
     image: m.photos.slice(0, 6).map((x) => x.big),
     numberOfAvailableAccommodationUnits: s.total ? { '@type': 'QuantitativeValue', value: s.total } : undefined,
   }];
+  // 22/12/2026: khoang gia theo so phong ngu (chi khi co bang gia, tuc tu 2 can) - cung so lieu voi bang dang hien.
+  if (rentRows) ld.push(rentOffersLd(rentRows, { name: m.name, lang, url: abs(m.canonical), placeId: abs(m.canonical) + '#building', sellerId: ORIGIN + '/#organization' }));
   if (m.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: m.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.text || plainText(q.a) } })) });
 
   const html = await layout({
