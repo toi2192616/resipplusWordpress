@@ -1,32 +1,73 @@
 // 16/12/2026: tieu de tu sinh trang toa nha (src/seo-auto.mjs projectTitle) - VI theo loai du an + so nha duong; EN khong lap "Apartments".
+// 22/12/2026: rong hon 60 (chu Nhat tinh 2) -> bo dan tung phan, dung ngay khi vua; ten toa va ma ID luon con nguyen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectTitle } from '../src/seo-auto.mjs';
+import { projectTitle, apartmentTitle, titleWidth } from '../src/seo-auto.mjs';
 
 const pd = (o) => ({ provinceName: 'Hà Nội', districtNameEn: 'Tay Ho District', districtName: 'Quận Tây Hồ', ...o });
+const ja = (o) => ({ provinceName: 'ハノイ', districtNameEn: 'Tay Ho District', districtName: 'タイホ区', ...o });
 
-test('vi: chung cu + so nha duong', () => {
+test('vi: <= 60 giu nguyen (loai du an + so nha duong + quan)', () => {
+  assert.equal(projectTitle(pd({ projectName: 'Sun Plaza', projectResiType: 2, address: 'Số 69B Thụy Khuê, Tây Hồ, Hà Nội' }), 'vi'),
+    'Cho Thuê Căn Hộ Chung Cư Sun Plaza - 69B Thụy Khuê, Tây Hồ');
+});
+
+test('vi: > 60 -> bo "Dịch Vụ" / "Chung Cư"', () => {
+  assert.equal(projectTitle(pd({ projectName: 'Rad Apartment & Hotel', projectResiType: 1, address: 'Số 141 Yên Phụ, Tây Hồ, Hà Nội' }), 'vi'),
+    'Cho Thuê Căn Hộ Rad Apartment & Hotel - 141 Yên Phụ, Tây Hồ');
   assert.equal(projectTitle(pd({ projectName: 'Sun Grand City', projectResiType: 2, address: 'Số 69B Thụy Khuê, Tây Hồ, Hà Nội' }), 'vi'),
-    'Cho Thuê Căn Hộ Chung Cư Sun Grand City - 69B Thụy Khuê, Tây Hồ');
+    'Cho Thuê Căn Hộ Sun Grand City - 69B Thụy Khuê, Tây Hồ');
 });
 
-test('vi: can ho dich vu, ten la dia chi -> khong lap dia chi', () => {
+test('vi: van > 60 -> "Cho Thuê" thanh "Thuê", roi moi bo ten quan (giu so nha + pho)', () => {
+  assert.equal(projectTitle(pd({ projectName: 'Westlake Residence 8', projectResiType: 1, address: 'Số 25 Quảng Khánh, Tây Hồ, Hà Nội' }), 'vi'),
+    'Thuê Căn Hộ Westlake Residence 8 - 25 Quảng Khánh, Tây Hồ');
+  assert.equal(projectTitle(pd({ projectName: 'Westlake Residence Tower', projectResiType: 0, address: 'Số 125 Quảng Khánh, Tây Hồ, Hà Nội' }), 'vi'),
+    'Thuê Căn Hộ Westlake Residence Tower - 125 Quảng Khánh');
+});
+
+test('vi: ten la dia chi -> khong lap dia chi', () => {
   assert.equal(projectTitle(pd({ projectName: '11 Tôn Thất Thiệp', projectResiType: 1, address: 'Số 11 Tôn Thất Thiệp, Hoàn Kiếm, Hà Nội ', districtName: 'Quận Hoàn Kiếm' }), 'vi'),
-    'Cho Thuê Căn Hộ Dịch Vụ 11 Tôn Thất Thiệp - Hoàn Kiếm, Hà Nội');
+    'Cho Thuê Căn Hộ 11 Tôn Thất Thiệp - Hoàn Kiếm, Hà Nội');
 });
 
-test('vi: khong co dia chi -> quan, tinh', () => {
+test('vi: khong co dia chi -> quan, tinh; bo "Property Plus" truoc tien', () => {
   assert.equal(projectTitle(pd({ projectName: 'Amanda Home', projectResiType: 1, address: '' }), 'vi'),
-    'Cho Thuê Căn Hộ Dịch Vụ Amanda Home - Tây Hồ, Hà Nội | Property Plus');
+    'Cho Thuê Căn Hộ Dịch Vụ Amanda Home - Tây Hồ, Hà Nội');
 });
 
-test('vi: toi da 70 ky tu', () => {
-  for (const name of ['Mipec Riverside Long Biên', 'Vinhomes Ocean Park Gia Lâm Phân Khu The Zenpark']) {
-    const t = projectTitle(pd({ projectName: name, projectResiType: 2, address: 'Số 2 Long Biên, Long Biên, Hà Nội' }), 'vi');
-    assert.ok([...t].length <= 70 || t === `Cho Thuê Căn Hộ Chung Cư ${name}`, t);
+test('en: ten da co Apt / Apartment -> khong ghep "Apartments"; bo dau', () => {
+  assert.equal(projectTitle(pd({ projectName: '68 Xuân Diệu Apt', projectResiType: 1 }), 'en'), '68 Xuan Dieu Apt for Rent - Tay Ho District, Hanoi');
+  assert.equal(projectTitle(pd({ projectName: 'Himawari Apartment', districtNameEn: 'Ba Dinh District' }), 'en'), 'Himawari Apartment for Rent - Ba Dinh District, Hanoi');
+});
+
+test('en: "Apartments for Rent" -> "for Rent" -> bo "District"', () => {
+  assert.equal(projectTitle(pd({ projectName: 'MIH Serviced Apartment Hanoi', districtNameEn: 'Ba Dinh District' }), 'en'), 'MIH Serviced Apartment Hanoi for Rent - Ba Dinh District');
+  assert.equal(projectTitle(pd({ projectName: 'Vinhomes Skylake Serviced Apartment', districtNameEn: 'Nam Tu Liem District' }), 'en'), 'Vinhomes Skylake Serviced Apartment for Rent - Nam Tu Liem');
+});
+
+test('ja: ten quan theo danh ba; bo "Property Plus" -> "ハノイ" -> "アパート"', () => {
+  assert.equal(projectTitle(ja({ projectName: 'WaterFront Apartment' }), 'ja'), 'WaterFront Apartment 賃貸アパート - ハノイ タイホー区');
+  assert.equal(projectTitle(ja({ projectName: 'Dragon Residence Building', districtName: 'ハイバーチュン区' }), 'ja'), 'Dragon Residence Building 賃貸アパート - ハイバーチュン区');
+  assert.equal(projectTitle(ja({ projectName: 'Hanoi Central Hotel & Residences', districtName: 'ホアンキエム区' }), 'ja'), 'Hanoi Central Hotel & Residences 賃貸 - ホアンキエム区');
+  assert.match(projectTitle(ja({ projectName: 'Sakamoto 2 Building', districtName: 'バディン区' }), 'ja'), /バーディン区/);
+});
+
+test('can ho: rut gon theo thu tu, giu ma ID', () => {
+  const a = { apartmentId: 4702, bedRoomQty: 3, price: 1500, projectName: 'Imperia Garden', districtName: 'Quận Thanh Xuân', districtNameEn: 'Thanh Xuan District' };
+  assert.equal(apartmentTitle(a, 'vi'), 'Cho Thuê Căn Hộ 3PN Imperia Garden - $1.500/Tháng (ID 4702)');
+  assert.equal(apartmentTitle({ ...a, projectName: 'Fraser Suites', price: 4180, apartmentId: 4916 }, 'en'), '3BR Apartment for Rent at Fraser Suites - $4,180 (ID 4916)');
+  assert.equal(apartmentTitle({ ...a, projectName: 'New Square Apt', bedRoomQty: 2, price: 1800, apartmentId: 2570, districtName: 'バディン区' }, 'ja'), 'New Square Apt 2ベッドルーム 賃貸 - 月額$1,800 (ID 2570)');
+  assert.equal(apartmentTitle({ ...a, projectName: 'Lily', bedRoomQty: 0, price: 500, apartmentId: 12 }, 'vi'), 'Thuê Căn Hộ Studio Lily - $500/Tháng (ID 12)');
+  assert.equal(apartmentTitle({ ...a, projectName: 'Lily', bedRoomQty: 0, price: 0, apartmentId: 12 }, 'vi'), 'Cho Thuê Căn Hộ Studio Tại Lily (ID 12)');
+});
+
+test('ten toa khong bao gio bi cat, ke ca khi van > 60', () => {
+  for (const name of ['Mipec Riverside Long Biên', 'Vinhomes Ocean Park Gia Lâm Phân Khu The Zenpark', 'Tòa Nhà Có Tên Rất Dài District Street Apartments For Rent Của Khu Đô Thị Mới']) {
+    const p = pd({ projectName: name, projectResiType: 2, address: 'Số 2 Long Biên, Long Biên, Hà Nội' });
+    const t = projectTitle(p, 'vi');
+    assert.ok(t.includes(name), t);
+    assert.ok(titleWidth(t) <= 60 || t.startsWith('Thuê Căn Hộ '), t); // van > 60 thi da rut het cac phan khac
+    assert.match(apartmentTitle({ ...p, apartmentId: 99, bedRoomQty: 2, price: 1000 }, 'vi'), new RegExp(`${name}.*\\(ID 99\\)$`));
   }
-});
-
-test('en: ten da co Apt -> khong ghep "Apartments"; bo dau', () => {
-  assert.equal(projectTitle(pd({ projectName: '68 Xuân Diệu Apt', projectResiType: 1 }), 'en'), '68 Xuan Dieu Apt for Rent - Tay Ho District, Hanoi | Property Plus');
 });

@@ -7,10 +7,12 @@ const deaccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 export const trimValue = (v) => String(v || '').trim().replace(/[\s 　.。,，、;；:：]+$/u, '');
 
+// 22/12/2026: API ban JA viet 2 quan nay khac danh ba dung tren trang (H1, breadcrumb, menu) -> tieu de / mo ta theo danh ba.
+const JA_DISTRICT = { 'バディン区': 'バーディン区', 'タイホ区': 'タイホー区' };
 export function districtLabel(row, lang) {
   const name = String(row.districtName || '').trim();
   if (lang === 'vi') return name || String(row.districtNameEn || '').trim();
-  if (lang === 'ja' && CJK.test(name)) return name;
+  if (lang === 'ja' && CJK.test(name)) return JA_DISTRICT[name] || name;
   const en = deaccent(String(row.districtNameEn || name).trim()).replace(/\s+district$/i, '').trim();
   return en ? en + ' District' : '';
 }
@@ -28,9 +30,21 @@ export function bedLabel(n, lang) {
 }
 export const money = (v, lang) => Math.round(v).toLocaleString(lang === 'vi' ? 'de-DE' : 'en-US');
 
-export function pickTitle(cands, max = 70) {
-  const c = cands.map((x) => String(x || '').trim()).filter(Boolean);
-  return c.find((x) => [...x].length <= max) || c[c.length - 1] || '';
+/** Do rong hien thi: chu Nhat va ky tu toan khoi tinh 2, con lai tinh 1. */
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]/;
+export const titleWidth = (s) => [...String(s || '')].reduce((n, ch) => n + (WIDE.test(ch) ? 2 : 1), 0);
+
+// 22/12/2026 (mau cua Content-PP): tieu de tu sinh rong hon 60 thi bo dan phan it gia tri, dung ngay khi vua.
+// Khong bao gio cat ten toa va ma ID -> ten toa qua dai thi van > 60. Tieu de <= 60 khong doi.
+const TITLE_MAX = 60;
+/** forms: cac kieu tieu de tu day den gon -> lay kieu dau tien <= max ky tu, roi chay lan luot steps (sua o) neu con rong hon TITLE_MAX. */
+function buildTitle(forms, render, max, steps) {
+  const o = { ...(forms.find((f) => [...render(f)].length <= max) || forms[forms.length - 1]) };
+  for (const step of steps) {
+    if (titleWidth(render(o)) <= TITLE_MAX) break;
+    step(o);
+  }
+  return render(o);
 }
 export function fitSentences(sents, max, glue = ' ') {
   let out = '';
@@ -82,25 +96,35 @@ export function projectTitle(pd, lang) {
   if (!name) return '';
   // 15/12/2026 (= theme WP 0d31e0a): en/ja bo dau tieng Viet trong ten ("1/19 Liễu Giai Apt"); ten da co "Apartment(s)"/"Apt" -> khong ghep them "Apartments".
   if (lang !== 'vi' && /[^\x00-\x7F]/.test(name) && !/[\u3040-\u30ff\u3400-\u9fff]/u.test(name)) name = deaccent(name);
-  const dist = districtLabel(pd, lang), prov = provinceLabel(pd, lang), brand = ' | Property Plus';
-  let lead, locs;
-  if (lang === 'en') { lead = /\b(apartments?|apts?\.?)$/i.test(name) ? `${name} for Rent` : `${name} Apartments for Rent`; locs = [[dist, prov].filter(Boolean).join(', '), dist]; }
-  else if (lang === 'ja') { lead = `${name} 賃貸アパート`; locs = [[prov, dist].filter(Boolean).join(' '), prov]; }
-  else {
+  const dist = districtLabel(pd, lang), prov = provinceLabel(pd, lang);
+  // locs: dia diem tu day den gon, moi kieu la mang cac phan; lead(o): phan dau, luon co ten toa.
+  let lead, locs, glue = ', ', steps;
+  if (lang === 'en') {
+    const apt = /\b(apartments?|apts?\.?)$/i.test(name);
+    lead = (o) => (apt || o.short ? `${name} for Rent` : `${name} Apartments for Rent`);
+    locs = [[dist, prov], [dist]];
+    steps = [(o) => { o.short = true; }, (o) => { o.loc = o.loc.map((x) => x.replace(/ District$/, '')); }];
+  } else if (lang === 'ja') {
+    lead = (o) => `${name} ${o.short ? '賃貸' : '賃貸アパート'}`;
+    locs = [[prov, dist], [prov]]; glue = ' ';
+    steps = [(o) => { if (dist && o.loc.includes(dist)) o.loc = [dist]; }, (o) => { o.short = true; }];
+  } else {
     // 16/12/2026: Search Console 90 ngay - nguoi tim go "cho thue can ho / chung cu {ten}" va dia chi ("chung cu mipec long bien",
     // "11 ton that thiep") -> "Cho Thue Can Ho Chung Cu|Dich Vu {ten} - {so nha duong}, {quan}" (projectResiType 2 = chung cu, 1 = can ho dich vu;
     // cung kieu tieu de Admin da dat cho 9 toa 15/12). Cu: "Can Ho Cho Thue Tai {ten} - Quan X, Ha Noi".
     const t = Number(pd.projectResiType);
     const kind = /^(chung cư|căn hộ|cc\b)/iu.test(name) ? '' : t === 2 ? 'Chung Cư ' : t === 1 ? 'Dịch Vụ ' : '';
-    lead = `Cho Thuê Căn Hộ ${kind}${name}`;
+    lead = (o) => `${o.short ? 'Thuê' : 'Cho Thuê'} Căn Hộ ${o.noKind ? '' : kind}${name}`;
     const d = dist.replace(/^(quận|huyện|thị xã)\s+/iu, '');
     const street = viStreet(pd.address, name);
-    locs = [street && d ? `${street}, ${d}` : '', street, [d, prov].filter(Boolean).join(', '), d];
+    locs = [street && d ? [street, d] : [], [street], [d, prov], [d]];
+    // Buoc cuoi: co so nha + pho -> bo ten quan; khong co -> giu quan, bo tinh.
+    steps = [(o) => { o.noKind = true; }, (o) => { o.short = true; }, (o) => { o.loc = o.loc.slice(0, 1); }];
   }
-  const c = [];
-  for (const loc of locs) if (loc) c.push(`${lead} - ${loc}${brand}`, `${lead} - ${loc}`);
-  c.push(lead + brand, lead);
-  return pickTitle(c, 70);
+  const forms = [];
+  for (const l of [...locs.map((x) => x.filter(Boolean)).filter((x) => x.length), []]) forms.push({ loc: l, brand: true }, { loc: l, brand: false });
+  const render = (o) => `${lead(o)}${o.loc.length ? ` - ${o.loc.join(glue)}` : ''}${o.brand ? ' | Property Plus' : ''}`;
+  return buildTitle(forms, render, 70, [(o) => { o.brand = false; }, ...steps]);
 }
 
 /** facts: { total, min, max } (tu chi muc, day du nen co khoang gia that). */
@@ -144,15 +168,23 @@ export function apartmentTitle(d, lang) {
   const bed = bedLabel(Number(d.bedRoomQty) || 0, lang), price = Number(d.price) || 0, dist = districtLabel(d, lang);
   const top = priceTop(d.priceTo ?? d.offerPriceTo, price); // khoang gia (Admin "Giá USD từ – đến")
   const upto = top ? '–' + money(top, lang) : '';
-  let lead, m;
-  if (lang === 'en') { lead = `${bed} Apartment for Rent at ${name}`; m = price ? `$${money(price, lang)}${upto}/month` : ''; }
-  else if (lang === 'ja') { lead = `${name} ${bed} 賃貸アパート`; m = price ? `月額$${money(price, lang)}${top ? '〜$' + money(top, lang) : ''}` : ''; }
-  else { lead = `Cho Thuê Căn Hộ ${bed} Tại ${name}`; m = price ? `$${money(price, lang)}${upto}/Tháng` : ''; }
-  const c = [];
-  if (dist && m) c.push(`${lead} - ${dist} - ${m}${idtxt}`);
-  if (m) c.push(`${lead} - ${m}${idtxt}`);
-  c.push(lead + idtxt);
-  return pickTitle(c, 72);
+  let lead, m, per = '', steps;
+  if (lang === 'en') {
+    lead = (o) => `${o.bn ? bed.replace(/-Bedroom$/, 'BR') : bed} Apartment for Rent at ${name}`;
+    m = price ? `$${money(price, lang)}${upto}` : ''; per = '/month';
+    steps = [(o) => { o.bn = true; }, (o) => { o.noPer = true; }, (o) => { o.dist = o.dist.replace(/ District$/, ''); }];
+  } else if (lang === 'ja') {
+    lead = (o) => `${name} ${bed} ${o.short ? '賃貸' : '賃貸アパート'}`;
+    m = price ? `月額$${money(price, lang)}${top ? '〜$' + money(top, lang) : ''}` : '';
+    steps = [(o) => { o.short = true; }, (o) => { o.dist = ''; }];
+  } else {
+    lead = (o) => `${o.short ? 'Thuê' : 'Cho Thuê'} Căn Hộ ${o.bn ? bed.replace(/ Phòng Ngủ$/, 'PN') : `${bed} Tại`} ${name}`;
+    m = price ? `$${money(price, lang)}${upto}` : ''; per = '/Tháng';
+    steps = [(o) => { o.bn = true; }, (o) => { o.short = true; }, (o) => { o.dist = ''; }];
+  }
+  const forms = [...(dist && m ? [{ dist, m }] : []), ...(m ? [{ dist: '', m }] : []), { dist: '', m: '' }];
+  const render = (o) => [lead(o), o.dist, o.m && o.m + (o.noPer ? '' : per)].filter(Boolean).join(' - ') + idtxt;
+  return buildTitle(forms, render, 72, steps);
 }
 
 export function apartmentDescription(d, lang, address = '') {
