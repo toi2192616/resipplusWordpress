@@ -85,6 +85,7 @@
         body.PhotoList = photos.slice();
         body.FavoriteLink = location.href;
       }
+      body.LeadSource = window.ppLeadSource ? window.ppLeadSource() : null; // nguon khach (site.js, 22/12)
       f.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
       btn.disabled = true; btn.classList.add('is-busy');
       fetch((kind === 'svc' ? '/api/svc-register' : '/api/owner-register') + '?lang=' + lang, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

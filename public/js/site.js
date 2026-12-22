@@ -178,6 +178,20 @@
   window.PPSaved = { get: saved, set: store };
   paint();
 
+  // ---- Nguon khach (22/12/2026): lan dau vao site trong phien, nho vao sessionStorage ten mien gioi thieu, trang vao dau tien (khong query),
+  // utm_source/medium/campaign va CO / KHONG co ma nhap quang cao Google (khong luu ma). Khong cookie, khong gui di dau cho toi khi khach
+  // gui form: khi do kem vao truong LeadSource, may chu kiem lai roi ghi 1 dong cuoi noi dung yeu cau (src/lead-source.mjs).
+  (function () {
+    try {
+      if (sessionStorage.getItem('pp-src')) return;
+      var q = new URLSearchParams(location.search), ref = '';
+      try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.hostname && r.hostname !== location.hostname) ref = r.hostname; } catch (e) { /* referrer la */ }
+      var pick = function (k) { return (q.get(k) || '').slice(0, 60); };
+      sessionStorage.setItem('pp-src', JSON.stringify({ ref: ref.slice(0, 80), land: location.pathname.slice(0, 300), us: pick('utm_source'), um: pick('utm_medium'), uc: pick('utm_campaign'), ad: q.has('gclid') || q.has('gbraid') || q.has('wbraid') ? 1 : 0 }));
+    } catch (e) { /* che do rieng tu / bi chan luu tru: khong ghi nguon */ }
+  })();
+  window.ppLeadSource = function () { try { return JSON.parse(sessionStorage.getItem('pp-src') || 'null'); } catch (e) { return null; } };
+
   // ---- Do chuyen doi (12/12, port pplusTrackFormSuccess cua theme WP Resi): form gui THANH CONG -> nap an trang cam on
   // /Apartment/IssueLeaseApartmentSuccses trong iframe = 1 luot xem trang that cung site; GTM trong iframe ban su kien GA4 + chuyen doi
   // Google Ads theo trigger cu (khong phai sua GTM). <body data-conv> chi co khi GTM bat -> server test/local khong dem gia.
@@ -202,6 +216,7 @@
       var body = {}; new FormData(f).forEach(function (v, k) { body[k] = String(v); });
       // Link cho chuyen vien bam mo duoc: o an chi co duong dan (/en/contact) -> lay dia chi day du cua trang dang xem (giu ?pp=1, bo #).
       if (!/^https?:\/\//.test(body.FavoriteLink || '')) body.FavoriteLink = location.origin + location.pathname + location.search;
+      body.LeadSource = window.ppLeadSource();
       f.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
       btn.disabled = true; btn.classList.add('is-busy');
       fetch('/api/advise?lang=' + lang, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

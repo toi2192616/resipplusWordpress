@@ -4,6 +4,7 @@
 // (giong theme). Kiem tra giong goc: can email + so dien thoai 9-11 chu so.
 import { ADMIN } from './util.mjs';
 import { tFor } from './i18n.mjs';
+import { leadSourceLine, withSource } from './lead-source.mjs';
 
 const CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(8) + String.fromCharCode(11, 12) + String.fromCharCode(14) + '-' + String.fromCharCode(31) + ']', 'g');
 const clean = (s, max) => String(s ?? '').replace(CTRL, '').trim().slice(0, max);
@@ -22,7 +23,9 @@ export default async function advise({ lang, body }) {
   let phone = clean(data.OwnerMobile, 30).replace(/[\s.\-()]/g, '');
   if (phone.startsWith('+84')) phone = '0' + phone.slice(3);
   else if (phone.startsWith('+')) phone = phone.slice(1);
-  const content = clean(data.AdviseContent, 1500);
+  // 22/12/2026: dong nguon khach (tu dau den, vao trang nao truoc) o cuoi noi dung - src/lead-source.mjs. Chu khach viet giu nguyen, tong <= 1500.
+  const source = leadSourceLine(data.LeadSource);
+  const content = withSource(clean(data.AdviseContent, 1500), source, 1500);
   const link = clean(data.FavoriteLink, 300);
 
   const fail = (field, message) => ({ json: { ok: false, field, message } });
@@ -35,7 +38,7 @@ export default async function advise({ lang, body }) {
   const okMsg = t('Đã gửi. Chuyên viên sẽ liên hệ bạn trong giờ làm việc.', 'Sent. A consultant will contact you during office hours.', '送信いたしました。営業時間内に担当者よりご連絡いたします。');
 
   if (process.env.PP_LIVE_FORMS !== '1') {
-    console.log('[advise] DRY-RUN, khong gui di:', { lang, hasName: !!name, emailLen: email.length, phoneLen: phone.length, contentLen: content.length, link: link.slice(0, 80) });
+    console.log('[advise] DRY-RUN, khong gui di:', { lang, hasName: !!name, emailLen: email.length, phoneLen: phone.length, contentLen: content.length, link: link.slice(0, 80), source });
     return { json: { ok: true, dryRun: true, message: okMsg } };
   }
   try {
