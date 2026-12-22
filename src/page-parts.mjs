@@ -38,6 +38,11 @@ export const bedsText = (n, lang) => {
 export const bedsShort = (n, lang) => (n ? tFor(lang)(`${n} PN`, `${n} BR`, `${n}LDK`) : tFor(lang)('Studio', 'Studio', 'スタジオ'));
 export const typeText = (type, lang) => tFor(lang)(...(type === 1 ? ['Căn hộ dịch vụ', 'Serviced apartment', 'サービスアパート'] : ['Chung cư', 'Condominium', 'コンドミニアム']));
 export const floorText = (f, lang) => (f ? tFor(lang)(`Tầng ${f}`, `Floor ${f}`, `${f}階`) : '');
+/** 22/12/2026: nguoi thue khong mat phi moi gioi - dong co dinh trong the gia / thanh nut cua trang toa nha va trang can, de bai viet khoi
+ *  phai nhac lai. PHAI trung cach viet voi trang chu (test/no-fee.test.mjs so hai ben). short: ban gon cho thanh nut day man hinh dien thoai. */
+export const noFeeText = (lang, short = false) => (short
+  ? tFor(lang)('Miễn phí môi giới', 'No brokerage fee', '仲介手数料無料')
+  : tFor(lang)('Miễn phí môi giới cho người thuê', 'No brokerage fee for tenants', '借主様の仲介手数料は無料です'));
 export const priceHtml = (n, lang, cls = 'price') => (n ? `<span class="${cls}">${usd(n)}<small>${perMonth(lang)}</small></span>` : `<span class="${cls} ${cls}--ask">${tFor(lang)('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせください')}</span>`);
 /** Phut di bo (80 m/phut, chim bay x 1.25). */
 export const walkText = (km, lang) => {

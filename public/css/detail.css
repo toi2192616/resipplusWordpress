@@ -195,6 +195,9 @@
 .dcard__vnd { margin-top: -8px; font-size: .9375rem; color: var(--silver); }
 .dcard__m { color: var(--mist); font-size: .9375rem; margin-top: -4px; }
 .dcard__note { font-size: var(--fs-xs); color: var(--silver); }
+/* 22/12: "Mien phi moi gioi cho nguoi thue" ngay duoi nut dat lich */
+.dcard__fee { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: -4px; font-size: var(--fs-xs); color: var(--mist); }
+.dcard__fee svg { flex: none; width: 15px; height: 15px; color: var(--lantern); }
 .dcard .btn--line { color: var(--mist); border-color: var(--line-dk); }
 .dcard .btn--line:hover { border-color: var(--silver); background: var(--land); }
 .dcard__save[aria-pressed="true"] { color: var(--lantern); border-color: var(--lantern); }
@@ -291,6 +294,8 @@
   .mbar__p small { margin-left: 2px; font-size: .8125rem; font-weight: 400; color: #8FA3B4; }
   .mbar__p--ask { font-size: .9375rem; color: #DCE4EA; }
   .mbar__k { display: block; margin-bottom: 1px; font-size: .75rem; font-weight: 400; color: #8FA3B4; }
+  .mbar__p--fee .mbar__k { display: inline; margin: 0 4px 0 0; }
+  .mbar__fee { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; font-size: .6875rem; font-weight: 400; line-height: 1.3; color: #B9C7D3; }
   .mbar__go { flex: none; min-height: 46px; padding: 0 18px; }
   .mbar__alt { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; min-width: 46px; padding: 0 14px;
     border: 1px solid #33475A; border-radius: 10px; color: #DCE4EA; font-weight: 600; text-decoration: none; }

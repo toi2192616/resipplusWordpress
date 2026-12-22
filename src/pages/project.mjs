@@ -127,7 +127,7 @@ export default async function project({ lang, params, rawPath, url }) {
         ${oursNote}${ourHereNote}
         ${m.intro && !wrongLang(lang, m.intro) ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
       </header>
-      <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone, vnd: true })}</div>
+      <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone, vnd: true, fee: true })}</div>
       ${ptab}
       <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}${ptab ? '' : fxLine}</section>
       ${facts || priceInfo ? `<section class="dsec" aria-labelledby="s-bld"><h2 id="s-bld" class="dsec__h">${t('Tòa nhà', 'The building', '建物の概要')}</h2>${facts}${priceInfo}</section>` : ''}
@@ -137,10 +137,10 @@ export default async function project({ lang, params, rawPath, url }) {
       ${faq}
       ${viewingBlock(lang, { subject: m.name, source: m.canonical, consultants: [] })}
     </div>
-    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone, team, vnd: true })}</aside>
+    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone, team, vnd: true, fee: true })}</aside>
   </div>
 </div>
-${mobileBar(lang, { price: s.min, priceMax: s.max, phone })}`;
+${mobileBar(lang, { price: s.min, priceMax: s.max, phone, fee: true })}`;
 
   const ld = [ldBreadcrumb(crumbs), {
     '@context': 'https://schema.org', '@type': 'ApartmentComplex', name: m.name, url: abs(m.canonical),

@@ -2,7 +2,7 @@
 // so phut di bo), the gia (cot phai), khoi dat lich xem. Moi chuoi da escape; ham tra HTML.
 import { esc, usd, usdRange } from './util.mjs';
 import { tFor, paths } from './i18n.mjs';
-import { icon, num, walkText, viewingForm, perMonth } from './page-parts.mjs';
+import { icon, num, walkText, viewingForm, perMonth, noFeeText } from './page-parts.mjs';
 import { safeJson } from './seo.mjs';
 import { viSlugOf } from './apt-index.mjs';
 import { getFooter } from './api.mjs';
@@ -226,7 +226,7 @@ export function nearbyHtml(lang, nearAll, me) {
  * team (12/12, cot phai may tinh trang toa nha / can ho): ket qua consultants(lang) -> thay dong goi + LINE bang khoi lien he day du
  * (2 giam doc sales + email, so dien thoai theo ngon ngu, LINE / Zalo / Messenger) - concierge.teamHtml.
  */
-export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, phone, note = '', team = null, vnd = false }) {
+export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, phone, note = '', team = null, vnd = false, fee = false }) {
   const t = tFor(lang);
   const p = price && priceMax && priceMax !== price ? `${usd(price)} – ${usd(priceMax)}` : price ? usd(price) : '';
   return `<div class="dcard">
@@ -234,6 +234,7 @@ export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, ph
   ${meta ? `<p class="dcard__m">${meta}</p>` : ''}
   ${note ? `<p class="dcard__note">${esc(note)}</p>` : ''}
   <a class="btn btn--gold btn--block" href="#viewing">${t('Đặt lịch xem nhà', 'Request a viewing', '内見を予約する')}</a>
+  ${fee ? `<p class="dcard__fee">${icon.check}<span>${noFeeText(lang)}</span></p>` : ''}
   ${saveId ? `<button type="button" class="btn btn--line btn--block dcard__save" data-save="${saveId}" aria-pressed="false">${icon.heart}<span data-save-label>${t('Lưu căn này', 'Save', '保存する')}</span></button>` : ''}
   ${team?.people?.length ? `<div class="dcard__team"><p class="dcard__th">${t('Chuyên viên tư vấn', 'Your consultants', '担当コンサルタント')}</p>${teamHtml(lang, team, { size: 48 })}</div>` : `<div class="dcard__contact">
     <a href="tel:${esc(phone.tel)}">${icon.phone}<span><span class="dcard__k">${esc(phone.label || t('Điện thoại', 'Phone', 'お電話'))}</span>${esc(phone.num)}</span></a>
@@ -248,7 +249,7 @@ export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, ph
  * dang hien (public/js/detail.js). Nut phu: trang JA = LINE, VI/EN = goi dien (cung so / link LINE voi the gia).
  */
 const CHAT_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5H10l-6 4.5v-15Z"/><path d="M8.5 10.5h7"/></svg>';
-export function mobileBar(lang, { price, priceMax = 0, phone }) {
+export function mobileBar(lang, { price, priceMax = 0, phone, fee = false }) {
   const t = tFor(lang);
   const from = priceMax && priceMax !== price;
   // "Tu / From" la nhan nho tren gia (375px: gia + 2 nut van vua, khong cat chu); JA: "$3,275〜/月".
@@ -256,8 +257,10 @@ export function mobileBar(lang, { price, priceMax = 0, phone }) {
   const alt = lang === 'ja'
     ? `<a class="mbar__alt" href="${LINE_URL}" target="_blank" rel="noopener" aria-label="LINEでお問い合わせ">${CHAT_IC}<span>LINE</span></a>`
     : `<a class="mbar__alt" href="tel:${esc(phone.tel)}" aria-label="${esc(t('Gọi ', 'Call ', '') + phone.num)}">${icon.phone}<span>${t('Gọi', 'Call', '電話')}</span></a>`;
+  // fee: dong nho "Mien phi moi gioi" duoi gia; khi do nhan "Tu" nam cung dong voi gia (CSS .mbar__p--fee) de thanh nut khong cao them.
+  const feeLine = fee ? `<span class="mbar__fee">${noFeeText(lang, true)}</span>` : '';
   return `<div class="mbar" data-mbar inert>
-  ${p ? `<p class="mbar__p num">${p}</p>` : `<p class="mbar__p mbar__p--ask">${t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせ')}</p>`}
+  ${p ? `<p class="mbar__p num${fee ? ' mbar__p--fee' : ''}">${p}${feeLine}</p>` : `<p class="mbar__p mbar__p--ask${fee ? ' mbar__p--fee' : ''}">${t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせ')}${feeLine}</p>`}
   <a class="btn btn--gold mbar__go" href="#viewing">${t('Đặt lịch xem', 'Request a viewing', '内見を予約')}</a>
   ${alt}
 </div>`;
