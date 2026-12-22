@@ -74,6 +74,7 @@
 .sig__m { font-size: var(--fs-small); color: var(--silver); }
 .sig__p { margin-top: 2px; color: var(--lantern); font-weight: 600; }
 .sig__p small { margin-left: 2px; font-weight: 400; color: var(--silver); }
+.sig__vnd { font-size: var(--fs-small); color: var(--silver); }
 
 /* Dich vu */
 .svc { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 104px); align-items: start; }
@@ -196,6 +197,8 @@
 .tm__p { margin-top: 6px; font-size: .84rem; color: var(--hm); }
 .tm__p b { color: var(--hg); font-weight: 700; font-size: 1.05rem; }
 .tm__r { margin-top: 2px; font-size: .8rem; color: var(--hm); }
+/* 22/12: gia pho bien quy doi ra dong (chi ban VI) - o lon va o vua tren may tinh; o nho khong hien gia */
+.tm__v { display: block; margin-top: 1px; font-size: .78rem; color: var(--hm); }
 .tm__t--l a { padding: 22px 24px; }
 .tm__t--l .tm__nm { font-size: clamp(1.5rem, 1.1rem + .9vw, 2.1rem); }
 .tm__t--l .tm__b strong { font-size: clamp(2.4rem, 1.6rem + 1.8vw, 3.4rem); }
@@ -221,7 +224,7 @@
   .tm__t--m a, .tm__t--s a { padding: 10px 12px; }
   .tm__t--m .tm__nm { font-size: 1.05rem; }
   .tm__t--m .tm__b strong { font-size: 1.5rem; }
-  .tm__t--m .tm__p small { display: none; }
+  .tm__t--m .tm__p small, .tm__t--m .tm__v { display: none; }
 }
 @media (max-width: 600px) {
   .tm { aspect-ratio: 1000 / 1150; margin-inline: -3px; }

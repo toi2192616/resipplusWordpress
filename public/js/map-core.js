@@ -11,6 +11,19 @@ window.PPMap = (function () {
   function usd(n) { n = Number(n) || 0; return n ? '$' + Math.round(n).toLocaleString('en-US') : ''; }
   function usdShort(n) { n = Number(n) || 0; if (!n) return ''; if (n < 1000) return '$' + Math.round(n); var k = Math.round(n / 100) / 10; return '$' + String(k).replace(/\.0$/, '') + 'k'; }
 
+  /* vnd:start - so tien dong quy doi tham khao, chi ban VI (<body data-fx="ty gia">). PHAI giong vndText() ban 'vi' trong src/fx.mjs: test/fx.test.mjs so hai ban. */
+  var FX = Number(document.body.getAttribute('data-fx')) || 0;
+  function vndMil(u) { var x = (Number(u) || 0) * FX / 1e6; if (!(x > 0)) return 0; return x < 9.95 ? Math.max(0.1, Math.round(x * 10) / 10) : Math.round(x); }
+  function vnd(lo, hi, short) {
+    if (!FX) return '';
+    var a = vndMil(lo), b = vndMil(hi);
+    if (!a) { a = b; b = 0; }
+    if (!a) return '';
+    var n = function (v) { return v.toLocaleString('vi-VN'); };
+    return 'khoảng ' + n(a) + (b > a ? ' – ' + n(b) : '') + ' triệu' + (short ? '' : ' đồng');
+  }
+  /* vnd:end */
+
   // Kieu nen mac dinh: <body data-map-style="day"> khi bat giao dien sang (src/theme.mjs, 12/12), con lai 'dusk' nhu cu.
   var DEF = document.body.getAttribute('data-map-style') === 'day' ? 'day' : 'dusk';
 
@@ -77,9 +90,11 @@ window.PPMap = (function () {
     extra = extra || {};
     var range = p.max && p.max !== p.p ? usd(p.p) + ' – ' + usd(p.max) : usd(p.p);
     var facts = [bedsText(p.b), span(p.a, ' m²')].filter(Boolean).join(' · ');
+    var dong = vnd(p.p, p.max);
     return '<div class="lift__card">' +
       (extra.photo ? '<a class="lift__ph" href="' + esc(p.url) + '" tabindex="-1"><img src="' + esc(extra.photo) + '" alt="" width="400" height="300"></a>' : '') +
       '<div class="lift__b"><span class="lift__p">' + range + '<small>' + T('/tháng', '/month', '/月') + '</small></span>' +
+      (dong ? '<span class="lift__vnd">' + dong + '</span>' : '') +
       '<span class="lift__n">' + esc(p.name) + '</span>' +
       (facts ? '<span class="lift__f">' + esc(facts) + '</span>' : '') +
       '<span class="lift__m">' + (extra.meta ? esc(extra.meta) + ' · ' : '') + p.n + T(' căn đang trống', p.n === 1 ? ' home available' : ' homes available', '件の空室') + '</span>' +

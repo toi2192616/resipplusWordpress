@@ -7,6 +7,7 @@ import { safeJson } from './seo.mjs';
 import { viSlugOf } from './apt-index.mjs';
 import { getFooter } from './api.mjs';
 import { teamHtml } from './concierge.mjs';
+import { vndHtml } from './fx.mjs';
 
 /**
  * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
@@ -225,11 +226,11 @@ export function nearbyHtml(lang, nearAll, me) {
  * team (12/12, cot phai may tinh trang toa nha / can ho): ket qua consultants(lang) -> thay dong goi + LINE bang khoi lien he day du
  * (2 giam doc sales + email, so dien thoai theo ngon ngu, LINE / Zalo / Messenger) - concierge.teamHtml.
  */
-export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, phone, note = '', team = null }) {
+export function priceCard(lang, { price, priceMax = 0, meta = '', saveId = 0, phone, note = '', team = null, vnd = false }) {
   const t = tFor(lang);
   const p = price && priceMax && priceMax !== price ? `${usd(price)} – ${usd(priceMax)}` : price ? usd(price) : '';
   return `<div class="dcard">
-  ${p ? `<p class="dcard__p num">${p}<small>${perMonth(lang)}</small></p>` : `<p class="dcard__p dcard__p--ask">${t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせください')}</p>`}
+  ${p ? `<p class="dcard__p num">${p}<small>${perMonth(lang)}</small></p>${vnd ? vndHtml(price, priceMax, lang, { place: 'detail', cls: 'dcard__vnd num', tag: 'p' }) : ''}` : `<p class="dcard__p dcard__p--ask">${t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせください')}</p>`}
   ${meta ? `<p class="dcard__m">${meta}</p>` : ''}
   ${note ? `<p class="dcard__note">${esc(note)}</p>` : ''}
   <a class="btn btn--gold btn--block" href="#viewing">${t('Đặt lịch xem nhà', 'Request a viewing', '内見を予約する')}</a>
@@ -286,7 +287,7 @@ export function unitRows(lang, units, { showBuilding = false } = {}) {
       <span class="urow__t">${u.pp ? '<span class="u__pp">PP</span>' : ''}${u.beds ? t(`${u.beds} phòng ngủ`, `${u.beds} bedroom${u.beds > 1 ? 's' : ''}`, `${u.beds}LDK`) : t('Studio', 'Studio', 'スタジオ')}${u.area ? ` · ${num(u.area, lang)} m²` : ''}</span>
       <span class="urow__m">${[showBuilding ? u.project : '', u.floor ? t(`Tầng ${u.floor}`, `Floor ${u.floor}`, `${u.floor}階`) : '', u.baths ? t(`${u.baths} phòng tắm`, `${u.baths} bath`, `バス${u.baths}`) : ''].filter(Boolean).map(esc).join(' · ')}</span>
     </span>
-    <span class="urow__p num">${u.price ? `${usdRange(u.price, u.priceTo)}<small>${perMonth(lang)}</small>` : t('Liên hệ', 'On request', 'お問い合わせ')}</span>
+    <span class="urow__p num">${u.price ? `${usdRange(u.price, u.priceTo)}<small>${perMonth(lang)}</small>${vndHtml(u.price, u.priceTo, lang, { short: true, cls: 'urow__vnd' })}` : t('Liên hệ', 'On request', 'お問い合わせ')}</span>
     <span class="urow__go" aria-hidden="true">${icon.arrow}</span>
   </a></li>`).join('')}</ul>`;
 }

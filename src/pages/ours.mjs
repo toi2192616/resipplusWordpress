@@ -21,6 +21,7 @@ import { plate } from '../finder-view.mjs';
 import { ourData, ourNames } from '../our-projects.mjs';
 import { oursMedia } from '../ours-media.mjs';
 import { clientsList } from './home.mjs';
+import { vndHtml, vndOn, fxNote } from '../fx.mjs';
 
 const sv = (d) => `<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ic = {
@@ -93,14 +94,14 @@ export default async function ours({ lang }) {
   const districts = [...new Set(shown.map((x) => x.district).filter(Boolean))];
   const homesT = d.total ? t(`${num(d.total, lang)} căn đang trống tại ${nProj} dự án`, `${num(d.total, lang)} ${d.total === 1 ? 'home' : 'homes'} available in ${nProj} ${nProj === 1 ? 'residence' : 'residences'}`, `${nProj}プロジェクト・空室${num(d.total, lang)}件`) : '';
   const range = d.min ? usdRange(d.min, d.max) : '';
-  const card = priceCard(lang, { price: d.min, priceMax: d.max, meta: esc(homesT), phone, note: d.min ? t('Tùy gói dịch vụ bạn chọn đi kèm.', 'Depends on the services you choose.', 'お選びいただくサービスにより異なります。') : '' });
+  const card = priceCard(lang, { price: d.min, priceMax: d.max, meta: esc(homesT), phone, vnd: vndOn(lang), note: d.min ? t('Tùy gói dịch vụ bạn chọn đi kèm.', 'Depends on the services you choose.', 'お選びいただくサービスにより異なります。') : '' });
 
   const head = `<header class="dhead">
     ${crumbsHtml(lang, crumbs)}
     <p class="svc__eyebrow ours__eyebrow">${esc(T(COPY.menu))}</p>
     <h1 class="dhead__h1">${esc(T(COPY.h1))}</h1>
     ${districts.length ? `<p class="dhead__sub">${icon.pin}<span>${esc(t(`${nProj} dự án tại ${districts.join(', ')}, Hà Nội`, `${nProj} ${nProj === 1 ? 'residence' : 'residences'} in ${districts.join(', ')}, Hanoi`, `ハノイ・${districts.join('、')}の${nProj}プロジェクト`))}</span></p>` : ''}
-    ${homesT ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${perMonth(lang)}</small></li>` : ''}</ul>` : ''}
+    ${homesT ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${perMonth(lang)}</small>${vndHtml(d.min, d.max, lang, { cls: 'dstrip__vnd' })}</li>` : ''}</ul>` : ''}
     <div class="ours__intro">${COPY.intro.map((x) => `<p>${esc(T(x))}</p>`).join('')}<p>${esc(named.intro2)}</p></div>
     <p class="ours__jump"><a class="btn btn--gold" href="#ours-prj">${icon.pin}<span>${t('Xem các dự án trên bản đồ', 'See the residences on the map', '地図でプロジェクトを見る')}</span>${icon.arrow}</a></p>
   </header>`;
@@ -141,6 +142,7 @@ export default async function ours({ lang }) {
         <ol class="plates ours__plates" data-ours-list>${shown.map((g, i) => plate(lang, g, i, { h: 'h3', lazy: true })).join('')}</ol>
         ${pins.length ? `<div class="ours__map"><div id="ours-map" class="omap" role="region" aria-label="${t('Bản đồ các dự án', 'Map of our residences', 'プロジェクトの地図')}"></div></div>` : ''}
       </div>
+      ${vndOn(lang) ? fxNote(lang) : ''}
     </div>
     <script type="application/json" id="ours-data">${safeJson({ pins })}</script>
   </section>` : `<section class="ours__where" id="ours-prj" aria-labelledby="ours-prj-h">

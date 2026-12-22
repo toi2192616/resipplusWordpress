@@ -16,6 +16,7 @@ import { fixLinks } from '../link-fix.mjs';
 import { ourProjectUnits } from '../our-projects.mjs';
 import { buildingFaq, mergeFaq } from '../faq.mjs';
 import { consultants } from '../concierge.mjs';
+import { vndHtml, fxNote } from '../fx.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -112,12 +113,12 @@ export default async function project({ lang, params, rawPath, url }) {
         ${crumbsHtml(lang, crumbs)}
         <h1 class="dhead__h1">${esc(h1Main)}<span class="dhead__tail"><span class="sr"> | </span>${esc(h1Tail)}</span></h1>
         <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
-        ${s.total ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${t('/tháng', '/month', '/月')}</small></li>` : ''}</ul>` : ''}
+        ${s.total ? `<ul class="dstrip"><li>${icon.bed}<span>${esc(homesT)}</span></li>${range ? `<li class="dstrip__p num">${range}<small>${t('/tháng', '/month', '/月')}</small>${vndHtml(s.min || s.max, s.max, lang, { cls: 'dstrip__vnd' })}</li>` : ''}</ul>` : ''}
         ${oursNote}${ourHereNote}
         ${m.intro && !wrongLang(lang, m.intro) ? `<p class="dhead__intro">${esc(stripHtml(m.intro))}</p>` : ''}
       </header>
-      <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone })}</div>
-      <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}</section>
+      <div class="dside dside--mobile">${priceCard(lang, { price: s.min, priceMax: s.max, phone, vnd: true })}</div>
+      <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}${s.min || s.max ? fxNote(lang) : ''}</section>
       ${facts || priceInfo ? `<section class="dsec" aria-labelledby="s-bld"><h2 id="s-bld" class="dsec__h">${t('Tòa nhà', 'The building', '建物の概要')}</h2>${facts}${priceInfo}</section>` : ''}
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
@@ -125,7 +126,7 @@ export default async function project({ lang, params, rawPath, url }) {
       ${faq}
       ${viewingBlock(lang, { subject: m.name, source: m.canonical, consultants: [] })}
     </div>
-    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone, team })}</aside>
+    <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: s.min, priceMax: s.max, meta: esc(homesT), phone, team, vnd: true })}</aside>
   </div>
 </div>
 ${mobileBar(lang, { price: s.min, priceMax: s.max, phone })}`;

@@ -3,6 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildingFaq, districtFaq, mergeFaq, topicOf } from '../src/faq.mjs';
 import { plainText } from '../src/util.mjs';
+import { _setFx } from '../src/fx.mjs';
+
+_setFx({ rate: 26170, date: '2026-12-01' }); // ty gia co dinh cho test (22/12: cau tra loi ve gia kem so tien dong quy doi)
 
 const NOW = new Date(2026, 11, 12); // 12/2026
 const opt = { now: NOW };
@@ -32,7 +35,7 @@ test('toa du du lieu: 4 cau, moi cau co so cua toa (vi)', () => {
   const f = buildingFaq('vi', full, opt);
   assert.deepEqual(f.map((x) => x.topic), ['price', 'size', 'services', 'near']);
   const [price, size, svc, near] = f.map((x) => x.text);
-  assert.match(price, /Tháng 12\/2026, Lotte The Residence Hanoi đang có 3 căn cho thuê, giá từ \$2,728 đến \$3,450\/tháng\./);
+  assert.match(price, /Tháng 12\/2026, Lotte The Residence Hanoi đang có 3 căn cho thuê, giá từ \$2,728 đến \$3,450\/tháng \(khoảng 71 – 90 triệu đồng\)\./);
   assert.match(size, /từ 64 đến 120 m²/);
   assert.match(size, /1 phòng ngủ \(1 căn\), 2 phòng ngủ \(2 căn\)/);
   assert.match(svc, /Dọn phòng \(3 lần\/tuần\)/);
@@ -46,12 +49,12 @@ test('toa du du lieu: 4 cau, moi cau co so cua toa (vi)', () => {
 
 test('toa du du lieu: en + ja (です・ます)', () => {
   const en = buildingFaq('en', { ...full, included: [{ id: 1, name: 'Housekeeping', value: '3 times a week' }, { id: 9, name: 'Dọn phòng hàng ngày', value: '' }] }, opt);
-  assert.match(en[0].text, /^As of 12\/2026, Lotte The Residence Hanoi has 3 homes for rent, from \$2,728 to \$3,450 a month\.$/);
+  assert.match(en[0].text, /^As of 12\/2026, Lotte The Residence Hanoi has 3 homes for rent, from \$2,728 to \$3,450 a month \(about VND 71–90 million\)\.$/);
   assert.match(en[2].text, /^Included in the rent: Housekeeping \(3 times a week\)\.$/); // ten chua dich (tieng Viet) bi bo
   assert.match(en[3].text, /The nearest supermarket is Lotte Mart, about 50 m away/);
   const ja = buildingFaq('ja', { ...full, included: [{ id: 1, name: '清掃', value: '週3回' }] }, opt);
   assert.equal(ja.length, 4);
-  assert.match(ja[0].text, /^2026年12月現在、Lotte The Residence Hanoiでは3室を募集しており、賃料は月額\$2,728〜\$3,450です。$/);
+  assert.match(ja[0].text, /^2026年12月現在、Lotte The Residence Hanoiでは3室を募集しており、賃料は月額\$2,728〜\$3,450（約7,100万〜9,000万ドン）です。$/);
   assert.match(ja[1].text, /64〜120m²/);
   for (const x of ja) assert.match(x.text, /(です|ます|おります)。$/, x.text);
   for (const x of ja) assert.match(x.q, /(か|ください)。?？?$/, x.q);
@@ -78,11 +81,11 @@ test('thieu tung phan thi bo dung cau do', () => {
   assert.equal(buildingFaq('en', { name: 'A', included: [{ name: 'Dọn phòng hàng ngày' }, { name: 'Truyền hình cáp' }] }, opt).length, 0);
   // 1 can, gia "tu - den"
   const one = buildingFaq('vi', { name: 'B', units: [{ price: 900, priceTo: 1100, area: 0, beds: 2 }] }, opt);
-  assert.match(one[0].text, /đang có 1 căn cho thuê, giá từ \$900 đến \$1,100\/tháng\./);
+  assert.match(one[0].text, /đang có 1 căn cho thuê, giá từ \$900 đến \$1,100\/tháng \(khoảng 24 – 29 triệu đồng\)\./);
   assert.match(one[1].text, /^Căn đang cho thuê 2 phòng ngủ\.$/);
   // nhieu can cung gia
   const same = buildingFaq('en', { name: 'C', units: [{ price: 700, beds: 1 }, { price: 700, beds: 1 }] }, opt);
-  assert.match(same[0].text, /has 2 homes for rent, all at \$700 a month\./);
+  assert.match(same[0].text, /has 2 homes for rent, all at \$700 a month \(about VND 18 million\)\./);
 });
 
 test('cau Admin dat truoc, cau tu sinh chi bo sung chu de chua hoi', () => {
@@ -105,14 +108,14 @@ test('trang quan: gia, so toa, so can, loai can', () => {
   const vi = districtFaq('vi', { area: 'Quận Tây Hồ', units }, opt);
   assert.deepEqual(vi.map((x) => x.topic), ['price', 'count', 'beds']);
   assert.equal(vi[0].q, 'Giá thuê căn hộ ở quận Tây Hồ khoảng bao nhiêu?');
-  assert.match(vi[0].text, /Tháng 12\/2026, giá thuê căn hộ ở quận Tây Hồ trên Property Plus từ \$500 đến \$1,200\/tháng \(4 căn đang cho thuê\)\./);
+  assert.match(vi[0].text, /Tháng 12\/2026, giá thuê căn hộ ở quận Tây Hồ trên Property Plus từ \$500 đến \$1,200\/tháng, khoảng 13 – 31 triệu đồng \(4 căn đang cho thuê\)\./);
   assert.match(vi[1].text, /Property Plus đang có 4 căn cho thuê trong 3 tòa nhà ở quận Tây Hồ \(tháng 12\/2026\)\./);
   assert.match(vi[2].text, /Studio: 1 căn, từ \$500\/tháng; 1 phòng ngủ: 1 căn, từ \$800\/tháng; 2 phòng ngủ: 2 căn, từ \$1,200\/tháng\./);
   const en = districtFaq('en', { area: 'Tay Ho District', units }, opt);
   assert.match(en[1].text, /^Property Plus has 4 homes for rent in 3 buildings in Tay Ho District \(as of 12\/2026\)\.$/);
   const ja = districtFaq('ja', { area: 'タイホ区', units }, opt);
   for (const x of ja) assert.match(x.text, /(です|ます|おります)[。）]*$/, x.text);
-  assert.match(ja[0].text, /賃料は月額\$500〜\$1,200です。$/);
+  assert.match(ja[0].text, /賃料は月額\$500〜\$1,200（約1,300万〜3,100万ドン）です。$/);
 });
 
 test('trang quan KHONG co du lieu: khong sinh cau nao', () => {

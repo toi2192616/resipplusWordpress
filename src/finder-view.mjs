@@ -5,6 +5,7 @@ import { tFor, paths } from './i18n.mjs';
 import { BUDGETS, budgetKey, filterQs, PER_PAGE } from './finder-query.mjs';
 import { allDistricts, districtName } from './apt-index.mjs';
 import { icon, num, bedsShort, floorText, perMonth, pagination, typeText } from './page-parts.mjs';
+import { vndHtml } from './fx.mjs';
 
 export const budgetLabel = (key, lang) => {
   const t = tFor(lang);
@@ -80,8 +81,8 @@ export function plate(lang, g, i, o = {}) {
   <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : `loading="lazy"${i < 4 && !o.lazy ? ' data-keep' : ''}`} decoding="async"></a>
   <div class="plate__body">
     <${h} class="plate__name"><a href="${esc(g.path)}">${esc(g.project)}</a></${h}>
-    <p class="plate__meta">${esc(g.district)} · <span class="plate__range">${range}<small>${perMonth(lang)}</small></span></p>
-    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${u.pp ? '<span class="u__pp">PP</span>' : ''}${bedsShort(u.beds, lang)} · ${num(u.area, lang)} m²${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usdRange(u.price, u.priceTo)}</span></a></li>`).join('')}</ul>
+    <p class="plate__meta">${esc(g.district)} · <span class="plate__range">${range}<small>${perMonth(lang)}</small></span>${vndHtml(g.min || g.max, g.max, lang, { cls: 'plate__vnd' })}</p>
+    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${u.pp ? '<span class="u__pp">PP</span>' : ''}${bedsShort(u.beds, lang)} · ${num(u.area, lang)} m²${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usdRange(u.price, u.priceTo)}${vndHtml(u.price, u.priceTo, lang, { short: true, cls: 'u__vnd' })}</span></a></li>`).join('')}</ul>
     ${more > 0 ? `<a class="plate__more" href="${esc(g.path)}">${t(`Thêm ${more} căn trong tòa này`, `${more} more in this building`, `この建物の他の物件 ${more}件`)} ${icon.arrow}</a>` : ''}
     ${roomsHtml(lang, g)}
   </div>

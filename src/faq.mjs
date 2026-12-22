@@ -12,6 +12,7 @@ import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
 import { FACILITY } from './models.mjs';
 import { serviceItems, svcFlag } from './detail-parts.mjs';
+import { vndText } from './fx.mjs';
 
 const L = { vi: 0, en: 1, ja: 2 };
 const monthOf = (now, lang) => {
@@ -72,10 +73,11 @@ export function buildingFaq(lang, { name, units = [], included = [], near = [] }
     const lo = Math.min(...priced.map(priceOf)), hi = Math.max(...priced.map(topOf));
     const n = units.length, r = priceRange(lo, hi, lang);
     const same = n > 1 && hi <= lo;
+    const v = vndText(lo, hi, lang), vp = v ? (lang === 'ja' ? `（${v}）` : ` (${v})`) : ''; // quy doi tham khao (src/fx.mjs)
     out.push(item('price', t(`Giá thuê căn hộ tại ${name} là bao nhiêu?`, `How much is the rent at ${name}?`, `${name}の賃料はいくらですか？`), t(
-      `${when}, ${name} đang có ${homes(n, lang)} cho thuê, ${same ? `cùng mức giá ${r}` : `giá ${r}`}/tháng.`,
-      `${when}, ${name} has ${homes(n, lang)} for rent, ${same ? `all at ${r}` : r.startsWith('from') ? r : `at ${r}`} a month.`,
-      `${when}、${name}では${homes(n, lang)}を募集しており、賃料は${same ? 'いずれも' : ''}月額${r}です。`)));
+      `${when}, ${name} đang có ${homes(n, lang)} cho thuê, ${same ? `cùng mức giá ${r}` : `giá ${r}`}/tháng${vp}.`,
+      `${when}, ${name} has ${homes(n, lang)} for rent, ${same ? `all at ${r}` : r.startsWith('from') ? r : `at ${r}`} a month${vp}.`,
+      `${when}、${name}では${homes(n, lang)}を募集しており、賃料は${same ? 'いずれも' : ''}月額${r}${vp}です。`)));
   }
 
   // 2) Dien tich + so phong ngu
@@ -136,10 +138,11 @@ export function districtFaq(lang, { area, units = [] }, { now = new Date() } = {
   const priced = units.filter(priceOf);
   if (priced.length) {
     const lo = Math.min(...priced.map(priceOf)), hi = Math.max(...priced.map(topOf)), r = priceRange(lo, hi, lang);
+    const v = vndText(lo, hi, lang), vc = v ? (lang === 'ja' ? `（${v}）` : `, ${v}`) : '';
     out.push(item('price', t(`Giá thuê căn hộ ở ${a} khoảng bao nhiêu?`, `How much does it cost to rent an apartment in ${a}?`, `${a}の賃料相場はいくらですか？`), t(
-      `${when}, giá thuê căn hộ ở ${a} trên Property Plus ${r.startsWith('từ') ? r : `là ${r}`}/tháng (${homes(n, lang)} đang cho thuê).`,
-      `${when}, rents in ${a} on Property Plus run ${r.startsWith('from') ? r : `at ${r}`} a month (${homes(n, lang)} for rent).`,
-      `${when}、プロパティプラスで募集中の${a}の物件は${homes(n, lang)}で、賃料は月額${r}です。`)));
+      `${when}, giá thuê căn hộ ở ${a} trên Property Plus ${r.startsWith('từ') ? r : `là ${r}`}/tháng${vc} (${homes(n, lang)} đang cho thuê).`,
+      `${when}, rents in ${a} on Property Plus run ${r.startsWith('from') ? r : `at ${r}`} a month${vc} (${homes(n, lang)} for rent).`,
+      `${when}、プロパティプラスで募集中の${a}の物件は${homes(n, lang)}で、賃料は月額${r}${vc}です。`)));
   }
   out.push(item('count', t(`Ở ${a} đang có bao nhiêu căn hộ cho thuê?`, `How many apartments are for rent in ${a}?`, `${a}では何室が募集中ですか？`), t(
     `Property Plus đang có ${homes(n, lang)} cho thuê trong ${num(bld, lang)} tòa nhà ở ${a} (${when.toLowerCase()}).`,

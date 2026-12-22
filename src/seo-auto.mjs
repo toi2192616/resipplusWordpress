@@ -1,6 +1,7 @@
 // Tieu de + mo ta TU DONG cho trang du an / can ho khi Admin chua nhap (port tu theme WP Resi, inc/seo-listing-meta.php, 20/11/2026).
 // Quy tac: gia tri Admin nhap (seoTitle -> metaTitle -> title bai viet) LUON thang; chi khi trong moi dung ham o day.
 import { priceTop } from './util.mjs';
+import { vndText } from './fx.mjs';
 const CJK = /[぀-ヿ一-鿿]/;
 const NON_ASCII = /[^\x00-\x7F]/;
 const deaccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
@@ -54,6 +55,16 @@ export function fitSentences(sents, max, glue = ' ') {
     else if (i === 0) out = [...s].slice(0, max - 1).join('').replace(/\s+\S*$/, '') + '…';
   });
   return out;
+}
+/** 22/12/2026: mo ta ban VI them so tien dong quy doi (src/fx.mjs) CHI KHI con cho: ban co chen (cau thu `at` doi thanh `withExtra`)
+ *  phai giu du cac cau co du lieu cua ban khong chen (dia chi, dien tich, so phong). Chi cau cuoi - loi moi chung chung - duoc nhuong cho. */
+function fitWithExtra(sents, at, withExtra, max) {
+  const base = fitSentences(sents, max);
+  if (!withExtra || !sents[at]) return base;
+  const plus = fitSentences(sents.map((s, i) => (i === at ? withExtra : s)), max);
+  const count = (out, list) => list.filter((s) => s && out.includes(s)).length;
+  const others = sents.filter((s, i) => i !== at && i !== sents.length - 1);
+  return plus.includes(withExtra) && count(plus, others) >= count(base, others) ? plus : base;
 }
 export function romanizeAddress(a) {
   let s = String(a || '').trim().replace(/^S[ốo]\s+/u, 'No. ');
@@ -153,12 +164,14 @@ export function projectDescription(pd, lang, facts = {}, address = '') {
     ], 130, '');
   }
   const spec = [beds, areas ? 'diện tích ' + areas : ''].filter(Boolean);
-  return fitSentences([
+  const stock = (extra) => (total > 0 ? `Hiện có ${total} căn đang cho thuê${range ? (range.length === 2 ? `, giá từ $${range[0]} đến $${range[1]}/tháng` : `, giá $${range[0]}/tháng`) : ''}${extra}.` : '');
+  const dong = range ? vndText(range.length === 2 ? min : max, max, 'vi') : '';
+  return fitWithExtra([
     `Cho thuê căn hộ tại ${name}${addr ? ', ' + addr : ''}.`,
-    total > 0 ? `Hiện có ${total} căn đang cho thuê${range ? (range.length === 2 ? `, giá từ $${range[0]} đến $${range[1]}/tháng` : `, giá $${range[0]}/tháng`) : ''}.` : '',
+    stock(''),
     spec.length ? spec.join(', ') + '.' : '',
     'Ảnh thật, tư vấn miễn phí, báo giá nhanh - Property Plus.',
-  ], 160);
+  ], 1, dong ? stock(` (${dong})`) : '', 160);
 }
 
 export function apartmentTitle(d, lang) {
@@ -208,10 +221,12 @@ export function apartmentDescription(d, lang, address = '') {
       '実際の写真をご覧いただけます。内見のご予約は無料です（Property Plus）。',
     ], 130, '');
   }
-  return fitSentences([
-    `Cho thuê căn hộ ${bedLabel(beds, lang).toLowerCase()} tại ${name}${dist ? ', ' + dist : ''}${price ? (top ? `, giá từ $${money(price, lang)} đến $${money(top, lang)}/tháng` : `, giá $${money(price, lang)}/tháng`) : ''}.`,
+  const lead = (extra) => `Cho thuê căn hộ ${bedLabel(beds, lang).toLowerCase()} tại ${name}${dist ? ', ' + dist : ''}${price ? (top ? `, giá từ $${money(price, lang)} đến $${money(top, lang)}/tháng` : `, giá $${money(price, lang)}/tháng`) : ''}${extra}.`;
+  const dong = price ? vndText(price, top, 'vi') : '';
+  return fitWithExtra([
+    lead(''),
     [area ? `Diện tích ${area} m²` : '', baths ? `${baths} phòng tắm` : ''].filter(Boolean).join(', ') ? [area ? `Diện tích ${area} m²` : '', baths ? `${baths} phòng tắm` : ''].filter(Boolean).join(', ') + '.' : '',
     address ? `Địa chỉ: ${address}.` : '',
     'Ảnh thật, xem nhà miễn phí cùng Property Plus.',
-  ], 160);
+  ], 0, dong ? lead(` (${dong})`) : '', 160);
 }

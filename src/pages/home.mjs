@@ -17,6 +17,7 @@ import { asset } from '../assets.mjs';
 import { LIGHT } from '../theme.mjs';
 import { svcHref } from '../svc-data.mjs';
 import { diffItems, vmmItems } from '../brand-copy.mjs';
+import { vndHtml, vndOn, fxNoteText } from '../fx.mjs';
 
 // Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang).
 // 11/12: anh da cat sat vien trang; [file, ten cong ty (alt), rong, cao hien thi] - kich thuoc chia theo cung "dien tich thi giac"
@@ -159,7 +160,7 @@ function districtBlocks(ds, total, href, lang) {
     return `<li class="tm__t tm__t--${sz} h${heat(d.med)}${m ? '' : ' is-minor'}" style="${pos}"><a href="${esc(href(d.slug))}">
       <span class="tm__nm">${esc(short(d.name))}</span>
       <span class="tm__b"><strong class="num">${num(d.n, lang)}</strong><em>${t('căn', d.n === 1 ? 'home' : 'homes', '件')}</em><em class="tm__bb">· ${num(d.b, lang)} ${t('tòa nhà', d.b === 1 ? 'building' : 'buildings', '棟')}</em></span>
-      ${d.med ? `<span class="tm__p"><b class="num">${usd(d.med)}</b> <small>${t('phổ biến', 'typical', '中央値')}</small></span>` : ''}
+      ${d.med ? `<span class="tm__p"><b class="num">${usd(d.med)}</b> <small>${t('phổ biến', 'typical', '中央値')}</small>${vndHtml(d.med, 0, lang, { short: true, cls: 'tm__v num' })}</span>` : ''}
       ${d.min ? `<span class="tm__r">${t('Từ', 'From', '最低')} <span class="num">${usd(d.min)}</span></span>` : ''}
     </a></li>`;
   }).join('');
@@ -307,7 +308,7 @@ export default async function home({ lang }) {
     </div>`}
     ${'' /* "moi gio": chi muc can lam moi moi PP_INDEX_TTL phut, mac dinh 60 (src/apt-index.mjs). */}
     ${'' /* "moi gio": chi muc can ho lam moi moi PP_INDEX_TTL phut, mac dinh 60 (src/apt-index.mjs). Doi TTL thi sua cau nay. */}
-    <p class="hsec__foot muted--paper">${t(`Giá thuê theo tháng, USD, cập nhật mỗi giờ.`, 'Monthly rents in US dollars, refreshed every hour.', '月額賃料（米ドル）、1時間ごとに更新しております。')}</p>
+    <p class="hsec__foot muted--paper">${t(`Giá thuê theo tháng, USD, cập nhật mỗi giờ.${vndOn(lang) ? ' ' + fxNoteText(lang).replace(/^Giá niêm yết bằng USD\. /, '') : ''}`, 'Monthly rents in US dollars, refreshed every hour.', '月額賃料（米ドル）、1時間ごとに更新しております。')}</p>
   </div>
 </section>`;
   }
@@ -327,6 +328,7 @@ export default async function home({ lang }) {
           <span class="sig__n">${esc(b.name)}</span>
           <span class="sig__m">${esc(b.district)} · ${num(b.n, lang)} ${t('căn', b.n === 1 ? 'home' : 'homes', '件')}</span>
           <span class="sig__p num">${b.min && b.max && b.min !== b.max ? `${usd(b.min)} – ${usd(b.max)}` : usd(b.min || b.max)}<small>${perMonth(lang)}</small></span>
+          ${vndHtml(b.min || b.max, b.max, lang, { cls: 'sig__vnd num' })}
         </span>
       </a></li>`).join('')}</ul>
   </div>

@@ -73,6 +73,9 @@
 .dstrip svg { color: var(--brass); }
 .dstrip__p { color: var(--brass); font-weight: 600; }
 .dstrip__p small { font-weight: 400; color: var(--ink-2); margin-left: 2px; }
+.dstrip__vnd { font-weight: 400; color: var(--ink-2); font-size: var(--fs-small); }
+.dstrip__p:has(.dstrip__vnd) { flex-wrap: wrap; row-gap: 0; }
+.fxnote { margin-top: 14px; font-size: var(--fs-xs); line-height: 1.5; color: var(--ink-2); max-width: 68ch; }
 /* .faq: chuyen sang site.css 12/12 (dung chung trang toa nha + trang quan). */
 /* 12/12: trang toa nha - "con N can" + khoang gia nam sat mep man hinh dien thoai: chu du phong (hep hon) vua 1 dong, Be Vietnam Pro
    tai xong thi gia rot xuong dong 2 -> doan gioi thieu bi day xuong (CLS 0,044, Lighthouse mobile). Dien thoai: gia luon o dong rieng. */
@@ -159,6 +162,7 @@
 .urow__m { font-size: var(--fs-small); color: var(--ink-2); }
 .urow__p { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .urow__p small { font-weight: 400; color: var(--ink-2); margin-left: 2px; }
+.urow__vnd { display: block; margin-top: 1px; font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); text-align: right; }
 .urow__go { color: var(--brass); transition: transform .25s var(--ease); }
 .urow:hover .urow__go { transform: translateX(3px); }
 .ugrp + .ugrp { margin-top: 30px; }
@@ -187,6 +191,8 @@
 .dcard__p { font: 600 1.9rem/1.15 var(--f-ui); color: var(--lantern); letter-spacing: -.01em; }
 .dcard__p small { font-size: .9375rem; font-weight: 400; color: var(--silver); margin-left: 3px; }
 .dcard__p--ask { font-size: 1.25rem; }
+/* 22/12: so tien dong quy doi tham khao (src/fx.mjs) - net phu, nho va nhat hon gia USD */
+.dcard__vnd { margin-top: -8px; font-size: .9375rem; color: var(--silver); }
 .dcard__m { color: var(--mist); font-size: .9375rem; margin-top: -4px; }
 .dcard__note { font-size: var(--fs-xs); color: var(--silver); }
 .dcard .btn--line { color: var(--mist); border-color: var(--line-dk); }
@@ -266,6 +272,7 @@
   .urow { grid-template-columns: 64px minmax(0, 1fr); }
   .urow__ph { width: 64px; grid-row: span 2; }
   .urow__p { grid-column: 2; }
+  .urow__vnd { display: inline; margin-left: 8px; }
 }
 /* 11/12: link trong ghi chu "PP" (trang du an / can ho -> Du an cua chung toi) */
 .dhead__pp a { color: var(--brass); font-weight: 600; }

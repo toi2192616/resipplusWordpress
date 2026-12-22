@@ -1,0 +1,6 @@
+{
+ "rate": 26170,
+ "date": "2026-12-01",
+ "source": "Vietcombank - gia ban USD (https://www.vietcombank.com.vn/api/exchangerates?date=2026-12-01)",
+ "_note": "So mac dinh di kem ban trien khai. Server tu lay so ngay 1 thang moi va nho vao fx-usd-vnd.local.json (khong commit) - xem src/fx.mjs."
+}

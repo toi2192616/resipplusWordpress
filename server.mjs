@@ -373,4 +373,6 @@ server.listen(...(IIS_PORT ? [PORT, '127.0.0.1'] : [PORT]), () => {
   if (GTM_ID && process.env.PP_LIVE_FORMS !== '1') console.warn(`[CANH BAO] GTM ${GTM_ID} dang bat nhung PP_LIVE_FORMS chua bat: form chi chay thu (lead khong gui ve Admin, khong dem chuyen doi Google Ads). Len chinh thuc thi dat PP_LIVE_FORMS=1 trong web.config.`);
   // Dung chi muc can ho (ban do day du) o nen, khong chan phuc vu.
   import('./src/apt-index.mjs').then((m) => m.index()).catch(() => {});
+  // Ty gia USD/VND (gia VND quy doi tham khao): sang thang moi tu lay so ngay 1 cua Vietcombank, khong chan phuc vu (src/fx.mjs).
+  import('./src/fx.mjs').then((m) => m.startFx()).catch(() => {});
 });

@@ -20,3 +20,6 @@ runtime/
 data/project-robots.json
 # Kich thuoc anh Admin trong bai (src/img-size.mjs), server tu do va ghi
 data/img-size.json
+# Ty gia USD/VND server tu lay moi thang (src/fx.mjs); so mac dinh nam o data/fx-usd-vnd.json (co commit)
+data/fx-usd-vnd.local.json
+data/fx-usd-vnd.local.json.tmp

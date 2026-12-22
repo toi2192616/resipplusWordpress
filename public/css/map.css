@@ -52,6 +52,7 @@
 .lift__b { padding: 12px 16px 14px; display: grid; gap: 3px; }
 .lift__p { font: 400 1.5rem/1.15 var(--f-display); font-variant-numeric: lining-nums tabular-nums; }
 .lift__p small { font: 400 .8125rem var(--f-ui); color: var(--ink-2); margin-left: 3px; }
+.lift__vnd { font-size: .8125rem; color: var(--ink-2); margin-top: -1px; }
 .lift__n { font-weight: 600; font-size: .9375rem; }
 .lift__f { font-size: .875rem; color: var(--ink); }
 .lift__m { color: var(--ink-2); font-size: .8125rem; }
@@ -112,11 +113,15 @@ body.pg-finder { overflow: hidden; }
 .plate__meta { margin-top: 6px; font-size: .875rem; color: var(--ink-2); }
 .plate__range { color: var(--brass); font-weight: 600; font-variant-numeric: tabular-nums; }
 .plate__range small { font-weight: 400; }
+/* 22/12: so tien dong quy doi (chi ban VI) - dong rieng duoi khoang gia; dong can: chu nho duoi gia USD */
+.plate__vnd { display: block; margin-top: 1px; font-size: .8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .plate__units { margin-top: 10px; display: grid; }
 .plate__units a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 8px; margin: 0 -8px; border-radius: 8px; text-decoration: none; font-size: .9375rem; }
 .plate__units a:hover { background: var(--paper-2); }
 .u__spec { color: var(--ink-2); }
-.u__price { font-size: 1rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); }
+.u__price { font-size: 1rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+.u__vnd { display: block; font-size: .75rem; font-weight: 400; color: var(--ink-2); line-height: 1.3; }
+.finder__panel .fxnote { margin-top: 18px; font-size: .75rem; line-height: 1.5; color: var(--ink-2); }
 .plate__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .875rem; font-weight: 600; color: var(--brass) !important; text-decoration: none; }
 .plate__more:hover { text-decoration: underline; }
 /* Dong loai phong: moi so phong ngu co trong toa + so can, nam sat day anh (lap khoang trong duoi danh sach can). */
@@ -218,7 +223,7 @@ body.pg-finder { overflow: hidden; }
 .style-day .plate.is-hot { background: var(--land); box-shadow: 0 18px 36px -22px rgba(0, 0, 0, .85); }
 .style-day .plate__ph { background: var(--land); }
 .style-day .plate__name a { color: #fff; }
-.style-day .plate__meta, .style-day .u__spec { color: var(--silver); }
+.style-day .plate__meta, .style-day .u__spec, .style-day .plate__vnd, .style-day .u__vnd, .style-day .finder__panel .fxnote { color: var(--silver); }
 .style-day .plate__range { color: var(--lantern); }
 .style-day .plate__units a { color: var(--mist); }
 .style-day .plate__units a:hover { background: var(--road); }

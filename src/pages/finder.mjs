@@ -19,6 +19,7 @@ import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { HANOI } from '../api.mjs';
 import { LIGHT } from '../theme.mjs';
+import { vndOn, fxNote } from '../fx.mjs';
 
 const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/gi, '/');
 
@@ -108,6 +109,8 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const dSlug = dOnly ? [...scope.districts][0] : '';
   const fq = dOnly ? districtFaq(lang, { area: areaName || dName(dSlug, lang, ''), units: (aptIndex()?.items || []).filter((x) => x.dslug === dSlug) }) : [];
   const faqHtml = fq.length ? `<section class="finder__faq" aria-labelledby="faq-h"><h2 id="faq-h" class="finder__article-h">${t('Câu hỏi thường gặp', 'Questions about this area', 'よくあるご質問')}</h2><div class="faq">${fq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
+  // Dong chu thich ty gia: dung 1 dong / trang, khi trang co so tien dong (the toa nha ban VI, hoac cau tra loi FAQ ve gia o ca 3 ngon ngu).
+  const fxn = (vndOn(lang) && r.groups.length) || fq.some((q) => q.topic === 'price') ? fxNote(lang) : '';
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
   // Giao dien sang (src/theme.mjs): ban do luon nen sang -> tat script nay va nut "Thu kieu" (giu code de bat lai khi PP_THEME=dark).
@@ -122,6 +125,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     ${filtersHtml(lang, f, { action: base, districtCounts: counts, lockDistrict, districtHref })}
     <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
     <div class="finder__results" data-results>${resultsHtml(lang, f, r, base)}</div>
+    ${fxn}
     ${art.html ? `<section class="finder__article" aria-labelledby="art-h"><h2 id="art-h" class="finder__article-h">${esc(artHead)}</h2>${art.toc}<details class="finder__more" data-art><summary>${t('Đọc toàn bộ bài viết', 'Read the full article', '記事の全文を読む')}</summary><div class="prose">${art.html}</div></details></section>` : ''}
     ${faqHtml}
     ${await siteFooter(lang)}
