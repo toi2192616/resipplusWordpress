@@ -5,7 +5,7 @@
 import { esc, img, fmtDate, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, parseAliasId } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
+import { ROBOTS_NOINDEX, ldBreadcrumb, ldDate, ldLatest, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
 import { getBlog } from '../api.mjs';
 import { cleanArticle, structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
@@ -116,7 +116,8 @@ export default async function blog({ lang, params, url }) {
   const ld = {
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: title.slice(0, 110), description: desc || undefined,
     mainEntityOfPage: abs(canonical), url: abs(canonical), image: d.img ? [img(d.img)] : undefined,
-    datePublished: d.dateCreate || undefined, dateModified: d.dateUpdate || d.dateCreate || undefined, inLanguage: lang,
+    // 23/12/2026: ngay API khong kem mui gio -> noi +07:00 (ldDate); dateModified khong som hon datePublished (ldLatest).
+    datePublished: ldDate(d.dateCreate) || undefined, dateModified: ldLatest(d.dateUpdate, d.dateCreate) || undefined, inLanguage: lang,
     author: author ? { '@type': 'Person', name: author.title } : { '@id': ORIGIN + '/#organization' },
     publisher: { '@id': ORIGIN + '/#organization' },
   };

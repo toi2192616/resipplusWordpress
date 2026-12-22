@@ -138,6 +138,45 @@ export function ldPage(type, { url, name, desc, lang, items }) {
   return o;
 }
 
+/* ---- Ngay trong JSON-LD (23/12/2026) ----
+ * API Admin tra ngay KHONG kem mui gio ("2022-04-20T12:00:15.897", gio Ha Noi); de nguyen thi may doc hieu la gio UTC, lech 7 tieng.
+ * ldDate: chuoi ISO co mui gio (noi +07:00 khi chuoi chua co; chuoi da co Z / +hh:mm thi giu), bo phan le cua giay.
+ * Chuoi chi co ngay ("2026-12-22") giu nguyen. Trong / sai dang / nam < 2000 (ngay mac dinh 0001-01-01 cua .NET) -> ''.
+ */
+const TZ_VN = '+07:00';
+export function ldDate(x) {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2}))?(?:[.,]\d+)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?)?$/i.exec(String(x ?? '').trim());
+  if (!m || m[1] < '2000') return '';
+  if (!m[2]) return Number.isNaN(Date.parse(m[1])) ? '' : m[1];
+  let z = (m[4] || TZ_VN).toUpperCase();
+  if (z !== 'Z') { const d = z.replace(':', ''); z = `${d.slice(0, 3)}:${d.slice(3) || '00'}`; }
+  const iso = `${m[1]}T${m[2]}:${m[3] || '00'}${z}`;
+  return Number.isNaN(Date.parse(iso)) ? '' : iso;
+}
+const ldMs = (iso) => Date.parse(iso.length === 10 ? `${iso}T00:00:00${TZ_VN}` : iso);
+/** Ngay moi nhat trong cac gia tri API (bo gia tri trong / sai); khong co gia tri nao dung -> ''. */
+export function ldLatest(...xs) {
+  let best = '';
+  for (const x of xs) { const iso = ldDate(x); if (iso && (!best || ldMs(iso) > ldMs(best))) best = iso; }
+  return best;
+}
+
+/**
+ * Ngay sua that cua trang (trang khu vuc, trang dau moi tinh, trang toa nha): nut WebPage / CollectionPage mang dateModified.
+ * (dateModified la thuoc tinh cua CreativeWork; ItemList / ApartmentComplex dang co tren cac trang nay khong mang duoc.)
+ * modified: gia tri API hoac chuoi da qua ldLatest. API chua tra ngay -> null: KHONG in nut, khong dung ngay hom nay thay the.
+ * mainId: @id cua thuc the chinh tren trang (vd. '#building' cua trang toa nha).
+ */
+export function ldModified(type, { url, name, lang, modified, mainId }) {
+  const dateModified = ldDate(modified);
+  if (!dateModified) return null;
+  return {
+    '@context': 'https://schema.org', '@type': type, '@id': abs(url) + '#webpage', url: abs(url), ...(name ? { name } : {}), inLanguage: LANG_TAG[lang],
+    isPartOf: { '@type': 'WebSite', '@id': ORIGIN + '/#website', name: SITE_NAME, url: ORIGIN + '/' },
+    ...(mainId ? { mainEntity: { '@id': mainId } } : {}), dateModified,
+  };
+}
+
 /** Trang dich vu / chu nha: Service do Property Plus cung cap tai Ha Noi. */
 export function ldService({ url, name, desc, lang, serviceType }) {
   return {

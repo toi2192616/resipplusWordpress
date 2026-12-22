@@ -5,7 +5,7 @@
 import { esc, usd, plainText } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldModified, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
 import { projectModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, unavailableBody } from '../page-parts.mjs';
@@ -152,6 +152,9 @@ ${mobileBar(lang, { price: s.min, priceMax: s.max, phone, fee: true })}`;
   }];
   // 22/12/2026: khoang gia theo so phong ngu (chi khi co bang gia, tuc tu 2 can) - cung so lieu voi bang dang hien.
   if (rentRows) ld.push(rentOffersLd(rentRows, { name: m.name, lang, url: abs(m.canonical), placeId: abs(m.canonical) + '#building', sellerId: ORIGIN + '/#organization' }));
+  // 23/12/2026: ngay sua that (bai toa nha / du lieu du an, lay ngay moi hon). API chua tra ngay -> khong in nut nay.
+  const wp = ldModified('WebPage', { url: m.canonical, name: m.title, lang, modified: m.modified, mainId: abs(m.canonical) + '#building' });
+  if (wp) ld.push(wp);
   if (m.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: m.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.text || plainText(q.a) } })) });
 
   const html = await layout({

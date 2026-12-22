@@ -6,6 +6,7 @@ import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
+import { ldLatest } from './seo.mjs';
 import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, projectHeading } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
@@ -189,6 +190,8 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),
     // heading (H1): Title Admin chi lap lai ten toa (sai dau) -> ten toa da chuan theo ngon ngu (seo-auto.mjs projectHeading, 23/12/2026).
     article, intro: String(ds.description || '').trim(), heading: projectHeading(ds.title, pd.projectName, lang),
+    // Ngay sua that (23/12/2026): moi hon giua bai toa nha (Admin) va du lieu du an (back4resi). API chua tra -> '' (khong in dateModified).
+    modified: ldLatest(ds.dateUpdate, pd.lastModificationTime),
     video: String(pd.videoUrl || '').trim(),
     videoMobile: String(pd.videoUrlMobile || '').trim(),
     units: sorted.map((x) => unitView(x, lang)), stats: facts,

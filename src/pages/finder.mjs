@@ -5,7 +5,7 @@
 import { esc, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, ROOT } from '../i18n.mjs';
 import { layout, siteFooter } from '../layout.mjs';
-import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, crumbsHtml, safeJson } from '../seo.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, ldModified, crumbsHtml, safeJson } from '../seo.mjs';
 import { parseQuery, runFinder, scopeFromReference, hasUserFilter, districtCounts } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
 import { landingModel } from '../models.mjs';
@@ -173,10 +173,14 @@ export default async function finder({ lang, params, query, url, rawPath }) {
 </div>
 <script type="application/json" id="finder-data">${pinsJson}</script>`;
 
+  // 23/12/2026: ngay sua that cua trang khu vuc / trang dau moi tinh (Admin dataSelected.dateUpdate) -> CollectionPage.dateModified.
+  // Chi trang 1 khong loc, tu canonical (noi bai Admin hien); trang canonical sang trang toa nha thi trang toa nha tu mang ngay cua no.
+  const wp = params.province && !filtered && r.page === 1 && !toProject
+    ? ldModified('CollectionPage', { url: canonical, name: title, lang, modified: ds?.dateUpdate }) : null;
   const html = await layout({
     lang, title, desc, canonical, alts, robots, nav: params.province ? 'areas' : 'finder', app: true, map: true, body,
     css: ['map.css'], js: ['finder.js'], bodyClass: 'pg-finder',
-    jsonld: [ldBreadcrumb(crumbs), ldItemList(r.groups.map((g) => ({ path: g.path, name: g.project })), h1),
+    jsonld: [ldBreadcrumb(crumbs), ldItemList(r.groups.map((g) => ({ path: g.path, name: g.project })), h1), ...(wp ? [wp] : []),
       ...(fq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: fq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.text } })) }] : [])],
   });
   return { html };
