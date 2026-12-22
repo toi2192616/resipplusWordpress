@@ -53,7 +53,7 @@ export default async function project({ lang, params, rawPath, url }) {
   ].filter(Boolean);
 
   const now = new Date();
-  const h1Main = m.heading || m.name;
+  const h1Main = m.heading || m.name; // m.heading: tieu de rieng cua Admin; Title chi lap ten toa -> ten toa da chuan (models.mjs, 23/12/2026)
   const h1Tail = `${t('Giá Thuê', 'Rental Price', '賃料')} ${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
   const s = m.stats;
   const range = s.min && s.max && s.min !== s.max ? `${usd(s.min)} – ${usd(s.max)}` : usd(s.min || s.max);

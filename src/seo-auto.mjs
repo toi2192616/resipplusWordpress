@@ -15,6 +15,20 @@ export const latinName = (s, lang) => {
   return lang !== 'vi' && /[\u00C0-\u024F\u1E00-\u1EFF]/.test(n) ? deaccent(n).normalize('NFC') : n;
 };
 
+// 13/12 (chep tu d403b86, nhanh seo/sua-4-loi-truoc-launch): tieu de Admin co phai tieu de rieng hay chi lap lai ten toa?
+// So sau khi bo dau, ky tu dac biet (giu chu Nhat/Han). Chi lap ten (vd "1/19 Liễu Giai Apt") -> dung mau projectTitle nhu theme WP Resi.
+// 23/12/2026: chuyen tu src/models.mjs sang day (ham thuan, co phep thu) de H1 trang toa nha dung chung.
+export const normTitle = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export const ownTitle = (title, name) => { const t = String(title || '').trim(); return t && normTitle(t) !== normTitle(name) ? t : ''; };
+
+/** H1 trang toa nha (23/12/2026). Admin tu tao ban ghi bai toa nha thi dien san Title = ten toa nhung SAI DAU: ban Viet mat dau
+ *  ("11 Ton That Thiep"), ban Anh / Nhat lai giu dau ("68 Xuân Diệu Apt") -> H1 hien dung chuoi sai do.
+ *  Title chi lap lai ten toa (ownTitle) -> dung ten toa da chuan theo ngon ngu (latinName). Tieu de rieng that su -> giu nguyen. */
+export function projectHeading(title, projectName, lang) {
+  const name = latinName(projectName, lang);
+  return ownTitle(title, name) || name;
+}
+
 export const trimValue = (v) => String(v || '').trim().replace(/[\s 　.。,，、;；:：]+$/u, '');
 
 // 22/12/2026: API ban JA viet 2 quan nay khac danh ba dung tren trang (H1, breadcrumb, menu) -> tieu de / mo ta theo danh ba.

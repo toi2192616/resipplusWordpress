@@ -6,7 +6,7 @@ import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
-import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName } from './seo-auto.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, projectHeading } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
@@ -142,10 +142,7 @@ export function warmProjectRobots(list) {
   return warming;
 }
 
-// 13/12 (chep tu d403b86, nhanh seo/sua-4-loi-truoc-launch): tieu de Admin co phai tieu de rieng hay chi lap lai ten toa?
-// So sau khi bo dau, ky tu dac biet (giu chu Nhat/Han). Chi lap ten (vd "1/19 Liễu Giai Apt") -> dung mau projectTitle nhu theme WP Resi.
-const normTitle = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-const ownTitle = (title, name) => { const t = String(title || '').trim(); return t && normTitle(t) !== normTitle(name) ? t : ''; };
+// normTitle / ownTitle (tieu de Admin la tieu de rieng hay chi lap ten toa): tu 23/12/2026 nam o src/seo-auto.mjs.
 
 export async function projectModel(lang, { province, district, seg }, rawPath) {
   const { id } = parseAliasId(seg);
@@ -190,7 +187,8 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     included: services(pd.serviceIncludedList), excluded: services(pd.serviceNotIncludedList), amenities: services(pd.utilityList),
     near: nearby(pd.specialLocationList, lat, lng, lang),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),
-    article, intro: String(ds.description || '').trim(), heading: String(ds.title || '').trim(),
+    // heading (H1): Title Admin chi lap lai ten toa (sai dau) -> ten toa da chuan theo ngon ngu (seo-auto.mjs projectHeading, 23/12/2026).
+    article, intro: String(ds.description || '').trim(), heading: projectHeading(ds.title, pd.projectName, lang),
     video: String(pd.videoUrl || '').trim(),
     videoMobile: String(pd.videoUrlMobile || '').trim(),
     units: sorted.map((x) => unitView(x, lang)), stats: facts,
