@@ -155,7 +155,9 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
   .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 18px; }
   .bgrid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bfeat > a { grid-template-columns: 1fr; gap: 18px; }
-  .art__cols { grid-template-columns: 1fr; }
+  /* 23/12: minmax(0, 1fr) chu khong phai 1fr - bai co bang (rong toi thieu 520px) truoc day keo ca cot, ca trang rong hon man hinh dien thoai
+     (bai 109: 542px tren man 375px). Nay chi bang cuon ngang trong khung .table-scroll. */
+  .art__cols { grid-template-columns: minmax(0, 1fr); }
   .art__aside { position: static; }
   .asec--split { grid-template-columns: 1fr; }
   .vmm { grid-template-columns: 1fr; gap: 28px; }
