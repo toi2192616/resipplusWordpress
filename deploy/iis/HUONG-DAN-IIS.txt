@@ -39,15 +39,22 @@ Chỉ cần IIS có "ASP.NET Core Module V2" - server đang chạy backend .NET 
                      "indexAgeMin": số phút từ lần dựng danh sách căn gần nhất (bình thường dưới 60-70).
 
 
-CẬP NHẬT BẢN MỚI
-  1. Chép file app_offline.htm (tạo file trống tên như vậy cũng được) vào D:\Web\resi-new
-     -> IIS tự tắt node.exe để nhả file.
+CẬP NHẬT BẢN MỚI (cách thường dùng, từ 22/12/2026: chỉ chép file thay đổi)
+  Gói: GitHub nhánh Resi-new, file deploy\iis\resi-update.zip (vài chục KB, không có web.config và node.exe). Tải thẳng:
+     https://github.com/toi2192616/resipplusWordpress/raw/Resi-new/deploy/iis/resi-update.zip
+  1. Mở DOC-TRUOC.txt trong gói: xem gói dùng cho bản nào, có file nào phải xóa không.
+  2. Giải nén, chép đè tất cả vào thư mục web đang chạy (cùng cấp với server.mjs).
+  3. Recycle app pool.
+  4. Mở /healthz: "version" phải là commit mới (giống PHIEN-BAN.txt trong gói).
+  Gói luôn tính từ bản web thật đang chạy, nên bỏ qua một hai gói rồi lấy gói mới nhất vẫn đủ file.
+
+CÀI LẠI TOÀN BỘ (chỉ khi server mới, hoặc Web Resi báo đổi node.exe): dùng deploy\iis\resi-new.zip
+  1. Chép file app_offline.htm (tạo file trống tên như vậy cũng được) vào thư mục web -> IIS tự tắt node.exe để nhả file.
   2. Chép đè toàn bộ thư mục resi-new mới lên (trừ app_offline.htm).
      WEB CHÍNH (resi-prod, từ 17/12/2026): KHÔNG chép đè web.config - giữ file đang chạy.
      web.config trong gói là bản TEST (PP_NOINDEX=1, không có PP_LIVE_FORMS=1): chép đè sẽ làm cả web
      bị noindex và form không gửi lead thật.
-  3. Xóa app_offline.htm -> web chạy bản mới.
-  4. Mở /healthz: "version" phải là commit mới (giống PHIEN-BAN.txt trong gói).
+  3. Xóa app_offline.htm -> web chạy bản mới. Mở /healthz kiểm "version".
 
 
 LỖI THƯỜNG GẶP
