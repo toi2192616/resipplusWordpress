@@ -234,7 +234,7 @@ body.pg-finder { overflow: hidden; }
 @media (max-width: 560px) {
   .plate { grid-template-columns: 1fr; }
   .plate__ph { aspect-ratio: 16 / 10; }
-  .filters__row { grid-template-columns: 1fr 1fr; }
+  .filters__row { grid-template-columns: 1fr; } /* 24/12: hai o canh nhau cat chu "Quận Tây Hồ (712)", "Mọi ngân sách" o 375px */
   .filters__row--end, .js .filters__row--end { grid-template-columns: 1fr; } /* dien thoai: Phong ngu ca hang, Loai ben duoi */
   .finder__h1 { font-size: 1.5rem; }
 }

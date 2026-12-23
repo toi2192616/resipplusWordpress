@@ -27,6 +27,23 @@
     else window.addEventListener('load', function () { setTimeout(go, 1000); }, { once: true });
     ['scroll', 'wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, go, { once: true, passive: true }); });
   })();
+  // O tim ten toa nha / dia chi (viec 36, src/search.mjs): chi khi khach bam vao o moi tai js/search.js + css/search.css (goi y).
+  // Nhan Enter hoac bam nut khi da go chu -> trang ket qua /buildings?q= ; chua go -> form chay nhu cu.
+  document.addEventListener('focusin', function (e) {
+    var root = e.target.matches && e.target.matches('[data-qf] input') && e.target.closest('[data-qf]');
+    if (!root || root.hasAttribute('data-on')) return;
+    root.setAttribute('data-on', '');
+    var left = 2, ok = function () { if (!--left && window.ppSearch) window.ppSearch(root); };
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = root.getAttribute('data-css'); c.onload = ok; document.head.appendChild(c);
+    var j = document.createElement('script'); j.src = root.getAttribute('data-js'); j.onload = ok; document.head.appendChild(j);
+    c.onerror = j.onerror = function () { root.removeAttribute('data-on'); }; // mang loi: lan bam sau thu lai
+  });
+  document.addEventListener('submit', function (e) {
+    var root = e.target.querySelector && e.target.querySelector('[data-qf]'), v = root && root.querySelector('input').value.trim();
+    if (!v) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    (window.ppGo || function (u) { location.href = u; })(root.getAttribute('data-list') + '?q=' + encodeURIComponent(v));
+  }, true);
   // Ban do Google van phong o chan trang (13/12/2026): iframe ~500 KB chi gan khi chan trang cach man hinh ~300px, va khong som hon
   // moc ppAfterLoad (1 giay sau "load" / lan dau tuong tac) -> khong anh huong LCP. Khong JS: van con link mo Google Maps.
   (function () {

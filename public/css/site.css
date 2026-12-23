@@ -156,6 +156,12 @@ input, textarea { caret-color: var(--brass); }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: #AEBAC5; }
 .field input::placeholder, .field textarea::placeholder { color: #66737F; }
 .field [aria-invalid="true"] { border-color: var(--danger); }
+/* O tim ten toa nha / dia chi (src/search.mjs); goi y va khung dien thoai o search.css, chi tai khi bam vao o */
+.qf__box, .qf__in { position: relative; }
+.qf__in > svg { position: absolute; left: 13px; top: 50%; margin-top: -10px; color: #66737F; pointer-events: none; }
+.qf .qf__in input { padding: 10px 44px 10px 42px; text-overflow: ellipsis; }
+.qf__x { position: absolute; right: 3px; top: 50%; width: 40px; height: 40px; margin-top: -20px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
+.qf__x[hidden] { display: none; }
 .req { color: var(--brass); }
 
 /* Form dat lich / tu van */

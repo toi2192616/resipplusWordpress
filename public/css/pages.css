@@ -146,6 +146,7 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 /* ---------- Danh sach toa nha */
 .bdir__tools { display: grid; gap: 18px; margin-bottom: 12px; }
 .bdir__q { max-width: 420px; }
+#request { scroll-margin-top: calc(var(--hdr) + 16px); }
 .bdir__tools .chips { margin-bottom: 0; }
 .bdir__none { padding: 24px 0; color: var(--ink-2); }
 .bdir { padding-top: 40px; scroll-margin-top: calc(var(--hdr) + 12px); }

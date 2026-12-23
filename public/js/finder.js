@@ -75,7 +75,7 @@
   function qsFromForm() {
     var fd = new FormData(form), q = new URLSearchParams();
     fd.forEach(function (v, k) {
-      if (!v) return;
+      if (!v || k === 'q') return; // q: o tim ten toa nha (search.js), khong phai bo loc
       if (k === 'sort' && v === '2') return;
       if (k === 'district' && scope) return; // trang khu vuc: quan da co dinh trong URL
       if (k === 'budget') { var ab = String(v).split('-'); if (ab[0]) q.set('price_from', ab[0]); if (ab[1]) q.set('price_to', ab[1]); return; }
@@ -107,6 +107,7 @@
   }
   form.addEventListener('change', function (e) {
     var sel = e.target;
+    if (sel.name === 'q') return;
     if (sel.name === 'district' && sel.hasAttribute('data-nav')) {
       // Doi quan = sang trang quan do (URL SEO), giu cac bo loc khac.
       var opt = sel.options[sel.selectedIndex], href = opt && opt.getAttribute('data-href');
@@ -115,7 +116,7 @@
     run(true);
   });
   form.addEventListener('submit', function (e) { e.preventDefault(); run(true); });
-  window.addEventListener('popstate', function () { location.reload(); });
+  window.addEventListener('popstate', function () { if (!window.ppSheet) location.reload(); }); // ppSheet: nut Quay lai chi dong khung tim (search.js)
 
   // Phan trang trong danh sach: tai bang JS, giu ban do
   results.addEventListener('click', function (e) {

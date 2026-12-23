@@ -25,11 +25,14 @@ import { bedRows, districtRows, groupStats, priceTableHtml, rentId, PAGE_IDS } f
 import { wrongLang } from '../detail-parts.mjs';
 import { priorityIn, priorityHtml } from '../priority-buildings.mjs';
 import { noteAreaPage, pageLinksHtml } from '../area-links.mjs';
+import { cleanQuery, listHref } from '../search.mjs';
 
 const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/gi, '/');
 
 export default async function finder({ lang, params, query, url, rawPath }) {
   const t = tFor(lang), p = paths(lang);
+  const typed = cleanQuery(query.q); // o tim ten toa nha gui bang form thuong (tat JS) -> trang ket qua (viec 36)
+  if (typed) return { redirect: listHref(lang, typed), status: 302 };
   const f = parseQuery({ ...query, page: params.page }); // ?paged= / ?sort= cua web cu: server.mjs da 301 ve trang dau (src/redirects.mjs dropOldListQuery)
   let land = null, scope = {}, base = p.list, ds = null, rf = null;
 

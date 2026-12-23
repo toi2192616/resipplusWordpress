@@ -45,7 +45,7 @@ export default async function contact({ lang }) {
         <div class="omap" id="omap" role="region" aria-label="${t('Bản đồ văn phòng', 'Office map', 'オフィスの地図')}"></div>
         <script type="application/json" id="office-data">${safeJson({ lat: b.lat, lng: b.lng, name: 'Property Plus' })}</script>
       </div>
-      <div class="contact__form">
+      <div class="contact__form" id="request">
         <h2 class="dsec__h">${t('Gửi yêu cầu tư vấn', 'Send us a request', 'ご相談フォーム')}</h2>
         ${viewingForm(lang, { id: 'contact', source: p.contact })}
       </div>

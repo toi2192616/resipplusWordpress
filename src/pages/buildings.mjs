@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { esc, usd } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml } from '../seo.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml } from '../seo.mjs';
 import { index, districtName, projectPath } from '../apt-index.mjs';
 import { icon, num } from '../page-parts.mjs';
+import { searchBox, cleanQuery, findBuildings, findAreas, rowHtml, areaHtml, noneHtml, matchText } from '../search.mjs';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'building-directory.json');
 let dirCache = null;
@@ -39,11 +40,44 @@ function groups(lang) {
   return [...d.values()].sort((a, b) => b.list.length - a.list.length);
 }
 
-export default async function buildings({ lang }) {
+/** Trang ket qua /buildings?q= (viec 36, 24/12/2026): moi toa khop ten hoac dia chi. noindex, follow; canonical ve trang danh sach khong co q. */
+async function results({ lang, q, total, crumbs }) {
+  const t = tFor(lang), p = paths(lang);
+  const { rows, toks } = findBuildings(q), ar = await findAreas(lang, q);
+  const areaRows = ar.rows.map((a) => `<li>${areaHtml(lang, a)}</li>`).join(''), list = rows.map((r) => `<li>${rowHtml(lang, r, toks)}</li>`).join('');
+  const quoted = lang === 'ja' ? `「${q}」` : `“${q}”`;
+  const head = rows.length ? (lang === 'ja' ? `${quoted}に${matchText(lang, rows.length)}` : `${matchText(lang, rows.length)} ${quoted}`)
+    : ar.rows.length ? t(`Khu vực khớp ${quoted}`, `Areas matching ${quoted}`, `${quoted}に該当するエリア`) : t(`Kết quả cho ${quoted}`, `Results for ${quoted}`, `${quoted}の検索結果`);
+  const body = `<div class="paper ppage">
+  <div class="wrap">
+    <header class="phead">
+      ${crumbsHtml(lang, crumbs)}
+      <h1 class="phead__h1">${t('Danh sách tòa nhà, chung cư cho thuê tại Hà Nội', 'Apartment Buildings for Rent in Hanoi', 'ハノイの賃貸アパート・マンション建物一覧')}</h1>
+    </header>
+    <form class="bdir__tools" action="${esc(p.buildings)}" method="get">${searchBox(lang, { q, cls: 'bdir__q' })}</form>
+    <section class="rs" aria-labelledby="rs-h">
+      <h2 class="rs__h" id="rs-h">${esc(head)}</h2>
+      ${list || areaRows ? `<ul class="rs__l">${ar.exact ? areaRows + list : list + areaRows}</ul>` : noneHtml(lang)}
+      <p class="rs__m"><a href="${esc(p.buildings)}">${t(`Xem tất cả ${num(total, lang)} tòa nhà theo quận`, `See all ${num(total, lang)} buildings by district`, `エリア別に全${num(total, lang)}棟を見る`)}</a></p>
+    </section>
+  </div>
+</div>`;
+  const qs = `?q=${encodeURIComponent(q)}`;
+  return { html: await layout({
+    lang, title: `${head} | Property Plus`,
+    desc: t('Kết quả tìm tòa nhà theo tên hoặc địa chỉ.', 'Buildings found by name or address.', '建物名・住所での検索結果です。'),
+    canonical: p.buildings, robots: ROBOTS_NOINDEX, hreflang: false, alts: { vi: paths('vi').buildings + qs, en: paths('en').buildings + qs, ja: paths('ja').buildings + qs }, // doi ngon ngu giu chu da go
+    nav: 'buildings', body, css: ['pages.css', 'search.css'], js: ['pages.js'], bodyClass: 'pg-bdir', jsonld: [ldBreadcrumb(crumbs)],
+  }) };
+}
+
+export default async function buildings({ lang, query = {} }) {
   const t = tFor(lang), p = paths(lang);
   const gs = groups(lang);
   const total = gs.reduce((a, g) => a + g.list.length, 0);
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: t('Tòa nhà', 'Buildings', '建物一覧'), url: p.buildings }];
+  const q = cleanQuery(query.q);
+  if (q && index()) return results({ lang, q, total, crumbs });
   const anchor = (g) => 'd-' + String(g.slug).replace(/[^a-z0-9-]/gi, '').toLowerCase();
   const body = `<div class="paper ppage">
   <div class="wrap">
@@ -53,7 +87,8 @@ export default async function buildings({ lang }) {
       <p class="phead__lead">${esc(t(`${num(total, lang)} tòa nhà đang có căn trống, xếp theo quận. Bấm vào tên tòa nhà để xem giá và các căn.`, `${num(total, lang)} buildings with homes available now, by district. Choose one to see its rents and every free apartment.`, `空室のある${num(total, lang)}棟を区ごとにご紹介しております。建物名を選ぶと、賃料と空室をご覧いただけます。`))}</p>
     </header>
     <div class="bdir__tools">
-      <div class="field bdir__q"><label for="bdir-q">${t('Tìm theo tên tòa nhà', 'Find a building by name', '建物名で探す')}</label><input id="bdir-q" type="search" autocomplete="off" data-bdir-q placeholder="${t('Ví dụ: Lotte, Somerset…', 'For example: Lotte, Somerset…', '例：Lotte、Somerset…')}"></div>
+      ${'' /* 24/12/2026 (viec 36): o loc theo ten (pages.js data-bdir-q) thay bang o tim ten hoac dia chi dung chung (src/search.mjs). */}
+      <form action="${esc(p.buildings)}" method="get">${searchBox(lang, { cls: 'bdir__q' })}</form>
       <nav class="chips" aria-label="${t('Quận', 'Districts', 'エリア')}">${gs.map((g) => `<a href="#${anchor(g)}">${esc(g.name)} <span class="num">${g.list.length}</span></a>`).join('')}</nav>
     </div>
     <p class="bdir__none" data-bdir-none hidden>${t('Không có tòa nhà nào khớp.', 'No building matches that name.', '該当する建物はございません。')}</p>
@@ -69,7 +104,7 @@ export default async function buildings({ lang }) {
     desc: t(`Danh sách ${total} tòa nhà, dự án căn hộ đang có căn cho thuê tại Hà Nội, xếp theo quận. Bấm vào tên tòa nhà để xem giá thuê và các căn hộ đang trống.`,
       `Browse ${total} apartment buildings with homes for rent in Hanoi, grouped by district. Select a building to see rental prices and available apartments.`,
       `${total}棟の賃貸アパート・マンションを区ごとにご紹介しております。建物名を選ぶと、家賃や空室のお部屋をご覧いただけます。`),
-    canonical: p.buildings, alts: { vi: paths('vi').buildings, en: paths('en').buildings, ja: paths('ja').buildings }, robots: ROBOTS_INDEX,
+    canonical: p.buildings, alts: { vi: paths('vi').buildings, en: paths('en').buildings, ja: paths('ja').buildings }, robots: query.q ? ROBOTS_NOINDEX : ROBOTS_INDEX,
     nav: 'buildings', body, css: ['pages.css'], js: ['pages.js'], bodyClass: 'pg-bdir', jsonld: [ldBreadcrumb(crumbs)],
   });
   return { html };

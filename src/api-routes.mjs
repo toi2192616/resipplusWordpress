@@ -4,6 +4,7 @@ import { index, aptPath, projectPath, districtName } from './apt-index.mjs';
 import { getReference } from './api.mjs';
 import { ourUnit, ourProjectPath } from './our-projects.mjs';
 import { vndText, vndOn } from './fx.mjs';
+import { suggest } from './search.mjs';
 
 /** Pham vi an cua trang khu vuc (?scope=alias), de loc tiep tren trang do khong lam rong pham vi. undefined = Admin khong tra loi. */
 async function scopeOf(lang, url) {
@@ -92,4 +93,4 @@ const svcForm = (kind) => async ({ body, lang }) => {
 
 // Form gui lead: chi POST, tu chinh site, gioi han so lan (server.mjs + src/security.mjs).
 export const FORM_ROUTES = new Set(['/api/advise', '/api/svc-register', '/api/owner-register']);
-export const routes = { '/api/finder': finder, '/api/units': units, '/api/advise': advise, '/api/pins': pins, '/api/near': near, '/api/svc-register': svcForm('service'), '/api/owner-register': svcForm('owner') };
+export const routes = { '/api/finder': finder, '/api/units': units, '/api/advise': advise, '/api/pins': pins, '/api/search': suggest, '/api/near': near, '/api/svc-register': svcForm('service'), '/api/owner-register': svcForm('owner') };

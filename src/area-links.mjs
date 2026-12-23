@@ -56,6 +56,12 @@ function link(lang, x) {
   if (href !== own && allDistricts().some((d) => districtCore(d.slug) === districtCore(href.split('/').pop()))) return null;
   return { href, label };
 }
+/** Khu vuc (khong tinh trang so phong ngu, loai hinh) cho o tim (src/search.mjs): ten ngan, link, so can trong; names = ten o ca ba ngon ngu de khop. */
+const shortLabel = (s) => String(s || '').replace(/^Căn hộ khu /, 'Khu ').replace(/^Căn hộ gần /, 'Gần ').replace(/^Căn hộ /, '').replace(/^Apartments (in|around) /, '').replace(/^Apartments near /, 'Near ').replace(/の賃貸$/, '');
+export function areaPlaces(lang) {
+  return areaPages().filter((x) => x.kind === 'area').map((x) => ({ x, l: link(lang, x) })).filter((o) => o.l)
+    .map(({ x, l }) => ({ name: shortLabel(l.label), href: l.href, n: total(x), names: Object.values(x.label).map(shortLabel) })).filter((o) => o.n >= MIN_UNITS);
+}
 const keyOf = (href) => redirectKey(String(href).replace(/&amp;/g, '&').replace(/[?#].*$/, ''));
 const hrefsIn = (html) => [...String(html || '').matchAll(/<a\b[^>]*?\shref="([^"]+)"/gi)].map((m) => keyOf(m[1]));
 /** Bo trung, bo trang dang mo (self) va link da co trong cac doan HTML khac cua trang (seen). */

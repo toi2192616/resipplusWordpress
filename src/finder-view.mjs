@@ -6,6 +6,7 @@ import { BUDGETS, budgetKey, filterQs, PER_PAGE } from './finder-query.mjs';
 import { allDistricts, districtName } from './apt-index.mjs';
 import { icon, num, bedsShort, floorText, perMonth, pagination, typeText } from './page-parts.mjs';
 import { vndHtml } from './fx.mjs';
+import { searchBox } from './search.mjs';
 
 export const budgetLabel = (key, lang) => {
   const t = tFor(lang);
@@ -24,6 +25,7 @@ export function filtersHtml(lang, f, { action, districtCounts = null, lockDistri
   const seg = (name, val, label, cur) => `<label class="seg__o"><input type="radio" name="${name}" value="${val}"${String(cur) === String(val) ? ' checked' : ''}><span>${label}</span></label>`;
   const dOpt = (d) => `<option value="${esc(d.slug)}"${(lockDistrict || f.district) === d.slug ? ' selected' : ''}${districtHref ? ` data-href="${esc(districtHref(d.slug))}"` : ''}>${esc(districtName(d.slug, lang))}${districtCounts ? ` (${num(districtCounts.get(d.slug), lang)})` : ''}</option>`;
   return `<form class="filters" action="${esc(action)}" method="get" data-filters>
+  ${searchBox(lang)}
   <div class="filters__row">
     <div class="field field--sel"><label for="f-district">${t('Khu vực', 'Area', 'エリア')}</label>
       <select id="f-district" name="district"${districtHref ? ' data-nav' : ''}>

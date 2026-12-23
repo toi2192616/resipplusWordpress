@@ -2,6 +2,7 @@
 // cot trai la tieu de + o tim 3 truong (khu vuc, phong ngu, ngan sach). Ben duoi: bang quan (so lieu that tu chi muc can),
 // toa nha tieu bieu (danh sach Admin chon trong menu), dich vu, doi tu van, khach hang, bao chi, blog.
 // Du lieu: {lang}/Home/GetIndex (nhan vien, bao chi, blog) + chi muc can (src/apt-index.mjs) + menu (src/menu.mjs).
+import { searchBox } from '../search.mjs';
 import { esc, img, usd } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
@@ -265,6 +266,7 @@ export default async function home({ lang }) {
     <h1 id="hero-h1" class="hero__h1">${t('Căn hộ cao cấp cho thuê tại Hà Nội', 'Luxury apartments for rent in Hanoi', 'ハノイの高級賃貸アパート')}</h1>
     <p class="hero__lead">${esc(lead)}</p>
     <form class="hsearch" action="${esc(p.list)}" method="get" data-hsearch>
+      ${searchBox(lang)}
       <div class="hsearch__f"><label for="h-district">${t('Khu vực', 'Area', 'エリア')}</label>
         <select id="h-district" name="district">
           <option value="">${t('Toàn Hà Nội', 'All of Hanoi', 'ハノイ全域')}</option>
@@ -274,7 +276,7 @@ export default async function home({ lang }) {
         <select id="h-beds" name="bedroom_qty">${bedOpt('', t('Tất cả', 'Any', '指定なし'))}${bedOpt(1, '1')}${bedOpt(2, '2')}${bedOpt(3, '3')}${bedOpt(4, '4+')}</select></div>
       <div class="hsearch__f hsearch__f--more"><label for="h-budget">${t('Ngân sách / tháng', 'Budget / month', 'ご予算（月額）')}</label>
         <select id="h-budget" name="budget">${BUDGETS.map(([k]) => `<option value="${k}">${esc(budgetLabel(k, lang))}</option>`).join('')}</select></div>
-      <button class="btn btn--gold hsearch__go" type="submit">${icon.map}${t('Xem trên bản đồ', 'See on the map', '地図で見る')}</button>
+      ${'' /* Da go chu vao o tim thi nut doi thanh "Tim" (CSS :has trong home.css), bam thi mo trang ket qua. */}<button class="btn btn--gold hsearch__go" type="submit"><span class="hsearch__map">${icon.map}${t('Xem trên bản đồ', 'See on the map', '地図で見る')}</span><span class="hsearch__find">${icon.search}${t('Tìm', 'Search', '検索')}</span></button>
     </form>
     <p class="hero__note">${t('Miễn phí môi giới cho người thuê · Tư vấn bằng tiếng Nhật, tiếng Anh, tiếng Việt', 'No brokerage fee for tenants · Consultants speak Japanese, English and Vietnamese', '借主様の仲介手数料は無料です · 日本語・英語・ベトナム語でご案内いたします')}</p>
   </div>
