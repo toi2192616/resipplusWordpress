@@ -8,7 +8,7 @@ import { layout, siteFooter } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, ldModified, crumbsHtml, safeJson } from '../seo.mjs';
 import { parseQuery, runFinder, landingScope, onlyDistrict, hasUserFilter, districtCounts } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
-import { landingModel } from '../models.mjs';
+import { landingModel, adminAlias } from '../models.mjs';
 import { noteHubTitle } from '../hub-title.mjs';
 import { districtFaq } from '../faq.mjs';
 import { index as aptIndex, districtName as dName } from '../apt-index.mjs';
@@ -34,7 +34,8 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   let land = null, scope = {}, base = p.list, ds = null, rf = null;
 
   if (params.province) {
-    land = await landingModel(lang, params.province, params.alias || '');
+    const province = params.province.trim().toLowerCase() === HANOI.alias ? HANOI.alias : params.province;
+    land = await landingModel(lang, province, params.alias || '');
     if (land.redirect) return { redirect: land.redirect + url.search };
     if (land.status === 503) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
     if (params.alias && (land.status === 404 || land.status === 410)) noteAreaPage(lang, { alias: params.alias, index: false }); // thoi dan link toi trang da go
@@ -42,6 +43,12 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     if (land.status === 410) return (await import('./notfound.mjs')).default({ lang, gone: true });
     ds = land.ds || {};
     rf = land.filter;
+    // 23/12/2026: dia chi chi khac alias Admin o chu hoa / thuong, khoang trang (ca "Ha-Noi") -> 1 buoc 301 ve dung dang Admin, giu /page/N va tham so loc.
+    // Khong vong voi bang chuyen huong: bang (server.mjs requestTarget) khong phan biet hoa thuong va da duoc tra truoc cho ca hai dang.
+    const alias = params.alias ? adminAlias(lang, ds, params.alias) : '';
+    if (province !== params.province || alias !== (params.alias || '')) {
+      return { redirect: `${alias ? p.landing(province, encAlias(alias)) : p.province(province)}${params.page > 1 ? '/page/' + params.page : ''}${url.search}` };
+    }
     base = params.alias ? p.landing(params.province, encAlias(params.alias)) : p.province(params.province);
     if (params.alias) scope = landingScope({ filter: rf, dataSelected: ds }, params.alias);
   }
