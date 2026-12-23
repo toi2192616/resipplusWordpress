@@ -35,6 +35,14 @@ export const cacheStats = () => ({ entries: cache.size, max: CACHE_MAX, mb: Math
 const ICON_B64 = /"(icon|iconOn|iconOff)":"data:[^"]*"/g;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
 
+// 23/12/2026: Admin nem loi (exception) thi tra 301 -> "/Error", con ban ghi khong ton tai -> 302 trang dang nhap. Truoc day ca hai deu bi coi la
+// "khong ton tai": sang 23/12 ban backend moi lam GetIndexProvince loi, trang Ha Noi mat tieu de + bai viet; neu loi roi vao trang quan / toa nha /
+// blog thi hang loat trang 404. Nay "/Error" = loi tam thoi: giu ban luu cu, khong co ban luu -> undefined (503).
+// Ngoai le: Apartment/_GetDetail tra "/Error" ca khi can khong ton tai -> van la null; GetIndexProvince chua co ban luu -> null, trang tinh van
+// hien danh sach can (200) voi tieu de mac dinh thay vi 503.
+const threwError = (url, r, hit) => /\/Error\/?$/i.test(r.headers.get('location') || '')
+  && !/\/Apartment\/_GetDetail\b/i.test(url) && (!!hit?.v || !/\/GetIndexProvince\b/i.test(url));
+
 async function call(url, init, ttl, timeout = 15000) {
   const key = url + (init?.body || '');
   const hit = cacheGet(key);
@@ -46,7 +54,10 @@ async function call(url, init, ttl, timeout = 15000) {
     const timer = setTimeout(() => ctrl.abort(), timeout); // tinh ca luc doc noi dung: Admin treo giua chung cung bi cat
     try {
       const r = await fetch(url, { ...init, redirect: 'manual', signal: ctrl.signal, headers: { Accept: 'application/json', 'User-Agent': UA, ...(init?.headers || {}) } });
-      if (r.status >= 300 && r.status < 400) { cachePut(key, now, null, key.length + 16); return null; } // khong ton tai
+      if (r.status >= 300 && r.status < 400) {
+        if (threwError(url, r, hit)) throw Object.assign(new Error(`HTTP ${r.status} /Error`), { answered: true });
+        cachePut(key, now, null, key.length + 16); return null; // khong ton tai
+      }
       checkStatus(r);
       const text = (await r.text()).replace(ICON_B64, '"$1":""');
       const v = JSON.parse(text);

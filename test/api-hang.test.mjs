@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.PP_API_WAIT_MS = '60';
 process.env.PP_API_REST_MS = '300';
-const { apiGet, getRedirectMap, redirectsUnknown } = await import('../src/api.mjs');
+const { apiGet, getRedirectMap, redirectsUnknown, getReference, getProject, getBlog, getApartment } = await import('../src/api.mjs');
 const { apiState } = await import('../src/api-health.mjs');
 
 const real = Date.now.bind(Date);
@@ -123,6 +123,37 @@ test('bang chuyen huong: chua tung tai duoc -> biet la chua biet; da tai -> loi 
   reply = json({ result: [{ isActive: true, alias: '/vi/a', aliasRedirect: '/vi/b' }] });
   assert.equal((await getRedirectMap()).get('/vi/a'), '/vi/b'); assert.equal(redirectsUnknown(), false);
   expire(); reply = dead(); assert.equal((await getRedirectMap()).get('/vi/a'), '/vi/b'); assert.equal(redirectsUnknown(), false);
+});
+
+// Backend loi (301 -> /Error) khac voi ban ghi khong ton tai (302 -> trang dang nhap)
+const to = (location, status) => async () => new Response(null, { status, headers: { location } });
+const ERR = to('https://admin.propertyplus.com.vn/Error', 301), LOGIN = to('https://admin.propertyplus.com.vn/admin/Login/Index', 302);
+
+test('backend nem loi (/Error): chua co ban luu -> undefined (503), khong phai null (404); khong ton tai -> van null', async () => {
+  reply = ERR;
+  assert.equal(await getReference('vi', 'ha-noi', 'quan-a'), undefined);
+  assert.equal(await getProject('vi', 9001), undefined);
+  assert.equal(await getBlog('vi', 9001, 'x'), undefined);
+  assert.equal(apiState().state, 'ok'); // Admin van tra loi: khong ngung goi API
+  reply = LOGIN;
+  assert.equal(await getReference('vi', 'ha-noi', 'quan-b'), null);
+  assert.equal(await getProject('vi', 9002), null);
+  assert.equal(await getBlog('vi', 9002, 'x'), null);
+});
+
+test('backend nem loi: giu ban luu cu; het loi -> du lieu moi', async () => {
+  reply = json({ result: { a: 1 } }); await getReference('vi', 'ha-noi'); await getReference('vi', 'ha-noi', 'quan-c'); expire(); reply = ERR;
+  assert.deepEqual(await getReference('vi', 'ha-noi'), { a: 1 }); // trang tinh
+  assert.deepEqual(await getReference('vi', 'ha-noi', 'quan-c'), { a: 1 });
+  reply = json({ result: { a: 2 } });
+  assert.deepEqual(await getReference('vi', 'ha-noi'), { a: 2 });
+  expire(); reply = LOGIN; assert.equal(await getReference('vi', 'ha-noi', 'quan-c'), null); // bi xoa that -> khong giu ban cu
+});
+
+test('ngoai le: can khong ton tai cung tra /Error -> van null; trang tinh chua co ban luu -> null (200 voi tieu de mac dinh)', async () => {
+  reply = ERR;
+  assert.equal(await getApartment('vi', 99999999, 'ha-noi', 'x', 'y'), null);
+  assert.equal(await getReference('en', 'ha-noi'), null);
 });
 
 test('khong co loi nao cua luot chay nen bi bo sot (Node se sap)', async () => {
