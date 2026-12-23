@@ -60,9 +60,10 @@ const isError = (r) => /\/Error\/?$/i.test(r.headers.get('location') || '');
 const UNIT = /\/Apartment\/_GetDetail\b/i;
 const threwError = (url, r, kept) => isError(r) && !UNIT.test(url) && (kept || !/\/GetIndexProvince\b/i.test(url));
 
-// 24/12/2026: 200 nhung khong co ban ghi (projectId 0, thieu ten...) = Admin loi, khong phai bi go -> hollow() trong api-gone.mjs.
+// 24/12/2026: 200 nhung khong co ban ghi (projectId 0) = Admin loi, khong phai bi go -> hollow() trong api-gone.mjs.
+// Chi xet MA: toa co ma ma thieu ten o mot ngon ngu (chua dich) la du lieu that, van hien.
 const RECORD = [
-  [/\/Project\/Detail\b/i, (r) => !!r?.projectDetail?.projectId && !!String(r.projectDetail.projectName || '').trim()],
+  [/\/Project\/Detail\b/i, (r) => !!r?.projectDetail?.projectId],
   [/\/Project\/_Project\b/i, (r) => !!r?.projectId],
   [UNIT, (r) => !!r?.apartmentDetail?.apartmentId],
 ];

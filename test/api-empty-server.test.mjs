@@ -14,8 +14,12 @@ const pidOf = (id) => Math.floor(id / 100);
 const items = [11, 12, 13, 14, 15].flatMap((pid) => [1, 2, 3].map((k) => ({ id: pid * 100 + k, pid, order: pid * 100 + k, project: `Toa ${pid}`, building: '', floor: '3', dslug: 'ba-dinh-district', dname: 'Ba Dinh District', price: 1000, priceTo: 0, area: 60, beds: k, baths: 1, type: 1, lat: 21.03, lng: 105.81, photo: '', photoSmall: '', addr: '', href: `rental-apartment/ha-noi/ba-dinh-district/toa-${pid}/${pid * 100 + k}` })));
 const KNOWN = [11, 12, 13, 14, 15, 20], LANGS = ['vi', 'en', 'ja'];
 
-// mode: ok | empty (200 rong) | error (can: 301 /Error, toa: 302 dang nhap). only: chi cac ma nay bi rong. nameless: co ma ma thieu ten.
-let mode = 'ok', gen = 1, only = null, shape = 0, scans = 0, site;
+// mode: ok | empty (200 rong) | error (can: 301 /Error, toa: 302 dang nhap). only: chi cac ma nay bi rong. nameless: toa co ma, ban Nhat chua co ten.
+// OURS: can tich "Can cua chung toi", khong nam trong chi muc.
+const OURS = 1199;
+const PAGE = '/vi/du-an-cua-chung-toi';
+let off = false; // Admin bo tich can OURS
+let mode = 'ok', gen = 1, only = null, nameless = null, shape = 0, scans = 0, ticks = 0, site;
 const admin = (q, s) => {
   const u = new URL(q.url, 'http://x'), id = Number(u.searchParams.get('id')), l = (/^\/(vi|en|ja)\//.exec(u.pathname) || [])[1];
   const J = (o) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
@@ -23,11 +27,16 @@ const admin = (q, s) => {
   const empty = mode === 'empty' || !!only?.has(id);
   if (/sitemap_products/.test(u.pathname)) { if (empty) { s.writeHead(503); s.end(); return; } s.writeHead(200, { 'Content-Type': 'text/xml' }); s.end(`<urlset>${KNOWN.flatMap((i) => LANGS.map((x) => `<url><loc>${H}${toa(x, i)}</loc></url>`)).join('')}</urlset>`); return; }
   if (/Project\/Detail/.test(u.pathname)) {
-    if (empty) return J({ result: [{ projectDetail: { projectId: 0, projectName: null }, dataSelected: null }, { projectDetail: null }, null, { projectDetail: { projectId: id, projectName: ' ' } }][shape++ % 4] });
+    if (empty) return J({ result: [{ projectDetail: { projectId: 0, projectName: null }, dataSelected: null }, { projectDetail: null }, null][shape++ % 3] });
     if (mode === 'error' || !KNOWN.includes(id)) return go(302, '/admin/Login/Index');
-    return J({ result: { projectDetail: { projectId: id, projectName: `Toa ${id}`, lat: 21, lng: 105 }, dataSelected: { id: 1, title: `Toa ${id} doi ${gen}`, content: `<p>${TEXT} doi ${gen}</p>` } } });
+    return J({ result: { projectDetail: { projectId: id, projectName: l === 'ja' && nameless?.has(id) ? null : `Toa ${id}`, lat: 21, lng: 105 }, dataSelected: { id: 1, title: `Toa ${id} doi ${gen}`, content: `<p>${TEXT} doi ${gen}</p>` } } });
   }
   if (/Project\/_Project/.test(u.pathname)) return empty ? J({ result: { projectId: 0 } }) : J({ result: { projectId: id, address: 'Ha Noi' } });
+  if (/_GetApartmentInputDto/.test(u.pathname)) {
+    ticks++; const ids = u.searchParams.get('inputstring').split(',').map(Number);
+    const row = (i, more) => ({ apartmentId: i, projectId: pidOf(i), projectName: `Toa ${pidOf(i)}`, apartmentType: 1, price: 1000, bedRoomQty: 1, area: 60, lat: 21.03, lng: 105.81, districtNameEn: 'Ba Dinh District', urlHerf: `rental-apartment/ha-noi/ba-dinh-district/toa-${pidOf(i)}/${i}`, ...more });
+    return J({ result: { listApartments: empty ? [] : ids.filter((i) => i === OURS || items.some((x) => x.id === i)).map((i) => row(i, i === OURS ? { isOurApartment: !off } : {})) } });
+  }
   if (/_GetDetail/.test(u.pathname)) {
     if (empty) return J({ result: shape++ % 2 ? { apartmentDetail: { apartmentId: 0 } } : null });
     if (mode === 'error' || !items.some((x) => x.id === id)) return go(301, '/Error');
@@ -102,4 +111,20 @@ test('can dang co trong chi muc ma Admin tra /Error: 503 hoac ban luu, khong 404
   mode = 'error'; await site.jump(16 * MIN);
   assert.equal(await code(can('vi', 1101)), 200); assert.equal(await code(can('vi', 1502)), 503); assert.equal(await code(can('vi', 999901)), 404);
   mode = 'ok'; assert.equal(await code(can('vi', 1502)), 200);
+});
+
+test('toa co ma ma thieu ten o mot ngon ngu (chua dich): du lieu that, van 200, khong bat co loi hang loat', async () => {
+  nameless = new Set([11, 12, 13, 14, 15]); gen = 3; await site.jump(16 * MIN); // toa 15 ban Nhat chua ai mo; cac toa kia da co ban luu doi truoc
+  for (const i of nameless) { await site.get(toa('ja', i)); const r = await site.get(toa('ja', i)); assert.equal(r.status, 200, `toa ${i}`); assert.match(r.body, /doi 3/, `toa ${i}: phai la noi dung moi, khong phai ban luu`); }
+  assert.equal((await site.health()).api.state, 'ok');
+  nameless = null;
+});
+
+test('can tich "cua chung toi": Admin tra khoi rong -> giu can cu; Admin tot thi bo tich van mat', async () => {
+  const kept = () => { try { return Object.keys(JSON.parse(fs.readFileSync(path.join(site.data, 'our-units.json'), 'utf8')).units).map(Number); } catch { return null; } };
+  const quiet = async (need) => { for (let n = -1, i = 0; i < 40 && (n !== ticks || (need && !ticks)); i++) { n = ticks; await new Promise((r) => setTimeout(r, 150)); } };
+  const scan = async () => { await quiet(false); await site.jump(11 * MIN); ticks = 0; await site.get(PAGE); await quiet(true); assert.ok(ticks > 0, 'co quet lai'); }; // quiet truoc: luot quet do trang khac goi da xong
+  await scan(); assert.deepEqual(kept(), [OURS]);
+  mode = 'empty'; await scan(); assert.deepEqual(kept(), [OURS]);
+  mode = 'ok'; off = true; await scan(); assert.deepEqual(kept(), []);
 });
