@@ -13,6 +13,7 @@ import { index, projectPath } from '../apt-index.mjs';
 import { projectNoindex } from '../project-robots.mjs';
 import { latinName } from '../seo-auto.mjs';
 import { placeType, placeHours, placeTitle, relatedPlaces, buildingsNear, inHanoi } from '../place-parts.mjs';
+import { placeSite } from '../place-site.mjs';
 
 const district = (s) => String(s || '').replace(/^\s*\d+\s*-\s*/, '').trim();
 const telHref = (s) => String(s || '').replace(/[^\d+]/g, '');
@@ -64,8 +65,7 @@ export default async function easyLiving({ lang, params }) {
   const prov = district(d.provinceName);
   const provT = /^h(à|a) n(ộ|o)i$/i.test(prov) ? (lang === 'en' ? 'Hanoi' : lang === 'ja' ? 'ハノイ' : prov) : prov;
   const where = [latinName(d.address, lang), lang === 'vi' ? district(d.districtName) : '', provT].map((x) => String(x || '').trim()).filter(Boolean).join(', ');
-  const site = /^https?:\/\//i.test(String(d.website || '')) ? String(d.website).trim() : '';
-  const fb = /^https?:\/\//i.test(String(d.facebook || '')) ? String(d.facebook).trim() : '';
+  const site = placeSite(d.website), fb = placeSite(d.facebook); // ten mien bi chiem / het han -> '' (viec 38)
   const others = relatedPlaces(d, r.anotherLocationList, lang);
   const near = buildingsNear(index()?.items, lat, lng, (u) => (projectNoindex(lang, u.pid) === true ? '' : projectPath(u, lang)));
   // Ban do vi tri (web chinh: Google Maps nhung theo toa do). Iframe ~500 KB -> chi gan khi cuon toi gan, sau "load" (site.js [data-gmap]).
