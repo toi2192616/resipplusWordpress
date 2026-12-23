@@ -213,6 +213,7 @@ export async function landingModel(lang, province, alias) {
   if (!ds && alias && lang !== 'vi') {
     // Alias VI dung nham duoi /en|/ja -> tim ban ghi bang ban VI roi chuyen sang alias dung ngon ngu.
     const vi = await getReference('vi', province, alias);
+    if (vi === undefined) return { status: 503 }; // Admin loi: chua biet alias nay co ton tai khong -> khong 404 (23/12/2026)
     const want = lang === 'en' ? vi?.dataSelected?.aliasEn : vi?.dataSelected?.aliasJa;
     if (want && want !== alias) return { redirect: `/${lang}/${ROOT[lang]}/${province}/${encodeURIComponent(want).replace(/%2F/gi, '/')}` };
   }

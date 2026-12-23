@@ -1,0 +1,71 @@
+// Goi Admin khi Admin cham / treo (23/12/2026). Sang 23/12 admin.propertyplus.com.vn treo: web khach van 200 va hien ban luu cu, nhung moi luot
+// goi API cho het 15 - 25 giay roi moi lay ban luu -> /vi 12 - 15 giay, trang toa nha va blog 30 giay. Luat o day (api.mjs, sitemap.mjs dung chung):
+//  1. CO ban luu (ke ca ban luu "khong ton tai" = null): cho toi da WAIT_MS roi tra ban luu; luot goi van chay nen va cap nhat bo nho khi xong.
+//     Da co mot luot bi cho qua WAIT_MS ma Admin chua tra loi gi (slow) -> cac luot sau khong cho nua, de trang goi nhieu API khong cong don.
+//     Luc do toi da BG_MAX luot goi cung luc, khong don them vao may chu dang yeu.
+//  2. FAIL_LIMIT dia chi KHAC NHAU lien tiep khong tra loi -> coi la Admin dung: nghi REST_MS, tra ban luu ngay va khong goi. Het nghi cho 1 luot tham do;
+//     tra loi duoc -> chay lai binh thuong, van loi -> nghi tiep. (Dem dia chi khac nhau: mot URL hong khong lam ca site ngung goi API.)
+//  3. KHONG co ban luu: cho nhu cu, loi -> undefined (trang tra 503 + Retry-After). Khong bao gio doi thanh null: null = khong ton tai = 404,
+//     Google se bo trang. Admin dang dung -> undefined ngay (luot tham do cho toi da WAIT_MS).
+// "Khong tra loi" = qua gio, dut ket noi, 502 / 503 / 504. Ma khac (ke ca 500) = Admin con song, tra nhanh nen khong lam trang cham.
+const num = (v, d) => (v !== undefined && v !== '' && Number(v) >= 0 ? Number(v) : d);
+export const WAIT_MS = num(process.env.PP_API_WAIT_MS, 1500);
+export const REST_MS = num(process.env.PP_API_REST_MS, 30000);
+const FAIL_LIMIT = 3, BG_MAX = 4;
+
+const inflight = new Map(); // key -> Promise (khong bao gio reject; tu xoa khi xong)
+const failing = new Set();  // cac dia chi khong tra loi, ke tu lan cuoi Admin tra loi
+let slow = false, probing = false, restUntil = 0, downSince = 0, lastOk = 0, lastFail = 0, lastError = '';
+
+const down = () => failing.size >= FAIL_LIMIT;
+
+function answered() {
+  if (downSince) console.warn(`[api] Admin tra loi lai sau ${Math.round((Date.now() - downSince) / 1000)} giay`);
+  failing.clear(); slow = false; restUntil = 0; downSince = 0; lastOk = Date.now();
+}
+function noAnswer(key, e, probe) {
+  const was = down();
+  failing.add(key); lastFail = Date.now(); lastError = e?.name === 'AbortError' || e?.name === 'TimeoutError' ? 'timeout' : String(e?.cause?.code || e?.message || e).slice(0, 80);
+  if (!was && down()) { downSince = Date.now(); console.warn(`[api] Admin khong tra loi (${lastError}): dung ban luu, ${REST_MS / 1000} giay tham do 1 lan`); }
+  if (down() && (!was || probe)) restUntil = Date.now() + REST_MS;
+}
+
+/** Doc phan hoi cua Admin: 502 / 503 / 504 = khong tra loi; ma loi khac = co tra loi. Nem Error khi !ok. */
+export function checkStatus(r) {
+  if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { answered: ![502, 503, 504].includes(r.status) });
+}
+
+function short(p, old, always = false) {
+  if (slow && !always) return old;
+  let timer;
+  const late = new Promise((done) => { timer = setTimeout(() => { slow = true; done(old); }, WAIT_MS); });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * hit: { v } = ban luu het han, undefined = khong co. load(): goi Admin + luu bo nho, tra gia tri moi, nem Error khi loi.
+ * Tra gia tri moi, hoac hit.v, hoac undefined (loi tam thoi, khong co ban luu). Khong nem loi, khong bo sot rejection cua luot chay nen.
+ */
+export async function guarded(key, hit, load) {
+  const cur = inflight.get(key);
+  if (cur) return hit ? short(cur, hit.v) : down() ? short(cur, undefined, true) : cur;
+  const probe = down();
+  if (probe && (probing || Date.now() < restUntil)) return hit?.v;
+  if (hit && slow && inflight.size >= BG_MAX) return hit.v;
+  if (probe) probing = true;
+  const p = (async () => {
+    try { const v = await load(); answered(); return v; } catch (e) {
+      if (e?.answered || e instanceof SyntaxError) answered(); else noAnswer(key, e, probe);
+      if (!hit) console.warn('[api] fail', key.slice(0, 160), e?.message);
+      return hit?.v;
+    } finally { if (probe) probing = false; inflight.delete(key); }
+  })();
+  inflight.set(key, p);
+  return hit ? short(p, hit.v) : probe ? short(p, undefined, true) : p;
+}
+
+/** Cho /healthz: ok = tra loi binh thuong, slow = dang cho tra loi, down = dang nghi / tham do. */
+export const apiState = () => {
+  const iso = (t) => (t ? new Date(t).toISOString() : null);
+  return { state: down() ? 'down' : slow || failing.size ? 'slow' : 'ok', downSince: iso(downSince), lastOk: iso(lastOk), lastFail: iso(lastFail), lastError: lastError || null, inflight: inflight.size };
+};

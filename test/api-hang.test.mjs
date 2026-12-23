@@ -1,0 +1,133 @@
+// Admin cham / treo (src/api-health.mjs + api.mjs, 23/12/2026). Chay: node --test   (khong goi mang: fetch gia lap, moc cho rut ngan)
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+process.env.PP_API_WAIT_MS = '60';
+process.env.PP_API_REST_MS = '300';
+const { apiGet, getRedirectMap, redirectsUnknown } = await import('../src/api.mjs');
+const { apiState } = await import('../src/api-health.mjs');
+
+const real = Date.now.bind(Date);
+let skew = 0;
+Date.now = () => real() + skew;
+const expire = () => { skew += 3600_000; }; // moi ban luu het han
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let calls = [], reply = null;
+const json = (o, status = 200) => async () => new Response(status === 302 ? null : JSON.stringify(o), { status });
+const dead = (status = 504) => async () => new Response('x', { status });
+// Treo: khong bao gio tra loi, chi ket thuc khi bi huy (giong fetch that). held = cac luot dang treo, de tra loi muon.
+let held = [];
+const hang = (url, init) => new Promise((res, rej) => { held.push(res); init?.signal?.addEventListener('abort', () => rej(init.signal.reason)); });
+globalThis.fetch = (url, init) => { calls.push(String(url).replace(/^https?:\/\/[^/]+\//, '')); return reply(url, init); };
+const warn = console.warn; console.warn = () => {};
+process.on('exit', () => { console.warn = warn; });
+const lost = [];
+process.on('unhandledRejection', (e) => lost.push(e));
+const timed = async (f) => { const t = performance.now(); const v = await f(); return [v, performance.now() - t]; };
+let n = 0;
+const key = () => `x/${++n}`; // moi phep thu dung dia chi rieng
+
+beforeEach(async () => { // Admin khoe lai truoc moi phep thu
+  for (const r of held) r(new Response('{"late":1}'));
+  held = []; skew += 1000; reply = json({ ok: 1 });
+  await sleep(5); await apiGet(key()); calls = [];
+  assert.equal(apiState().state, 'ok');
+});
+
+test('co ban luu + Admin treo: cho mot chut roi tra ban luu; Admin tra loi muon thi bo nho van duoc cap nhat', async () => {
+  const k = key(); reply = json({ v: 1 }); await apiGet(k); expire(); reply = hang;
+  const [v, ms] = await timed(() => apiGet(k));
+  assert.deepEqual(v, { v: 1 });
+  assert.ok(ms >= 50 && ms < 250, `${ms} ms`);
+  assert.equal(apiState().state, 'slow');
+  held.pop()(new Response('{"v":2}')); await sleep(10);
+  assert.deepEqual(await apiGet(k), { v: 2 }); // khong goi lai: luot chay nen da luu
+  assert.equal(calls.filter((c) => c === k).length, 2);
+  assert.equal(apiState().state, 'ok');
+});
+
+test('Admin nhanh -> luon lay du lieu moi, khong tra ban cu', async () => {
+  const k = key(); reply = json({ v: 1 }); await apiGet(k); expire();
+  reply = async () => { await sleep(15); return new Response('{"v":2}'); };
+  assert.deepEqual(await apiGet(k), { v: 2 });
+});
+
+test('trang goi nhieu API noi tiep: chi cho mot lan, khong cong don; toi da 4 luot goi cung luc', async () => {
+  const ks = Array.from({ length: 8 }, key); reply = json({ v: 1 }); for (const k of ks) await apiGet(k);
+  expire(); reply = hang; calls = [];
+  const [, ms] = await timed(async () => { for (const k of ks) assert.deepEqual(await apiGet(k), { v: 1 }); });
+  assert.ok(ms < 250, `${ms} ms`);
+  assert.equal(calls.length, 4);
+});
+
+test('ban luu la null (khong ton tai) cung duoc tra ngay, van la null', async () => {
+  const k = key(); reply = json({}, 302); assert.equal(await apiGet(k), null);
+  expire(); reply = hang;
+  const [v, ms] = await timed(() => apiGet(k));
+  assert.equal(v, null); assert.ok(ms < 250, `${ms} ms`);
+});
+
+test('hai khach cung mo mot trang: dung chung mot luot goi, ca hai deu chi cho ngan', async () => {
+  const k = key(); reply = json({ v: 1 }); await apiGet(k); expire(); reply = hang; calls = [];
+  const [vs, ms] = await timed(() => Promise.all([apiGet(k), apiGet(k), apiGet(k)]));
+  assert.deepEqual(vs, [{ v: 1 }, { v: 1 }, { v: 1 }]);
+  assert.ok(ms < 250, `${ms} ms`); assert.equal(calls.length, 1);
+});
+
+test('khong co ban luu: loi -> undefined (khong phai null); qua gio -> cung undefined', async () => {
+  reply = dead(); assert.equal(await apiGet(key()), undefined);
+  reply = hang; const [v, ms] = await timed(() => apiGet(key(), {}, 600, 120));
+  assert.equal(v, undefined); assert.ok(ms >= 100, `van cho het gio cua luot goi: ${ms} ms`);
+});
+
+test('noi dung bi treo giua chung cung bi cat', async () => {
+  reply = async (url, init) => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"v":')); init.signal.addEventListener('abort', () => c.error(init.signal.reason)); } }));
+  const [v, ms] = await timed(() => apiGet(key(), {}, 600, 80));
+  assert.equal(v, undefined); assert.ok(ms < 400, `${ms} ms`);
+});
+
+test('3 dia chi khac nhau lien tiep khong tra loi -> nghi: tra ngay, khong goi; het nghi chi 1 luot tham do; song lai -> du lieu moi', async () => {
+  const k = key(), k2 = key(); reply = json({ v: 1 }); await apiGet(k); await apiGet(k2); expire();
+  reply = dead(); for (let i = 0; i < 3; i++) assert.equal(await apiGet(key()), undefined);
+  assert.equal(apiState().state, 'down'); assert.equal(apiState().lastError, 'HTTP 504');
+  calls = [];
+  for (let i = 0; i < 5; i++) { assert.deepEqual(await apiGet(k), { v: 1 }); assert.equal(await apiGet(key()), undefined); }
+  assert.equal(calls.length, 0, 'dang nghi: khong goi Admin');
+  skew += 400; reply = hang; // het nghi, Admin van treo
+  const [r, ms] = await timed(() => Promise.all([apiGet(k), apiGet(k2), apiGet(key()), apiGet(key())]));
+  assert.deepEqual(r, [{ v: 1 }, { v: 1 }, undefined, undefined]);
+  assert.equal(calls.length, 1, 'chi 1 luot tham do'); assert.ok(ms < 250, `${ms} ms`);
+  held.pop()(new Response('{"v":2}')); await sleep(10);
+  assert.equal(apiState().state, 'ok'); assert.equal(apiState().downSince, null);
+  assert.deepEqual(await apiGet(k), { v: 2 });
+  reply = json({ v: 3 }); assert.deepEqual(await apiGet(k2), { v: 3 });
+});
+
+test('tham do ma khong co ban luu: cho ngan, tra loi kip thi dung luon; van loi thi nghi tiep', async () => {
+  reply = dead(); for (let i = 0; i < 3; i++) await apiGet(key());
+  skew += 400; calls = []; await apiGet(key()); assert.equal(calls.length, 1);
+  await apiGet(key()); assert.equal(calls.length, 1, 'tham do loi -> nghi tiep');
+  skew += 400; reply = json({ v: 9 }); assert.deepEqual(await apiGet(key()), { v: 9 });
+  assert.equal(apiState().state, 'ok');
+});
+
+test('mot URL hong (goi lai nhieu lan) hoac HTTP 500 khong lam ca site ngung goi API', async () => {
+  const bad = key(); reply = dead(); for (let i = 0; i < 6; i++) await apiGet(bad);
+  assert.notEqual(apiState().state, 'down');
+  reply = dead(500); for (let i = 0; i < 6; i++) assert.equal(await apiGet(key()), undefined);
+  assert.equal(apiState().state, 'ok');
+});
+
+test('bang chuyen huong: chua tung tai duoc -> biet la chua biet; da tai -> loi van dung bang cu', async () => {
+  reply = dead(); assert.equal((await getRedirectMap()).size, 0); assert.equal(redirectsUnknown(), true);
+  reply = json({ result: [{ isActive: true, alias: '/vi/a', aliasRedirect: '/vi/b' }] });
+  assert.equal((await getRedirectMap()).get('/vi/a'), '/vi/b'); assert.equal(redirectsUnknown(), false);
+  expire(); reply = dead(); assert.equal((await getRedirectMap()).get('/vi/a'), '/vi/b'); assert.equal(redirectsUnknown(), false);
+});
+
+test('khong co loi nao cua luot chay nen bi bo sot (Node se sap)', async () => {
+  const k = key(); reply = json({ v: 1 }); await apiGet(k, {}, 600, 100); expire(); reply = hang;
+  assert.deepEqual(await apiGet(k, {}, 600, 100), { v: 1 }); // tra ban luu o moc 60 ms, luot nen bi cat o moc 100 ms
+  await sleep(120);
+  assert.deepEqual(lost, []); assert.equal(apiState().lastError, 'timeout');
+});

@@ -2,11 +2,12 @@
 //   {ADMIN}/sitemap.xml (urlset liet ke 6 file con) va {ADMIN}/sitemaps/sitemap_{products,posts,pages,quan,type,villa}.xml
 // <loc> trong do da la URL domain chinh -> giu nguyen. Chi khi chay o host khac (PP_ORIGIN, vd may local) moi doi domain de bam thu.
 // Search Console da nop dung cac URL nay tren domain chinh: khong doi ten file, khong redirect.
-// Cache trong bo nho: < 30 phut dung ngay; Admin loi -> ban cu (toi da 7 ngay); chua co gi -> null (server tra 503 + Retry-After).
+// Cache trong bo nho: < 30 phut dung ngay; Admin loi / cham -> ban cu (toi da 7 ngay, src/api-health.mjs); chua co gi -> null (server tra 503 + Retry-After).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN } from './util.mjs';
+import { guarded, checkStatus } from './api-health.mjs';
 import { ORIGIN } from './seo.mjs';
 import { index, unitsOfProject } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
@@ -31,12 +32,16 @@ export async function sitemapFor(pathname, opts = {}) {
   if (name !== 'index' && !NAMES.has(name)) return null;
   const hit = store.get(name);
   if (hit && Date.now() - hit.at < FRESH) return out(hit.body);
-  try {
-    const r = await fetch(`${ADMIN}${name === 'index' ? '/sitemap.xml' : `/sitemaps/sitemap_${name}.xml`}`, { headers: { Accept: 'application/xml, text/xml' }, redirect: 'manual', signal: AbortSignal.timeout(25000) });
-    const body = r.status === 200 ? (await r.text()).replace(/^[﻿\s]+/, '') : '';
-    if (body && /<(urlset|sitemapindex)\b/.test(body.slice(0, 2000))) { store.set(name, { at: Date.now(), body }); return out(body); }
-  } catch (e) { console.error('[sitemap]', name, e?.message || e); }
-  return hit && Date.now() - hit.at < STALE ? out(hit.body) : null;
+  const url = `${ADMIN}${name === 'index' ? '/sitemap.xml' : `/sitemaps/sitemap_${name}.xml`}`;
+  const body = await guarded(url, hit && Date.now() - hit.at < STALE ? { v: hit.body } : undefined, async () => {
+    const r = await fetch(url, { headers: { Accept: 'application/xml, text/xml' }, redirect: 'manual', signal: AbortSignal.timeout(25000) });
+    if (r.status >= 400) checkStatus(r);
+    const xml = r.status === 200 ? (await r.text()).replace(/^[﻿\s]+/, '') : '';
+    if (!/<(urlset|sitemapindex)\b/.test(xml.slice(0, 2000))) throw Object.assign(new Error(`HTTP ${r.status}, khong phai sitemap`), { answered: true });
+    store.set(name, { at: Date.now(), body: xml });
+    return xml;
+  });
+  return body ? out(body) : null;
 }
 
 // Trang chi co tren ban thiet ke moi, Admin chua liet ke: them vao cuoi sitemap_pages neu chua co (8/12/2026).

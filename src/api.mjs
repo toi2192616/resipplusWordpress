@@ -1,8 +1,9 @@
 // Client goi cung API .NET voi theme WordPress Resi (inc/api-client.php). Cache TTL trong bo nho, gop request trung nhau,
 // tra ban cu (stale) khi API loi. Backend tra 302 -> trang dang nhap khi ban ghi KHONG ton tai: coi la "khong co" (null).
+// Admin cham / treo: cho ngan roi tra ban cu, nghi goi, tham do -> src/api-health.mjs.
 import { ADMIN, junkAlias } from './util.mjs';
+import { guarded, checkStatus } from './api-health.mjs';
 
-const inflight = new Map();   // key -> Promise (tu xoa khi xong)
 // Cache LRU (12/12/2026): truoc day Map khong gioi han - moi URL/bo loc la 1 muc, khong bao gio xoa -> bot quet dia chi rac lam
 // bo nho tang toi khi sap. Gioi han ca SO MUC (PP_CACHE_MAX, mac dinh 3000) lan DUNG LUONG (PP_CACHE_MB, mac dinh 128 MB tinh theo
 // do dai JSON): 1 chi tiet can ho ~125 KB nen 3000 muc that co the toi ~375 MB. Muc moi / vua dung dua len cuoi, vuot -> xoa muc dau.
@@ -39,27 +40,20 @@ async function call(url, init, ttl, timeout = 15000) {
   const hit = cacheGet(key);
   const now = Date.now();
   if (hit && now - hit.t < ttl * 1000) return hit.v;
-  if (inflight.has(key)) return inflight.get(key);
-  const p = (async () => {
+  // undefined = loi tam thoi (khac null = khong ton tai)
+  return guarded(key, hit, async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout); // tinh ca luc doc noi dung: Admin treo giua chung cung bi cat
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeout);
       const r = await fetch(url, { ...init, redirect: 'manual', signal: ctrl.signal, headers: { Accept: 'application/json', 'User-Agent': UA, ...(init?.headers || {}) } });
-      clearTimeout(timer);
       if (r.status >= 300 && r.status < 400) { cachePut(key, now, null, key.length + 16); return null; } // khong ton tai
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      checkStatus(r);
       const text = (await r.text()).replace(ICON_B64, '"$1":""');
       const v = JSON.parse(text);
       cachePut(key, now, v, key.length + text.length);
       return v;
-    } catch (e) {
-      if (hit) return hit.v;
-      console.warn('[api] fail', url.slice(0, 160), e.message);
-      return undefined; // undefined = loi tam thoi (khac null = khong ton tai)
-    } finally { inflight.delete(key); }
-  })();
-  inflight.set(key, p);
-  return p;
+    } finally { clearTimeout(timer); }
+  });
 }
 
 export const apiGet = (path, query = {}, ttl = 600, timeout) => {
@@ -114,9 +108,11 @@ export function redirectKey(p) {
 }
 
 /** Redirect 301 do Admin quan ly (Home/GetLogUrlSite): khop duong dan da chuan hoa (redirectKey). Ket qua dung chung: chi doc, khong sua Map. */
-let redirectRows = null, redirectMap = null;
+let redirectRows = null, redirectMap = null, redirectsLost = false;
 export async function getRedirectMap() {
   const data = await apiGet('Home/GetLogUrlSite', {}, 1800);
+  redirectsLost = data === undefined && !redirectMap;
+  if (data === undefined && redirectMap) return redirectMap; // API loi: dung ban tai duoc gan nhat
   if (data && data === redirectRows) return redirectMap; // cung ban trong cache -> khong dung lai Map
   const map = new Map();
   for (const row of data?.result || []) {
@@ -130,6 +126,8 @@ export async function getRedirectMap() {
 }
 /** Bang tai duoc gan nhat, KHONG cho API; null = chua tai duoc lan nao. server.mjs goi getRedirectMap() o dau moi luot mo trang. */
 export const redirectsNow = () => redirectMap;
+/** true = Admin loi va chua tung tai duoc bang: chua biet URL la co phai URL cu hay khong -> server.mjs tra 503, khong 404 (23/12/2026). */
+export const redirectsUnknown = () => redirectsLost;
 
 /** zone_stringify (4 goc, ten goc khong tin duoc) -> { ne_lat, ne_lng, sw_lat, sw_lng }. */
 export function zoneBounds(raw) {

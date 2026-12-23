@@ -6,7 +6,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT, OURS } from './src/i18n.mjs';
-import { getRedirectMap, redirectKey } from './src/api.mjs';
+import { getRedirectMap, redirectKey, redirectsUnknown } from './src/api.mjs';
 import { MERGED, requestTarget } from './src/redirects.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
 import { staticEntry, compressed } from './src/assets.mjs';
@@ -207,13 +207,14 @@ const server = http.createServer(async (req, res) => {
       try { version = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'PHIEN-BAN.txt'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)[0].trim() || version; } catch { /* ban chay tu git */ }
       const ix = await import('./src/apt-index.mjs').then((m) => m.index()).catch(() => null);
       // 12/12: them cache API (so muc / MB, gioi han), tuoi chi muc can ho, bo nho tien trinh - de theo doi bot quet URL rac.
+      // 23/12: api = Admin co tra loi khong (src/api-health.mjs): ok / slow / down + lan tra loi, lan loi gan nhat. Theo luot goi that, khong goi rieng.
       let built = ix ? ix.built : 0;
       if (!built) try { built = fs.statSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'apt-index.json')).mtimeMs; } catch { /* chua co file */ }
       const mem = process.memoryUsage(), MB = (x) => Math.round(x / 1048576);
       const body = {
         ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
         indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
-        cache: (await import('./src/api.mjs')).cacheStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+        api: (await import('./src/api-health.mjs')).apiState(), cache: (await import('./src/api.mjs')).cacheStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
       };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
@@ -339,9 +340,16 @@ async function oldUrlTarget(req, lang) {
   } catch { return null; }
 }
 
+async function unavailableHtml(lang) {
+  const [{ layout }, { unavailableBody }, { ROBOTS_NOINDEX }] = await Promise.all([import('./src/layout.mjs'), import('./src/page-parts.mjs'), import('./src/seo.mjs')]);
+  return layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) });
+}
+
 async function notFound(req, res, lang, p) {
   const to = await oldUrlTarget(req, lang);
   if (to) return redirect(res, to);
+  // Admin dung va server vua bat lai (chua co bang chuyen huong): URL nay co the la URL cu -> bao thu lai sau, khong 404 (23/12/2026).
+  if (redirectsUnknown()) return send(req, res, 503, await unavailableHtml(lang), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '120' });
   const nf = await import('./src/pages/notfound.mjs');
   const out = await nf.default({ lang, path: p });
   return send(req, res, 404, out.html, { 'Content-Type': 'text/html; charset=utf-8' });
