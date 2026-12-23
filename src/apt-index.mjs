@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN, img, imgSmall, districtShort, priceTop } from './util.mjs';
 import { WIDE_BOX } from './api.mjs';
+import { setListed } from './api-gone.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const FILE = path.join(DATA, 'apt-index.json');
@@ -163,11 +164,14 @@ async function build() {
   // Chi muc cu qua 1 ngay (hoac chua co): chap nhan thieu toi da 2 trang, de 1 trang hong han o backend khong lam chi muc dung mai.
   const recent = !!state?.items?.length && Date.now() - state.built < 24 * 3600_000;
   const maxLost = recent ? 0 : 2;
+  // 24/12/2026: Admin tra 200 nhung rong / thieu nhieu (back4resi dung) -> cung giu chi muc cu. It hon 70% so can cu trong 1 ngay la bat thuong.
+  const enough = recent ? state.items.length * 0.7 : 0;
   const sweep = async (sortType) => {
     const base = { province: 'Hà Nội', apartmentTypeList: '1,2', price_sort_type: sortType, ...WIDE_BOX }; // khung rong: xem WIDE_BOX (api.mjs)
     const first = await post('en', { ...base, skip: 0 });
     const total = Number(first?.total_count) || 0;
     if (!total) throw new Error('total 0');
+    if (total < enough) throw new Error(`chi con ${total} dong, chi muc cu ${state.items.length} can`);
     const pages = [first.listApartments || []];
     const skips = [];
     let lost = 0;
@@ -177,7 +181,13 @@ async function build() {
       while (next < skips.length && lost <= maxLost) {
         const i = next++;
         let res = null;
-        for (let a = 0; a < 3 && !res; a++) { try { res = await post('en', { ...base, skip: skips[i] }); } catch { await new Promise((r) => setTimeout(r, 800)); } }
+        for (let a = 0; a < 3 && !res; a++) {
+          try {
+            res = await post('en', { ...base, skip: skips[i] });
+            // Trang giua ma rong = Admin loi; chi dung khi tong vua giam xuong duoi trang nay (can vua ngung dang)
+            if (!res?.listApartments?.length && !(Number(res?.total_count) > 0 && Number(res.total_count) <= skips[i])) throw new Error('trang rong');
+          } catch { res = null; await new Promise((r) => setTimeout(r, 800)); }
+        }
         if (!res) lost++;
         pages[i + 1] = res?.listApartments || [];
       }
@@ -202,6 +212,7 @@ async function build() {
     if (!id || seen.has(id) || Number(o.apartmentType) === 3 || o.isOurApartment) continue;
     seen.add(id); items.push(compact(o, order++));
   }
+  if (items.length < enough) throw new Error(`chi con ${items.length} can, chi muc cu ${state.items.length} can`);
   // Du an moi chua co trong danh ba -> lay duong dan VI that (1 lan goi / du an)
   const missing = [...new Set(items.filter((x) => !directory().viPath.has(x.pid)).map((x) => x.pid))].slice(0, 40);
   for (const pid of missing) {
@@ -262,6 +273,14 @@ function lookups() {
 export const unitById = (id) => lookups()?.byId.get(Number(id)) || null;
 /** Cac can cua 1 du an (mang rong neu khong co). */
 export const unitsOfProject = (pid) => lookups()?.byPid.get(Number(pid)) || [];
+
+// Cho api.mjs phan biet "Admin tra rong" voi ma rac (24/12/2026). Toa chua co can: theo sitemap Admin.
+setListed((unit, id) => {
+  const l = lookups();
+  if (!l?.byId.size) return null;
+  if (unit) return l.byId.has(id);
+  return l.byPid.has(id) || ['vi', 'en', 'ja'].some((x) => sitemapProjectPath(id, x)) || (state.smPath ? false : null);
+});
 
 // ---------- Truy van ----------
 /**

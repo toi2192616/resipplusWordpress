@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN, rangeArea } from './util.mjs';
 import { index, compact, projectPath, districtName } from './apt-index.mjs';
+import { setListed } from './api-gone.mjs';
 import { unitView } from './finder-query.mjs';
 
 /** Thu tu uu tien khi hien (Loi, 8/12/2026) + ten VI/JA cho cau gioi thieu. Du an khac xep sau theo so can.
@@ -82,6 +83,7 @@ export function refreshOurUnits() {
         if (failed.length >= 3) { failed.push(c); continue; } // Admin dang loi (23/12/2026): thoi goi, giu can cu, quet lai sau
         let rows = null;
         for (let a = 0; a < 2 && !rows; a++) { try { rows = await byIds(c); } catch { await new Promise((r) => setTimeout(r, 1000)); } }
+        if (rows && !rows.length && c.some((id) => state.units[id])) rows = null; // 24/12/2026: khoi co can da biet ma tra rong = Admin loi
         if (!rows) { failed.push(c); continue; }
         for (const o of rows) {
           if (Number(o.apartmentType) === 3) continue;
@@ -155,6 +157,7 @@ export function ourUnit(id) {
   if (!state) state = load();
   return state.units[id] || null;
 }
+setListed((unit, id) => (unit && ourUnit(id) ? true : null)); // can da tich khong nam trong chi muc nhung van co trang
 /** Duong dan trang du an o che do "Du an cua chung toi". */
 export const ourProjectPath = (it, lang) => { const p = projectPath(it, lang); return p ? `${p}?pp=1` : ''; };
 

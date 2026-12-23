@@ -19,11 +19,13 @@ const HOUR = 3600_000, FILE = path.join(TMP, 'data', 'apt-index.json');
 const TOTAL = 60; // 5 trang x 12 can
 const row = (i) => ({ apartmentId: i, projectId: 1, apartmentType: 1, urlHerf: `rental-apartment/ha-noi/ba-dinh-district/toa/${i}`, price: 1000, projectName: 'Toa' });
 let broken = new Set(), calls = 0;
+let reply = null; // (skip) -> ket qua 200 rieng, null = binh thuong
 globalThis.fetch = async (url, init) => {
   if (String(url).includes('sitemap')) return new Response('', { status: 503 });
   calls++;
   const { skip } = JSON.parse(init.body);
   if (broken.has(skip)) return new Response('x', { status: 504 });
+  const own = reply?.(skip); if (own) return Response.json({ result: own });
   return Response.json({ result: { total_count: TOTAL, listApartments: Array.from({ length: 12 }, (_, k) => row(skip + k + 1)) } });
 };
 const st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => st(f, ms === 800 ? 1 : ms, ...a); // khong cho 0,8 giay giua cac lan thu lai
@@ -34,7 +36,7 @@ let v = 0;
 async function rebuild(age, bad) {
   broken = new Set(bad);
   if (age === null) fs.rmSync(FILE, { force: true });
-  else fs.writeFileSync(FILE, JSON.stringify({ built: Date.now() - age * HOUR, total: 99, items: Array.from({ length: 99 }, (_, i) => ({ id: i + 1, pid: 1, dslug: 'x' })), jaPath: {}, smPath: {} }));
+  else fs.writeFileSync(FILE, JSON.stringify({ built: Date.now() - age * HOUR, total: 80, items: Array.from({ length: 80 }, (_, i) => ({ id: i + 1, pid: 1, dslug: 'x' })), jaPath: {}, smPath: {} }));
   const m = await import(pathToFileURL(path.join(TMP, 'src', 'apt-index.mjs')).href + '?v=' + ++v);
   m.index(); calls = 0;
   for (let i = 0; i < 40; i++) await new Promise((r) => st(r, 5));
@@ -47,15 +49,34 @@ test('Admin khoe -> chi muc moi', async () => {
 });
 test('mot trang loi, chi muc cu con moi -> giu nguyen chi muc cu, khong luu ban thieu, khong quet lai ngay', async () => {
   const r = await rebuild(2, [24]);
-  assert.equal(r.n, 99); assert.equal(r.saved, 99);
+  assert.equal(r.n, 80); assert.equal(r.saved, 80);
   calls = 0; r.m.index(); r.m.index(); await new Promise((x) => st(x, 20));
   assert.equal(calls, 0);
 });
 test('chi muc cu qua 1 ngay: chap nhan thieu toi da 2 trang; loi nhieu hon van giu ban cu', async () => {
   assert.equal((await rebuild(30, [24])).n, 48);
-  assert.equal((await rebuild(30, [12, 24, 36])).n, 99);
+  assert.equal((await rebuild(30, [12, 24, 36])).n, 80);
 });
 test('chua co chi muc, Admin loi nhieu -> van la chua co (trang tim can hoi API), khong tao chi muc thieu', async () => {
   const r = await rebuild(null, [12, 24, 36]);
   assert.equal(r.n, null); assert.equal(r.saved, null);
+});
+
+// 24/12/2026: Admin tra 200 nhung rong / thieu (back4resi dung)
+const EMPTY = { total_count: 0, listApartments: [] };
+const with_ = async (f, age) => { reply = f; try { return await rebuild(age, []); } finally { reply = null; } };
+test('Admin tra 200 rong tu dau, hoac rong tu giua luot quet -> giu chi muc cu', async () => {
+  for (const f of [() => EMPTY, (skip) => (skip >= 24 ? EMPTY : null), (skip) => (skip === 36 ? { listApartments: null } : null), (skip) => (skip === 12 ? { total_count: TOTAL, listApartments: [] } : null)]) {
+    const r = await with_(f, 2); assert.equal(r.n, 80); assert.equal(r.saved, 80);
+  }
+});
+test('so can tut bat thuong (duoi 70% chi muc cu trong 1 ngay) -> giu chi muc cu; chi muc cu qua 1 ngay thi nhan so moi', async () => {
+  const few = (skip) => ({ total_count: 24, listApartments: Array.from({ length: 12 }, (_, k) => row(skip + k + 1)) });
+  assert.equal((await with_(few, 2)).n, 80); assert.equal((await with_(few, 30)).n, 24);
+  // du so dong nhung chi lap lai vai can
+  assert.equal((await with_(() => ({ total_count: 84, listApartments: Array.from({ length: 12 }, (_, k) => row(k + 1)) }), 2)).n, 80);
+});
+test('can ngung dang giua luot quet (tong giam xuong duoi trang cuoi): trang cuoi rong la binh thuong', async () => {
+  const r = await with_((skip) => (skip === 48 ? { total_count: 48, listApartments: [] } : null), 30); assert.equal(r.n, 48);
+  const near = await with_((skip) => (skip === 60 ? { total_count: 60, listApartments: [] } : { total_count: 61, listApartments: Array.from({ length: 12 }, (_, k) => row(skip + k + 1)) }), 2); assert.equal(near.n, 60);
 });

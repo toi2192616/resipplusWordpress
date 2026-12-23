@@ -4,7 +4,7 @@
 // Admin cham / treo: cho ngan roi tra ban cu, nghi goi, tham do -> src/api-health.mjs.
 import { ADMIN, junkAlias } from './util.mjs';
 import { guarded, checkStatus } from './api-health.mjs';
-import { missing, works, doubted } from './api-gone.mjs';
+import { missing, works, doubted, hollow, listed } from './api-gone.mjs';
 import { keepCopy, dropCopy, hasCopy, readCopy, sameCopy } from './disk-copy.mjs';
 import { forgetNoindex } from './project-robots.mjs';
 
@@ -56,15 +56,26 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 // blog thi hang loat trang 404. Nay "/Error" = loi tam thoi: giu ban luu cu, khong co ban luu -> undefined (503).
 // Ngoai le: Apartment/_GetDetail tra "/Error" ca khi can khong ton tai -> van la null; GetIndexProvince chua co ban luu (ca bo nho lan dia) -> null,
 // trang tinh van hien danh sach can (200) voi tieu de mac dinh thay vi 503.
-const threwError = (url, r, kept) => /\/Error\/?$/i.test(r.headers.get('location') || '')
-  && !/\/Apartment\/_GetDetail\b/i.test(url) && (kept || !/\/GetIndexProvince\b/i.test(url));
+const isError = (r) => /\/Error\/?$/i.test(r.headers.get('location') || '');
+const UNIT = /\/Apartment\/_GetDetail\b/i;
+const threwError = (url, r, kept) => isError(r) && !UNIT.test(url) && (kept || !/\/GetIndexProvince\b/i.test(url));
+
+// 24/12/2026: 200 nhung khong co ban ghi (projectId 0, thieu ten...) = Admin loi, khong phai bi go -> hollow() trong api-gone.mjs.
+const RECORD = [
+  [/\/Project\/Detail\b/i, (r) => !!r?.projectDetail?.projectId && !!String(r.projectDetail.projectName || '').trim()],
+  [/\/Project\/_Project\b/i, (r) => !!r?.projectId],
+  [UNIT, (r) => !!r?.apartmentDetail?.apartmentId],
+];
+const isEmpty = (url, v) => { const k = RECORD.find(([re]) => re.test(url)); return !!k && !k[1](v?.result); };
 
 async function call(url, init, ttl, timeout = 15000) {
   const key = url + (init?.body || '');
-  const hit = cacheGet(key);
+  let hit = cacheGet(key);
   const now = Date.now();
   if (hit && now - hit.t < ttl * 1000) return hit.v;
+  if (hit && !hit.v && listed(url)) hit = undefined; // "khong ton tai" da het han, nay chi muc lai co: Admin loi thi 503, dung dung lai cau tra loi 404 cu
   let onDisk = !hit && !init?.body && hasCopy(url);
+  const refuse = (undo, why) => { undoMissing(undo); throw Object.assign(new Error(why), { answered: true }); };
   const ask = () => guarded(key, hit, async () => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeout); // tinh ca luc doc noi dung: Admin treo giua chung cung bi cat
@@ -73,13 +84,18 @@ async function call(url, init, ttl, timeout = 15000) {
       if ((r.status >= 300 && r.status < 400) || r.status === 404 || r.status === 410) {
         r.body?.cancel().catch(() => {});
         if (threwError(url, r, !!hit?.v || onDisk)) throw Object.assign(new Error(`HTTP ${r.status} /Error`), { answered: true });
+        if (isError(r) && UNIT.test(url) && listed(url)) refuse(hollow(url), `HTTP ${r.status} /Error`); // can dang co trong chi muc: khong phai bi go
         const undo = missing(key, url, hit, onDisk);
-        if (undo) { undoMissing(undo); throw Object.assign(new Error(`HTTP ${r.status} hang loat`), { answered: true }); }
+        if (undo) refuse(undo, `HTTP ${r.status} hang loat`);
         cachePut(key, now, null, key.length + 16); return null; // khong ton tai
       }
       checkStatus(r);
       const text = (await r.text()).replace(ICON_B64, '"$1":""');
       const v = JSON.parse(text);
+      if (isEmpty(url, v)) {
+        if (!hit?.v && !onDisk && listed(url) === false) return null; // ma rac: 404, khong ghi nho
+        refuse(hollow(url), 'HTTP 200 rong');
+      }
       for (const k of works(url)) dropCopy(k); // da go that -> bo ban tren dia, khong de song lai
       if (!init?.body) keepCopy(url, v, text);
       cachePut(key, now, v, key.length + text.length);

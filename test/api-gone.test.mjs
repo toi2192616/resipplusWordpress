@@ -16,11 +16,12 @@ process.on('exit', () => { console.warn = warn; });
 const redirect = (to, s) => () => new Response(null, { status: s, headers: { location: 'https://admin.propertyplus.com.vn' + to } });
 const LOGIN = redirect('/admin/Login/Index', 302), ERR = redirect('/Error', 301);
 const code = (s) => () => new Response('<html>loi</html>', { status: s });
-const ok = (v) => (url) => new Response(JSON.stringify({ result: /GetLogUrlSite/.test(url) ? [] : { v } }));
+const rec = (v) => ({ v, projectDetail: { projectId: 1, projectName: 'Toa' }, apartmentDetail: { apartmentId: 1 } }); // ban ghi that luon co ma + ten
+const ok = (v) => (url) => new Response(JSON.stringify({ result: /GetLogUrlSite/.test(url) ? [] : rec(v) }));
 let all = null; const gone = new Map(); // all: tra loi chung; gone: dia chi rieng (khop chuoi) -> tra loi
 globalThis.fetch = async (url) => { for (const [k, f] of gone) if (String(url).includes(k)) return f(url); return all(url); };
 const P = (id) => getProject('vi', id), B = (id) => getBlog('vi', id, 'x'), R = (a) => getReference('vi', 'ha-noi', a);
-const V1 = { v: 1 };
+const V1 = rec(1);
 let base = 1000;
 beforeEach(async () => { // Admin khoe lai, moi loai API tra 200; moi phep thu dung id rieng
   gone.clear(); all = ok(1); expire(); base += 100;
@@ -70,8 +71,8 @@ for (const [name, reply] of [['302 dang nhap', LOGIN], ['404', code(404)]]) {
     assert.deepEqual(await B(base + 1), { result: V1 }); // loai API khac cung dang loi
     assert.equal(await P(base + 5), undefined); assert.equal(await B(base + 5), undefined);
     all = ok(2); // het loi -> du lieu moi ngay, khong phai cho het han
-    assert.deepEqual(await P(base + 1), { v: 2 }); assert.deepEqual(await P(base + 5), { v: 2 }); assert.deepEqual(await B(base + 5), { result: { v: 2 } });
-    assert.deepEqual(await B(base + 1), { result: { v: 2 } });
+    assert.deepEqual(await P(base + 1), rec(2)); assert.deepEqual(await P(base + 5), rec(2)); assert.deepEqual(await B(base + 5), { result: rec(2) });
+    assert.deepEqual(await B(base + 1), { result: rec(2) });
     assert.equal(apiState().state, 'ok');
   });
 }
@@ -105,7 +106,7 @@ test('null ghi trong luc loi (chua tung co du lieu) cung duoc bo: hoi lai thay v
   expire(); all = LOGIN;
   assert.equal(await P(base + 6), null); for (const i of [1, 2, 3]) await P(base + i);
   assert.equal(await P(base + 6), undefined);
-  all = ok(3); assert.deepEqual(await P(base + 6), { v: 3 });
+  all = ok(3); assert.deepEqual(await P(base + 6), rec(3));
 });
 
 test('loai API it nguoi mo khong giu co loi mai: Admin da tra 200 va 10 phut khong gap them loi -> binh thuong', async () => {

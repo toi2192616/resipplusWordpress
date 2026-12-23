@@ -29,7 +29,7 @@ let gen = 1, all = null; const only = new Map(); let calls = [];
 const J = (o) => new Response(JSON.stringify(o));
 const good = (url) => { // tra loi dung dang API that
   const u = new URL(url), id = Number(u.searchParams.get('id')), k = u.pathname.replace(/^\/(vi|en|ja)\//, ''), ds = { title: `doi ${gen}`, content: 'x' };
-  if (k === 'Project/Detail') return J({ result: { projectDetail: { projectId: id }, dataSelected: ds } });
+  if (k === 'Project/Detail') return J({ result: { projectDetail: { projectId: id, projectName: `Toa ${id}` }, dataSelected: ds } });
   if (k === 'Project/_Project') return J({ result: { projectId: id, address: `doi ${gen}` } });
   if (k === 'Blogs/GetDetail') return J({ result: { data: { id, title: `doi ${gen}` } } });
   if (k.startsWith('Reference/')) return J({ result: { dataSelected: ds } });
