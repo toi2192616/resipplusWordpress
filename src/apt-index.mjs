@@ -17,6 +17,7 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 let state = null;      // { built, items[] }
 let building = null;   // Promise dang dung
+let retryAt = 0, buildFails = 0; // dung chi muc loi -> cho 2, 4, 8... toi da 60 phut moi dung lai (khong quet lien tuc vao Admin dang yeu)
 
 // ---------- Danh ba toa nha (data/building-directory.json cua theme WP): ten quan + duong dan VI theo projectId ----------
 let dir = null;
@@ -138,6 +139,11 @@ async function build() {
   // 2590 dong ~ 2160 can) -> moi luot quet lap ~400 dong va BO SOT vai chuc can ngau nhien (do 10/12/2026: 1 luot 2093-2151 can,
   // hop 2 luot bat ky = 2161 = hop 3 luot). Vd. du an 2012 (1 can) bi coi la "vo" -> noindex + roi khoi sitemap.
   // -> quet luot chinh "moi nhat" (giu thu tu hien thi) + 1 luot "gia tang dan" chi de bu can bi sot.
+  // 23/12/2026: Admin loi giua luot quet -> bo ca luot, giu chi muc cu. Truoc day trang loi thanh trang rong va van luu: can con cho thue bi coi la
+  // "khong co trong chi muc" -> roi khoi danh sach / sitemap, can co status khac 1 bi 301 / 410, toa het can bi noindex.
+  // Chi muc cu qua 1 ngay (hoac chua co): chap nhan thieu toi da 2 trang, de 1 trang hong han o backend khong lam chi muc dung mai.
+  const recent = !!state?.items?.length && Date.now() - state.built < 24 * 3600_000;
+  const maxLost = recent ? 0 : 2;
   const sweep = async (sortType) => {
     const base = { province: 'Hà Nội', apartmentTypeList: '1,2', price_sort_type: sortType, ...WIDE_BOX }; // khung rong: xem WIDE_BOX (api.mjs)
     const first = await post('en', { ...base, skip: 0 });
@@ -145,22 +151,28 @@ async function build() {
     if (!total) throw new Error('total 0');
     const pages = [first.listApartments || []];
     const skips = [];
+    let lost = 0;
     for (let s = 12; s < total; s += 12) skips.push(s);
     let next = 0;
     const worker = async () => {
-      while (next < skips.length) {
+      while (next < skips.length && lost <= maxLost) {
         const i = next++;
         let res = null;
         for (let a = 0; a < 3 && !res; a++) { try { res = await post('en', { ...base, skip: skips[i] }); } catch { await new Promise((r) => setTimeout(r, 800)); } }
+        if (!res) lost++;
         pages[i + 1] = res?.listApartments || [];
       }
     };
     await Promise.all([worker(), worker(), worker()]);
+    if (lost > maxLost) throw new Error('Admin khong tra loi giua luot quet');
     return { total, pages };
   };
   const main = await sweep(3);
   let extra = [];
-  try { extra = (await sweep(1)).pages; } catch (e) { console.warn('[index] luot bu', e.message); }
+  try { extra = (await sweep(1)).pages; } catch (e) {
+    if (recent) throw e; // thieu luot bu = sot vai chuc can
+    console.warn('[index] luot bu', e.message);
+  }
   const total = main.total;
   const pages = [...main.pages, ...extra];
   const seen = new Set(); const items = [];
@@ -198,8 +210,8 @@ function load() {
 export function index() {
   if (!ENABLED) return null;
   if (!state) state = load();
-  if ((!state || state.stale || Date.now() - state.built > TTL) && !building) {
-    building = build().then((s) => { state = s; }).catch((e) => console.warn('[index] build fail', e.message)).finally(() => { building = null; });
+  if ((!state || state.stale || Date.now() - state.built > TTL) && !building && Date.now() >= retryAt) {
+    building = build().then((s) => { state = s; buildFails = 0; }).catch((e) => { retryAt = Date.now() + Math.min(60, 2 ** ++buildFails) * 60_000; console.warn('[index] build fail', e.message); }).finally(() => { building = null; });
   }
   return state;
 }

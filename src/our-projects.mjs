@@ -79,6 +79,7 @@ export function refreshOurUnits() {
     const worker = async () => {
       while (next < chunks.length) {
         const c = chunks[next++];
+        if (failed.length >= 3) { failed.push(c); continue; } // Admin dang loi (23/12/2026): thoi goi, giu can cu, quet lai sau
         let rows = null;
         for (let a = 0; a < 2 && !rows; a++) { try { rows = await byIds(c); } catch { await new Promise((r) => setTimeout(r, 1000)); } }
         if (!rows) { failed.push(c); continue; }
