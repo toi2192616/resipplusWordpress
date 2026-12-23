@@ -5,11 +5,12 @@
 //   - Link <a> trong trang: in thang URL cuoi (relink), di het chuoi A -> B -> C.
 //   - Menu: hai muc cung nhom ma dan ve mot trang -> giu mot (finalItems).
 //   - hreflang: bo ban ngon ngu co URL da chuyen huong, KHONG thay bang URL dich vi trang dich co bo hreflang rieng (liveAlts).
-// Bang chua tai duoc hoac rong -> moi ham tra nguyen dau vao; khong ham nao o day cho API (doc ban da nam trong bo nho).
+//   - Mo URL (requestTarget, server.mjs): 301 mot buoc toi dich cuoi; "{alias}/page/N" di theo {alias}, ve trang dau cua dich.
+// Bang chua tai duoc hoac rong -> cac ham in trang tra nguyen dau vao va khong cho API (doc ban da nam trong bo nho).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { redirectKey, redirectsNow } from './api.mjs';
+import { getRedirectMap, redirectKey, redirectsNow } from './api.mjs';
 import { esc } from './util.mjs';
 
 /** Trang tong quan da gop vao trang du an (28/11/2026, Lotte). */
@@ -39,7 +40,11 @@ export function redirectTarget(p, admin) {
   return redirectKey(clean) === key ? null : clean;
 }
 
-const step = (p, admin) => redirectTarget(p, admin) || MERGED.get(redirectKey(p)) || null;
+const own = (p, admin) => redirectTarget(p, admin) || MERGED.get(redirectKey(p)) || null;
+// 23/12/2026: bang chi ghi URL trang dau, nen truoc day "/west-lake-area/page/2" van 200 + tu canonical sau khi "/west-lake-area" da 301
+// (do ca bang: 7 trang khu vuc nhu vay). Trang so khong co dong rieng -> dung dong cua trang goc, dich la trang DAU cua trang moi.
+const pageBase = (p) => (/^(\/.+)\/page\/\d+\/?$/i.exec(p) || [])[1] || '';
+const step = (p, admin) => own(p, admin) || (pageBase(p) ? own(pageBase(p), admin) : null);
 const MAX_HOPS = 6;
 
 /** Di het chuoi chuyen huong. null = khong co trong bang, dich o ten mien khac, hoac bang bi vong (A -> B -> A). */
@@ -54,6 +59,13 @@ export function finalPath(p, admin) {
     if (/[?#]/.test(to)) return cur;
   }
   return cur;
+}
+
+/** URL khach / Google dang mo -> dich 301 (chua kem ?query), null = phuc vu trang nhu thuong. Bang Admin loi -> chi con bang trong file. */
+export async function requestTarget(p, load = getRedirectMap) {
+  let admin = null;
+  try { admin = await load(); } catch { /* bang loi: khong de trang bi 500 */ }
+  return finalPath(p, admin) || redirectTarget(p, admin); // ve sau: dich o ten mien khac
 }
 
 /** href noi bo -> href cuoi, giu ?query va #neo. Khong co trong bang -> tra nguyen chuoi. */
@@ -101,7 +113,7 @@ export function relink(html, admin = redirectsNow()) {
 
 /**
  * alts { vi, en, ja } cua mot trang -> { alts, links }:
- *  - alts: cho the hreflang, da bo ngon ngu co URL bi chuyen huong ("/page/N" xet theo trang goc cua no).
+ *  - alts: cho the hreflang, da bo ngon ngu co URL bi chuyen huong (ke ca "/page/N" cua trang da chuyen huong).
  *  - links: cho nut doi ngon ngu, ngon ngu bi bo thi dan thang toi URL dich (nguoi doc khong bi dua ve trang chu).
  * Ngon ngu cua chinh trang luon giu nguyen.
  */
@@ -109,9 +121,9 @@ export function liveAlts(alts, lang, admin = redirectsNow()) {
   if (!admin?.size || !alts) return { alts, links: alts };
   const live = {}, links = {};
   for (const [l, v] of Object.entries(alts)) {
-    const base = String(v || '').replace(/[?#].*$/, '').replace(/\/page\/\d+\/?$/, '');
-    const gone = l !== lang && base && step(base, admin);
-    if (!gone) { live[l] = v; links[l] = v; } else links[l] = finalPath(base, admin) || v;
+    const p = String(v || '').replace(/[?#].*$/, '');
+    const gone = l !== lang && p && step(p, admin);
+    if (!gone) { live[l] = v; links[l] = v; } else links[l] = finalPath(p, admin) || v;
   }
   return { alts: live, links };
 }

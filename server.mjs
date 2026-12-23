@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT, OURS } from './src/i18n.mjs';
 import { getRedirectMap, redirectKey } from './src/api.mjs';
-import { MERGED, redirectTarget, finalPath } from './src/redirects.mjs';
+import { MERGED, requestTarget } from './src/redirects.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
 import { staticEntry, compressed } from './src/assets.mjs';
 import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
@@ -147,10 +147,6 @@ function robotsTxt() {
   return `${s}\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 }
 
-// Bang chuyen huong URL cu: snapshot cua theme (data/legacy-redirects.json) + Admin LogUrlSite (Admin thang khi trung khoa). src/redirects.mjs.
-const adminRedirects = () => getRedirectMap().catch(() => null); // API loi: chi dung file
-const legacyTarget = async (pathname) => redirectTarget(pathname, await adminRedirects());
-
 // Goc chi co o ban Viet / chi o ban EN-JA / dung chung (giong inc/url-canonical.php).
 const ROOTS_VI = ['cho-thue-can-ho', 've-chung-toi', 'lien-he', 'biet-thu-cho-thue', 'du-an-cua-chung-toi'];
 const ROOTS_EN = ['rental-apartment', 'about-us', 'contact', 'villa-for-rent', 'our-residences'];
@@ -229,8 +225,7 @@ const server = http.createServer(async (req, res) => {
     if (/^\/(sitemap\.xml|sitemaps\/sitemap_(products|posts|pages|quan|type|villa)\.xml)$/.test(pathname)) {
       // URL cu da chuyen huong (bang 301 + trang da gop) -> ghi thang URL dich trong sitemap (giong theme WP).
       // 23/12/2026: di het chuoi (Admin co dong A -> B va B -> C) - truoc chi 1 buoc nen B, cung la URL chuyen huong, co the lot vao sitemap.
-      const redirectOf = async (p) => { const admin = await adminRedirects(); return finalPath(p, admin) || redirectTarget(p, admin); };
-      const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf });
+      const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf: (p) => requestTarget(p) });
       if (xml) return send(req, res, 200, xml, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       return send(req, res, 503, 'Sitemap temporarily unavailable', { 'Content-Type': 'text/plain', 'Retry-After': '300' });
     }
@@ -286,8 +281,9 @@ const server = http.createServer(async (req, res) => {
     }
     // "/index.php" (trang chu WordPress cu, web WP tra 200) -> 301 ve trang chu.
     if (pathname === '/index.php') return redirect(res, '/' + url.search);
-    // URL cu (bang LogUrlSite / snapshot) -> 1 buoc 301 sang URL moi. Tra ca duong dan co duoi ".html" cua web cu.
-    const legacy = await legacyTarget(pathname);
+    // URL cu (Admin LogUrlSite > snapshot data/legacy-redirects.json, src/redirects.mjs) -> 1 buoc 301 sang URL moi, ke ca khi dich lai nam
+    // trong bang; "/page/N" cua URL cu -> trang dau cua dich (23/12/2026). Tra ca duong dan co duoi ".html" cua web cu.
+    const legacy = await requestTarget(pathname);
     if (legacy) return redirect(res, legacy + url.search);
 
     // Dang chuan: "/" cuoi, "/en" -> "/", thieu tien to, goc biet thu -> goc can ho, trang tong quan da gop.

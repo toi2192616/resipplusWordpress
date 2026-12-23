@@ -33,7 +33,7 @@ globalThis.fetch = async (url) => {
 console.warn = () => {};
 
 const { getRedirectMap, redirectsNow, redirectKey } = await import('../src/api.mjs');
-const { finalPath, finalHref, finalItems, relink, liveAlts, legacyMap } = await import('../src/redirects.mjs');
+const { finalPath, finalHref, finalItems, relink, liveAlts, legacyMap, requestTarget } = await import('../src/redirects.mjs');
 const { getNav } = await import('../src/menu.mjs');
 const { districtHref } = await import('../src/detail-parts.mjs');
 const { layout } = await import('../src/layout.mjs');
@@ -148,6 +148,45 @@ test('khop ca NFC lan NFD, ca dang %XX', () => {
 
 test('data/legacy-redirects.json doc duoc (server, bai viet va menu dung chung)', () => {
   assert.ok(legacyMap().size > 100);
+});
+
+// ---- Mo URL (server.mjs): trang so cua trang da chuyen huong
+const from = (o) => async () => table(o);
+
+test('{alias}/page/N co {alias} trong bang -> trang DAU cua dich, dung ngon ngu cua dong', async () => {
+  const load = from({ [OLD]: NEW, [`${VI}/cu`]: `${VI}/moi`, [`${JA}/ハノイの高級アパート`]: `${JA}/luxury-apartment` });
+  for (const n of [1, 2, 3, 24, 999]) assert.equal(await requestTarget(`${OLD}/page/${n}`, load), NEW);
+  assert.equal(await requestTarget(OLD, load), NEW);
+  assert.equal(await requestTarget(`${EN}/West-Lake-Area/page/3/`, load), NEW); // chu hoa, "/" cuoi
+  assert.equal(await requestTarget(`${VI}/cu/page/2`, load), `${VI}/moi`);
+  assert.equal(await requestTarget(encodeURI(`${JA}/ハノイの高級アパート/page/2`.normalize('NFD')), load), `${JA}/luxury-apartment`);
+  assert.equal(await requestTarget(`${JA}/west-lake-area/page/2`, load), null); // chi dong tieng Anh bi chuyen
+});
+
+test('dich lai nam trong bang -> mot buoc toi dich cuoi, trang goc va trang so nhu nhau; trang so co dong rieng thi theo dong do', async () => {
+  const load = from({ '/en/a': '/en/b', '/en/b': '/en/c', '/en/a/page/9': '/en/rieng', '/en/v1': '/en/v2', '/en/v2': '/en/v1' });
+  assert.equal(await requestTarget('/en/a', load), '/en/c');
+  assert.equal(await requestTarget('/en/a/page/2', load), '/en/c');
+  assert.equal(await requestTarget('/en/a/page/9', load), '/en/rieng');
+  assert.equal(await requestTarget('/en/v1/page/2', load), null); // bang bi vong: khong day khach chay vong
+});
+
+test('{alias} khong co trong bang, hoac dong dang tat -> trang so giu nguyen', async () => {
+  const load = from({ [OLD]: NEW });
+  for (const p of [`${NEW}/page/2`, `${VI}/ho-tay/page/2`, `${VI}/page/2`, `${OLD}-2/page/2`, `${OLD}/page/abc`, `${OLD}/page/`, '/page/2', '/']) assert.equal(await requestTarget(p, load), null, p);
+  rows = ROWS;
+  assert.equal(await requestTarget(`${VI}/ho-tay/page/2`), null); // dong isActive: false trong du lieu API
+  assert.equal(await requestTarget(`${OLD}/page/2`), NEW);
+});
+
+test('bang loi, chua tai duoc hoac sai dang -> khong nem loi, trang phuc vu nhu thuong', async () => {
+  const bad = [() => { throw new Error('x'); }, async () => { throw new Error('x'); }, async () => null, async () => undefined, async () => new Map()];
+  for (const load of bad) for (const p of [OLD, `${OLD}/page/2`, `${NEW}/page/2`, '/']) assert.equal(await requestTarget(p, load), null);
+});
+
+test('link trong trang tro vao trang so cua URL da chuyen huong -> trang dau cua dich, giu query', () => {
+  assert.equal(finalHref(`${OLD}/page/3?bedroom_qty=2`, T), `${NEW}?bedroom_qty=2`);
+  assert.equal(finalHref(`${NEW}/page/3`, T), `${NEW}/page/3`);
 });
 
 // ---- Sitemap: cung ham redirectOf voi server.mjs
