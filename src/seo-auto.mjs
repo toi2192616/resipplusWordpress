@@ -1,6 +1,6 @@
 // Tieu de + mo ta TU DONG cho trang du an / can ho khi Admin chua nhap (port tu theme WP Resi, inc/seo-listing-meta.php, 20/11/2026).
 // Quy tac: gia tri Admin nhap (seoTitle -> metaTitle -> title bai viet) LUON thang; chi khi trong moi dung ham o day.
-import { priceTop } from './util.mjs';
+import { priceTop, plainText } from './util.mjs';
 import { vndText } from './fx.mjs';
 const CJK = /[぀-ヿ一-鿿]/;
 const NON_ASCII = /[^\x00-\x7F]/;
@@ -20,6 +20,20 @@ export const latinName = (s, lang) => {
 // 23/12/2026: chuyen tu src/models.mjs sang day (ham thuan, co phep thu) de H1 trang toa nha dung chung.
 export const normTitle = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 export const ownTitle = (title, name) => { const t = String(title || '').trim(); return t && normTitle(t) !== normTitle(name) ? t : ''; };
+
+/** Mo ta viet tay cua bai toa nha (o Description trong Admin) dung lam meta description - 24/12/2026. Ban Anh / Nhat trong Admin khong co o
+ *  MetaDescription nen truoc day trang roi ve cau tu ghep. Tra '' = khong dung duoc: qua ngan, hoac chua dich (ban Nhat khong co chu hiragana;
+ *  ban Anh con chu Nhat, hay phan lon tu mang dau tieng Viet - ten rieng co dau le thi van nhan, bo dau). Ban Viet khong dung o nay.
+ *  Do dai do layout.mjs cat (fitDesc). */
+export function ownDescription(raw, lang) {
+  const s = plainText(raw);
+  if (lang === 'vi' || s.length < (lang === 'ja' ? 25 : 40)) return '';
+  if (lang === 'ja') { if (!/[\u3041-\u3096]/.test(s)) return ''; } else {
+    const words = s.split(' '), viet = words.filter((w) => /[\u00C0-\u024F\u1E00-\u1EFF]/.test(w)).length;
+    if (CJK.test(s) || (viet >= 4 && viet > words.length * 0.4)) return '';
+  }
+  return latinName(s, lang);
+}
 
 /** H1 trang toa nha (23/12/2026). Admin tu tao ban ghi bai toa nha thi dien san Title = ten toa nhung SAI DAU: ban Viet mat dau
  *  ("11 Ton That Thiep"), ban Anh / Nhat lai giu dau ("68 Xuân Diệu Apt") -> H1 hien dung chuoi sai do.

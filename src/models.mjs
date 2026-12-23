@@ -8,7 +8,7 @@ import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
-import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, projectHeading } from './seo-auto.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
@@ -197,7 +197,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     videoMobile: String(pd.videoUrlMobile || '').trim(),
     units: sorted.map((x) => unitView(x, lang)), stats: facts,
     title: ownTitle(pd.seoTitle, name) || ownTitle(ds.metaTitle, name) || ownTitle(ds.title, name) || projectTitle(pd, lang),
-    desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || projectDescription(pd, lang, facts, address),
+    desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || ownDescription(ds.description, lang) || projectDescription(pd, lang, facts, address),
     noindex: shell || adminNoindex,
   };
 }

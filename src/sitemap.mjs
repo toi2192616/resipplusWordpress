@@ -7,8 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN } from './util.mjs';
+import { getReference } from './api.mjs';
 import { guarded, checkStatus } from './api-health.mjs';
-import { ORIGIN } from './seo.mjs';
+import { ORIGIN, ldLatest } from './seo.mjs';
 import { index, unitsOfProject } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
 import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models.mjs';
@@ -25,15 +26,21 @@ export async function sitemapFor(pathname, opts = {}) {
   if (!m) return null;
   const name = m[1] || 'index';
   const out = async (xml) => {
-    const done = liftLastmod(await tidy(name, withExtra(name, xml), opts.redirectOf));
+    const done = liftLastmod(await tidy(name, name === 'pages' ? await withExtra(xml) : xml, opts.redirectOf));
     if (name !== 'index') noteChildDay(name, newestDay(done));
     return local(asIndex(name, done, name === 'index' ? childDays() : {}));
   };
   if (name !== 'index' && !NAMES.has(name)) return null;
+  const body = await raw(name);
+  return body ? out(body) : null;
+}
+
+/** File goc cua Admin (chua lam sach), nho 30 phut; undefined = Admin loi va chua co ban luu. */
+async function raw(name) {
   const hit = store.get(name);
-  if (hit && Date.now() - hit.at < FRESH) return out(hit.body);
+  if (hit && Date.now() - hit.at < FRESH) return hit.body;
   const url = `${ADMIN}${name === 'index' ? '/sitemap.xml' : `/sitemaps/sitemap_${name}.xml`}`;
-  const body = await guarded(url, hit && Date.now() - hit.at < STALE ? { v: hit.body } : undefined, async () => {
+  return guarded(url, hit && Date.now() - hit.at < STALE ? { v: hit.body } : undefined, async () => {
     const r = await fetch(url, { headers: { Accept: 'application/xml, text/xml' }, redirect: 'manual', signal: AbortSignal.timeout(25000) });
     if (r.status >= 400) checkStatus(r);
     const xml = r.status === 200 ? (await r.text()).replace(/^[﻿\s]+/, '') : '';
@@ -41,7 +48,6 @@ export async function sitemapFor(pathname, opts = {}) {
     store.set(name, { at: Date.now(), body: xml });
     return xml;
   });
-  return body ? out(body) : null;
 }
 
 // Trang chi co tren ban thiet ke moi, Admin chua liet ke: them vao cuoi sitemap_pages neu chua co (8/12/2026).
@@ -50,16 +56,29 @@ export async function sitemapFor(pathname, opts = {}) {
 // 18/12/2026 (sau go-live, kiem tra link menu vs sitemap tren web chinh): 24 trang co link trong menu, 200, tu tro canonical, khong noindex
 // nhung Admin khong liet ke - trang chu de tieng Viet, 2 trang danh sach EN/JA, trang /vi/cho-thue-can-ho, 9 trang chinh sach.
 // (Trang tong quan toa nha canonical sang du an: CO Y khong them.)
-const EXTRA_LANDINGS_VI = ['be-boi-gym', 'can-ho-cao-cap', 'can-ho-chung-cu', 'can-ho-dich-vu', 'can-ho-gia-re', 'ho-tay', 'mua-sam', 'pho-nguoi-nhat',
-  'thuan-tien-di-khu-cong-nghiep', 'thuan-tien-di-truong-quoc-te-nhat', 'truc-bach', 'view-ho'].map((a) => `/vi/cho-thue-can-ho/ha-noi/${a}`);
+// 24/12/2026: trang khu vuc / loai hinh ban Viet lay them tu data/area-pages.json (tools/area-pages.mjs) - Admin chi liet ke trang bat "Hien thi", nen
+// Dao Tan, Ciputra, Times City bi sot. Trang nao Admin da co trong sitemap_quan / sitemap_type thi khong them lan nua.
+const LANDING_VI = '/vi/cho-thue-can-ho/ha-noi/';
+const areaPages = () => { try { return JSON.parse(fs.readFileSync(AREA_FILE, 'utf8')).pages || []; } catch { return []; } };
+const AREA_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'area-pages.json');
+const EXTRA_LANDINGS_VI = [...new Set(['be-boi-gym', 'can-ho-cao-cap', 'can-ho-chung-cu', 'can-ho-dich-vu', 'can-ho-gia-re', 'ho-tay', 'mua-sam', 'pho-nguoi-nhat',
+  'thuan-tien-di-khu-cong-nghiep', 'thuan-tien-di-truong-quoc-te-nhat', 'truc-bach', 'view-ho',
+  ...areaPages().filter((x) => x.kind !== 'beds' && x.alias?.vi).map((x) => x.alias.vi)])].map((a) => `${LANDING_VI}${a}`);
 const EXTRA_POLICY = ['Chinh-sach-cho-thue-can-ho-46', 'dieu-khoan-su-dung-44'].flatMap((a) => [`/vi/ve-chung-toi/${a}`, `/en/about-us/${a}`, `/ja/about-us/${a}`])
   .concat(['/vi/ve-chung-toi/chinh-sach-bao-mat-41', '/en/about-us/privacy-policy-41', '/ja/about-us/privacy-policy-41']);
 const EXTRA_PAGES = ['/vi', '/ja', '/vi/lien-he', '/en/contact', '/ja/contact', '/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences', '/vi/buildings', '/en/buildings', '/ja/buildings',
   '/vi/cho-thue-can-ho', '/en/rental-apartment', '/ja/rental-apartment', ...EXTRA_LANDINGS_VI, ...EXTRA_POLICY];
-function withExtra(name, xml) {
-  if (name !== 'pages') return xml;
-  const add = EXTRA_PAGES.filter((p) => !xml.includes(`${MAIN}${p}<`)).map((p) => `<url><loc>${MAIN}${p}</loc></url>`).join('');
-  return add ? xml.replace(/<\/urlset>\s*$/, add + '</urlset>') : xml;
+async function withExtra(xml) {
+  const listed = [xml, ...await Promise.all(['quan', 'type'].map((n) => raw(n).catch(() => '')))];
+  const add = EXTRA_PAGES.filter((p) => !listed.some((x) => x?.includes(`${MAIN}${p}<`)));
+  // lastmod trang khu vuc = ngay sua trong Admin (qua 3 giay chua co thi bo, khong bat Google cho)
+  const mod = new Map(), late = new Promise((done) => { setTimeout(done, 3000).unref(); });
+  await Promise.race([late, Promise.all(add.filter((p) => p.startsWith(LANDING_VI)).map(async (p) => {
+    const d = ldLatest((await getReference('vi', 'ha-noi', p.slice(LANDING_VI.length)).catch(() => null))?.dataSelected?.dateUpdate);
+    if (d) mod.set(p, d);
+  }))]);
+  const rows = add.map((p) => `<url><loc>${MAIN}${p}</loc>${mod.has(p) ? `<lastmod>${mod.get(p)}</lastmod>` : ''}</url>`).join('');
+  return rows ? xml.replace(/<\/urlset>\s*$/, rows + '</urlset>') : xml;
 }
 
 // ---- lastmod khong cu hon ngay web moi len (23/12/2026).

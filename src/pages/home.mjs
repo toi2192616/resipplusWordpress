@@ -408,8 +408,9 @@ export default async function home({ lang }) {
   const mm = String(now.getMonth() + 1).padStart(2, '0'), yy = now.getFullYear();
   const html = await layout({
     lang,
-    // Title giu nguyen van site goc (doi SEO); mo ta lam moi thang/nam va bo biet thu (da ngung tu 13/09/2026).
-    title: t('Căn Hộ Cho Thuê Cao Cấp Cho Người Nước Ngoài Ở Hà Nội | PROPERTY PLUS', 'Luxury Apartment For Rent For Foreigners In Hanoi | PROPERTY PLUS', 'ハノイの外国人向け高級賃貸アパート | PROPERTY PLUS'),
+    // Title 24/12/2026 (viec 33): theo cum tu khach go that. Tieu de cu, de tra lai neu luot bam tut sau 4 tuan: "Căn Hộ Cho Thuê Cao Cấp Cho Người Nước Ngoài
+    // Ở Hà Nội", "Luxury Apartment For Rent For Foreigners In Hanoi", "ハノイの外国人向け高級賃貸アパート" (deu kem " | PROPERTY PLUS"). Mo ta lam moi thang/nam va bo biet thu (da ngung tu 13/09/2026).
+    title: t('Cho thuê căn hộ Hà Nội: chung cư, căn hộ dịch vụ | PROPERTY PLUS', 'Luxury & Serviced Apartments for Rent in Hanoi | PROPERTY PLUS', 'ハノイの賃貸アパート・サービスアパート｜PROPERTY PLUS'),
     desc: t(`Căn hộ chung cư, căn hộ dịch vụ cho thuê ở Tây Hồ, Ba Đình, Hoàn Kiếm, Hai Bà Trưng, cập nhật T${mm}/${yy}. Miễn phí môi giới, tư vấn tiếng Nhật, tiếng Anh.`,
       `Condominiums and serviced apartments for rent in Tay Ho, Ba Dinh, Hoan Kiem and Hai Ba Trung, updated ${mm}/${yy}. No brokerage fee; Japanese and English spoken.`,
       `タイホー、バーディン、ホアンキエム、ハイバチュンの賃貸コンドミニアム・サービスアパートを${yy}年${Number(mm)}月に更新いたしました。仲介手数料無料、日本語でご案内いたします。`),
