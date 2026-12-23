@@ -12,6 +12,8 @@ node_modules/
 *.log
 .env
 publish/
+# Ban luu tren dia cua phan hoi API (src/disk-copy.mjs), server tu ghi, dung khi Admin loi
+data/api-copy/
 # Anh base64 tach tu bai viet Admin (src/inline-img.mjs), web tu tao lai khi hien bai
 data/inline-img/
 # node.exe dong goi vao zip (ban va bao mat tai tu nodejs.org, ~83 MB, tools/publish.mjs) - khong commit

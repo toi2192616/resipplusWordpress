@@ -4,7 +4,8 @@
 // Admin cham / treo: cho ngan roi tra ban cu, nghi goi, tham do -> src/api-health.mjs.
 import { ADMIN, junkAlias } from './util.mjs';
 import { guarded, checkStatus } from './api-health.mjs';
-import { missing, works } from './api-gone.mjs';
+import { missing, works, doubted } from './api-gone.mjs';
+import { keepCopy, dropCopy, hasCopy, readCopy, sameCopy } from './disk-copy.mjs';
 import { forgetNoindex } from './project-robots.mjs';
 
 // Cache LRU (12/12/2026): truoc day Map khong gioi han - moi URL/bo loc la 1 muc, khong bao gio xoa -> bot quet dia chi rac lam
@@ -53,37 +54,46 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 // 23/12/2026: Admin nem loi (exception) thi tra 301 -> "/Error", con ban ghi khong ton tai -> 302 trang dang nhap. Truoc day ca hai deu bi coi la
 // "khong ton tai": sang 23/12 ban backend moi lam GetIndexProvince loi, trang Ha Noi mat tieu de + bai viet; neu loi roi vao trang quan / toa nha /
 // blog thi hang loat trang 404. Nay "/Error" = loi tam thoi: giu ban luu cu, khong co ban luu -> undefined (503).
-// Ngoai le: Apartment/_GetDetail tra "/Error" ca khi can khong ton tai -> van la null; GetIndexProvince chua co ban luu -> null, trang tinh van
-// hien danh sach can (200) voi tieu de mac dinh thay vi 503.
-const threwError = (url, r, hit) => /\/Error\/?$/i.test(r.headers.get('location') || '')
-  && !/\/Apartment\/_GetDetail\b/i.test(url) && (!!hit?.v || !/\/GetIndexProvince\b/i.test(url));
+// Ngoai le: Apartment/_GetDetail tra "/Error" ca khi can khong ton tai -> van la null; GetIndexProvince chua co ban luu (ca bo nho lan dia) -> null,
+// trang tinh van hien danh sach can (200) voi tieu de mac dinh thay vi 503.
+const threwError = (url, r, kept) => /\/Error\/?$/i.test(r.headers.get('location') || '')
+  && !/\/Apartment\/_GetDetail\b/i.test(url) && (kept || !/\/GetIndexProvince\b/i.test(url));
 
 async function call(url, init, ttl, timeout = 15000) {
   const key = url + (init?.body || '');
   const hit = cacheGet(key);
   const now = Date.now();
   if (hit && now - hit.t < ttl * 1000) return hit.v;
-  // undefined = loi tam thoi (khac null = khong ton tai)
-  return guarded(key, hit, async () => {
+  let onDisk = !hit && !init?.body && hasCopy(url);
+  const ask = () => guarded(key, hit, async () => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeout); // tinh ca luc doc noi dung: Admin treo giua chung cung bi cat
     try {
       const r = await fetch(url, { ...init, redirect: 'manual', signal: ctrl.signal, headers: { Accept: 'application/json', 'User-Agent': UA, ...(init?.headers || {}) } });
       if ((r.status >= 300 && r.status < 400) || r.status === 404 || r.status === 410) {
         r.body?.cancel().catch(() => {});
-        if (threwError(url, r, hit)) throw Object.assign(new Error(`HTTP ${r.status} /Error`), { answered: true });
-        const undo = missing(key, url, hit);
+        if (threwError(url, r, !!hit?.v || onDisk)) throw Object.assign(new Error(`HTTP ${r.status} /Error`), { answered: true });
+        const undo = missing(key, url, hit, onDisk);
         if (undo) { undoMissing(undo); throw Object.assign(new Error(`HTTP ${r.status} hang loat`), { answered: true }); }
         cachePut(key, now, null, key.length + 16); return null; // khong ton tai
       }
       checkStatus(r);
       const text = (await r.text()).replace(ICON_B64, '"$1":""');
       const v = JSON.parse(text);
-      works(url);
+      for (const k of works(url)) dropCopy(k); // da go that -> bo ban tren dia, khong de song lai
+      if (!init?.body) keepCopy(url, v, text);
       cachePut(key, now, v, key.length + text.length);
       return v;
     } finally { clearTimeout(timer); }
-  });
+  }, onDisk);
+  // undefined = loi tam thoi (khac null = khong ton tai)
+  const v = await ask();
+  if (v !== undefined || !onDisk) return v;
+  // Admin loi + bo nho khong co -> ban tren dia. Dia chi vua bao "khong ton tai", dang cho xac nhan: khong dung.
+  const c = doubted().some((k) => sameCopy(k, url)) ? null : await readCopy(url);
+  if (!c) { onDisk = false; return c === null ? v : ask(); } // tep hong: nhu khong co
+  if (!cache.has(key)) cachePut(key, 0, c.v, key.length + c.n); // t = 0: het han san, luot sau van hoi Admin
+  return c.v;
 }
 
 export const apiGet = (path, query = {}, ttl = 600, timeout) => {

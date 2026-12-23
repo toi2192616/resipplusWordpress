@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'publish');
 const KEEP = /^(server\.mjs|package\.json|src\/|public\/|data\/|seo\/)/;
+const SERVER_OWN = /^data\/(api-copy|inline-img)\//; // server tu ghi: khong bao gio dong goi (va khong bao xoa), ke ca khi lo commit
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || '';
 const gitBuf = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 });
 const git = (...a) => gitBuf(...a).toString('utf8').trim();
@@ -34,7 +35,7 @@ try { git('merge-base', '--is-ancestor', from, to); } catch { stop(`${from} khon
 const changed = [], removed = [];
 for (const l of git('-c', 'core.quotepath=off', 'diff', '--no-renames', '--name-status', from, to).split('\n').filter(Boolean)) {
   const [st, f] = [l[0], l.slice(l.indexOf('\t') + 1)];
-  if (KEEP.test(f)) (st === 'D' ? removed : changed).push(f);
+  if (KEEP.test(f) && !SERVER_OWN.test(f)) (st === 'D' ? removed : changed).push(f);
 }
 if (!changed.length && !removed.length) stop(`khong co file web nao thay doi tu ${from} den ${to}`);
 const cfg = git('diff', '--name-only', from, to, '--', 'deploy/iis/web.config');

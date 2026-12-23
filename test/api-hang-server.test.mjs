@@ -1,26 +1,14 @@
 // Web that + Admin gia bi treo (23/12/2026). Chay: node --test   (server.mjs chay tren ban chep o thu muc tam, chi goi 127.0.0.1)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { fork } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { testSite } from '../tools/test-site.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'resi-hang-'));
-const OWN = /^(apt-index|our-units|project-robots|img-size|sitemap-lastmod)/; // server tu ghi: khong chep
-let mode = 'ok', gen = 1, calls = 0, port = 0, kid = null;
-// fs.cpSync cua Node 22 lam sap tien trinh tren Windows khi duong dan co dau tieng Viet -> chep tay.
-const copy = (from, to) => {
-  if (!fs.statSync(from).isDirectory()) { fs.writeFileSync(to, fs.readFileSync(from)); return; }
-  fs.mkdirSync(to, { recursive: true });
-  for (const f of fs.readdirSync(from)) copy(path.join(from, f), path.join(to, f));
-};
+let mode = '504', gen = 1, calls = 0, site = null; // web khoi dong khi Admin dang loi: chua co ban luu nao
 const TEXT = 'Bai viet ve toa nha. '.repeat(30);
 
-const admin = http.createServer((q, s) => {
+const admin = (q, s) => {
   calls++;
   if (mode === 'hang') return; // giu ket noi, khong bao gio tra loi
   if (mode === '504') { s.writeHead(504); s.end('x'); return; }
@@ -33,39 +21,12 @@ const admin = http.createServer((q, s) => {
   if (/GetIndexProvince/.test(u.pathname)) return J({ result: { dataSelected: q.url.startsWith('/en/') ? null : { title: `Ha Noi doi ${gen}`, content: TEXT } } });
   if (/\/Reference\//.test(u.pathname)) return J({ result: { dataSelected: null } });
   return J({ result: {} });
-});
-const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
-const jump = (ms) => new Promise((r) => { kid.once('message', r); kid.send({ jump: ms }); }); // nhay dong ho cua web: ban luu het han
-const get = async (p) => {
-  const t = performance.now();
-  const r = await fetch(`http://127.0.0.1:${port}${p}`, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
-  const body = await r.text();
-  return { status: r.status, s: (performance.now() - t) / 1000, body, h: r.headers };
 };
+const get = (p) => site.get(p), jump = (ms) => site.jump(ms);
 const HOME = '/vi', TOA = '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/toa-11', BLOG = '/vi/blog/bai-5', MAP = '/sitemaps/sitemap_posts.xml';
 
-before(async () => {
-  for (const f of ['server.mjs', 'package.json', 'src']) copy(path.join(ROOT, f), path.join(TMP, f));
-  fs.mkdirSync(path.join(TMP, 'data'));
-  for (const f of fs.readdirSync(path.join(ROOT, 'data'))) if (f.endsWith('.json') && !OWN.test(f)) copy(path.join(ROOT, 'data', f), path.join(TMP, 'data', f));
-  fs.symlinkSync(path.join(ROOT, 'public'), path.join(TMP, 'public'), 'junction');
-  const clock = path.join(TMP, 'clock.mjs');
-  fs.writeFileSync(clock, "const n = Date.now.bind(Date); let o = 0; Date.now = () => n() + o; process.on('message', (m) => { o += m.jump; process.send('ok'); }); process.channel?.unref?.();");
-  const free = http.createServer(); port = await listen(free); await new Promise((r) => free.close(r));
-  const api = await listen(admin);
-  kid = fork(path.join(TMP, 'server.mjs'), [], {
-    cwd: TMP, stdio: ['ignore', 'ignore', 'ignore', 'ipc'], execArgv: ['--import', pathToFileURL(clock).href],
-    env: { ...process.env, PORT: String(port), ASPNETCORE_PORT: '', HTTP_PLATFORM_PORT: '', PP_API: `http://127.0.0.1:${api}`, PP_INDEX: '0', PP_LIVE_FORMS: '', PP_API_WAIT_MS: '', PP_API_REST_MS: '' },
-  });
-  for (let i = 0; i < 100; i++) { try { if ((await get('/healthz')).status === 200) return; } catch { /* chua len */ } await new Promise((r) => setTimeout(r, 50)); }
-  throw new Error('web khong khoi dong duoc');
-});
-after(async () => {
-  if (kid && kid.exitCode === null) { const gone = new Promise((r) => kid.once('exit', r)); kid.kill(); await gone; }
-  admin.closeAllConnections(); admin.close();
-  fs.rmSync(path.join(TMP, 'public'), { force: true, recursive: false }); // chi go lien ket, khong dung vao public that
-  fs.rmSync(TMP, { recursive: true, force: true });
-});
+before(async () => { site = await testSite(admin, { PP_INDEX: '0', PP_COPY_MB: '0' }); await site.start(); }); // ban luu tren dia: xem disk-copy-server.test.mjs
+after(() => site?.close());
 
 test('server vua bat, Admin dang loi, chua co ban luu: 503 + Retry-After, khong 404 (ke ca URL la)', async () => {
   mode = '504';
@@ -96,18 +57,18 @@ test('Admin treo, ban luu da het han: moi trang duoi 2 giay, van 200 voi noi dun
 });
 
 test('Admin song lai -> luot sau ra noi dung moi', async () => {
-  admin.closeAllConnections(); mode = 'ok';
+  site.api.closeAllConnections(); mode = 'ok';
   for (let i = 0; i < 100 && JSON.parse((await get('/healthz')).body).api.inflight; i++) await new Promise((r) => setTimeout(r, 20)); // web ghi nhan cac luot bi dut
   await jump(31_000); // qua 30 giay nghi
   await get(TOA); // luot dau co the con la ban luu, dong thoi lay ban moi
   for (const p of [TOA, BLOG, MAP]) { let r; for (let i = 0; i < 2; i++) r = await get(p); assert.match(r.body, /doi[ -]2/, p); }
   assert.equal(JSON.parse((await get('/healthz')).body).api.state, 'ok');
-  assert.equal(kid.exitCode, null);
+  assert.equal(site.kid.exitCode, null);
 });
 
 // ---- Admin tra 302 dang nhap cho MOI dia chi (api-gone.mjs)
 const HUB = '/vi/cho-thue-can-ho/ha-noi', health = async () => JSON.parse((await get('/healthz')).body);
-const robots = async () => { await new Promise((r) => setTimeout(r, 5200)); try { return JSON.parse(fs.readFileSync(path.join(TMP, 'data', 'project-robots.json'), 'utf8')); } catch { return {}; } };
+const robots = async () => { await new Promise((r) => setTimeout(r, 5200)); try { return JSON.parse(fs.readFileSync(path.join(site.data, 'project-robots.json'), 'utf8')); } catch { return {}; } };
 
 test('Admin bao "khong ton tai" hang loat, ban luu het han: trang van 200 voi noi dung cu, trang chua tung mo 503, khong 404', async () => {
   await jump(3 * 3600_000); mode = 'login';

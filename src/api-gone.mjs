@@ -26,23 +26,27 @@ function end() {
 }
 const calm = () => { if (bad.size && okAt > last && Date.now() - last > CALM_MS) end(); };
 
-/** Dia chi vua tra du lieu (200). */
+/** Dia chi vua tra du lieu (200). Tra ve cac dia chi cung loai da bao "khong ton tai" truoc do: nay chac chan la bi go, khong phai loi hang loat. */
 export function works(url) {
-  const g = kind(url);
+  const g = kind(url), gone = [];
   okAt = Date.now();
-  for (const [k, x] of had) if (x.g === g) had.delete(k);
+  for (const [k, x] of had) if (x.g === g) { had.delete(k); if (k !== url) gone.push(k); }
   for (const [k, x] of blank) if (x === g) blank.delete(k);
-  if (!bad.size) return;
+  if (!bad.size) return gone;
   fine.add(g); bad.delete(g);
   if (!bad.size) end(); else calm();
+  return gone;
 }
 
+/** Cac dia chi vua bao "khong ton tai", dang cho xac nhan la bi go hay Admin loi (duoi LIMIT muc). */
+export const doubted = () => [...had.keys()];
+
 /**
- * Dia chi vua bao "khong ton tai"; hit = ban luu truoc do (neu co).
+ * Dia chi vua bao "khong ton tai"; hit = ban luu truoc do (neu co); onDisk = co ban luu tren dia (cung la "truoc do co du lieu").
  * null = tin, ghi null nhu thuong. Mang [[key, ban luu cu | null]] = Admin loi: tra lai cac muc nay (null = xoa) va coi luot nay la loi tam thoi.
  */
-export function missing(key, url, hit) {
-  const g = kind(url), known = !!hit?.v || ALWAYS.test(g);
+export function missing(key, url, hit, onDisk = false) {
+  const g = kind(url), known = !!hit?.v || onDisk || ALWAYS.test(g);
   calm();
   if (bad.size && !fine.has(g)) { if (known) { bad.add(g); last = Date.now(); } return []; }
   if (!known) { if (!had.has(key)) { blank.set(key, g); if (blank.size > BLANK_MAX) blank.delete(blank.keys().next().value); } return null; }

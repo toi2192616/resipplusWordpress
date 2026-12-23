@@ -12,17 +12,20 @@ import { refused } from './api-gone.mjs';
 const num = (v, d) => (v !== undefined && v !== '' && Number(v) >= 0 ? Number(v) : d);
 export const WAIT_MS = num(process.env.PP_API_WAIT_MS, 1500);
 export const REST_MS = num(process.env.PP_API_REST_MS, 30000);
+// Chi co ban luu tren dia (disk-copy.mjs; web vua khoi dong lai): cho lau hon han de Admin chi hoi cham thi van lay du lieu moi, roi moi dung ban do.
+export const DISK_MS = num(process.env.PP_API_DISK_MS, 5000);
 const FAIL_LIMIT = 3, BG_MAX = 4;
 
 const inflight = new Map(); // key -> Promise (khong bao gio reject; tu xoa khi xong)
 const failing = new Set();  // cac dia chi khong tra loi, ke tu lan cuoi Admin tra loi
-let slow = false, probing = false, restUntil = 0, downSince = 0, lastOk = 0, lastFail = 0, lastError = '';
+// slow = moc cho (ms) da bi vuot ma Admin chua tra loi gi; 0 = binh thuong
+let slow = 0, probing = false, restUntil = 0, downSince = 0, lastOk = 0, lastFail = 0, lastError = '';
 
 const down = () => failing.size >= FAIL_LIMIT;
 
 function answered() {
   if (downSince) console.warn(`[api] Admin tra loi lai sau ${Math.round((Date.now() - downSince) / 1000)} giay`);
-  failing.clear(); slow = false; restUntil = 0; downSince = 0; lastOk = Date.now();
+  failing.clear(); slow = 0; restUntil = 0; downSince = 0; lastOk = Date.now();
 }
 function noAnswer(key, e, probe) {
   const was = down();
@@ -36,23 +39,25 @@ export function checkStatus(r) {
   if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { answered: ![502, 503, 504].includes(r.status) });
 }
 
-function short(p, old, always = false) {
-  if (slow && !always) return old;
+function short(p, old, always = false, ms = WAIT_MS) {
+  if (slow && slow >= ms && !always) return old;
   let timer;
-  const late = new Promise((done) => { timer = setTimeout(() => { slow = true; done(old); }, WAIT_MS); });
+  const late = new Promise((done) => { timer = setTimeout(() => { slow = Math.max(slow, ms, 1); done(old); }, ms); });
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
 /**
  * hit: { v } = ban luu het han, undefined = khong co. load(): goi Admin + luu bo nho, tra gia tri moi, nem Error khi loi.
  * Tra gia tri moi, hoac hit.v, hoac undefined (loi tam thoi, khong co ban luu). Khong nem loi, khong bo sot rejection cua luot chay nen.
+ * onDisk = khong co hit nhung co ban luu tren dia: cho toi da DISK_MS roi tra undefined de noi goi lay ban do.
  */
-export async function guarded(key, hit, load) {
+export async function guarded(key, hit, load, onDisk = false) {
+  const brief = (p) => (hit ? short(p, hit.v) : down() ? short(p, undefined, true) : onDisk ? short(p, undefined, false, DISK_MS) : p);
   const cur = inflight.get(key);
-  if (cur) return hit ? short(cur, hit.v) : down() ? short(cur, undefined, true) : cur;
+  if (cur) return brief(cur);
   const probe = down();
   if (probe && (probing || Date.now() < restUntil)) return hit?.v;
-  if (hit && slow && inflight.size >= BG_MAX) return hit.v;
+  if ((hit ? slow : onDisk && slow >= DISK_MS) && inflight.size >= BG_MAX) return hit?.v;
   if (probe) probing = true;
   const p = (async () => {
     try { const v = await load(); answered(); return v; } catch (e) {
@@ -62,7 +67,7 @@ export async function guarded(key, hit, load) {
     } finally { if (probe) probing = false; inflight.delete(key); }
   })();
   inflight.set(key, p);
-  return hit ? short(p, hit.v) : probe ? short(p, undefined, true) : p;
+  return brief(p);
 }
 
 /** Cho /healthz: ok = tra loi binh thuong, slow = dang cho tra loi, down = dang nghi / tham do, refused = bao "khong ton tai" hang loat (api-gone.mjs). */

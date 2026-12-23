@@ -208,6 +208,7 @@ const server = http.createServer(async (req, res) => {
       const ix = await import('./src/apt-index.mjs').then((m) => m.index()).catch(() => null);
       // 12/12: them cache API (so muc / MB, gioi han), tuoi chi muc can ho, bo nho tien trinh - de theo doi bot quet URL rac.
       // 23/12: api = Admin co tra loi khong (src/api-health.mjs): ok / slow / down + lan tra loi, lan loi gan nhat. Theo luot goi that, khong goi rieng.
+      // 23/12: diskCopies = ban luu tren dia (src/disk-copy.mjs); used > 0 = tu luc khoi dong da phai dung vi Admin loi.
       // 23/12: provinceTitle.default = ngon ngu ma trang tinh dang dung tieu de mac dinh (mat ban ghi Admin); unseen = chua ai mo tu luc khoi dong.
       let built = ix ? ix.built : 0;
       if (!built) try { built = fs.statSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'apt-index.json')).mtimeMs; } catch { /* chua co file */ }
@@ -215,7 +216,7 @@ const server = http.createServer(async (req, res) => {
       const body = {
         ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
         indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
-        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
       };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
@@ -361,6 +362,9 @@ server.listen(...(IIS_PORT ? [PORT, '127.0.0.1'] : [PORT]), () => {
   // GTM bat ma form van chay thu: khach gui form thay "da gui" nhung lead KHONG toi Admin; chuyen doi Google Ads cung khong duoc dem
   // (site.js/service.js chi goi ppTrackConversion khi gui that). Thuong la quen dat PP_LIVE_FORMS=1 khi len chinh thuc.
   if (GTM_ID && process.env.PP_LIVE_FORMS !== '1') console.warn(`[CANH BAO] GTM ${GTM_ID} dang bat nhung PP_LIVE_FORMS chua bat: form chi chay thu (lead khong gui ve Admin, khong dem chuyen doi Google Ads). Len chinh thuc thi dat PP_LIVE_FORMS=1 trong web.config.`);
+  // 23/12/2026: goi san ba dia chi luon ton tai. Web khoi dong lai dung luc Admin loi thi nhan ra ngay (src/api-gone.mjs can 3 dia chi), khach dau
+  // tien nhan ban luu tren dia thay vi 404.
+  import('./src/api.mjs').then((m) => Promise.all([m.getRedirectMap(), m.getHeader('vi'), m.getFooter('vi')])).catch(() => {});
   // Dung chi muc can ho (ban do day du) o nen, khong chan phuc vu.
   import('./src/apt-index.mjs').then((m) => m.index()).catch(() => {});
   // Ty gia USD/VND (gia VND quy doi tham khao): sang thang moi tu lay so ngay 1 cua Vietcombank, khong chan phuc vu (src/fx.mjs).
