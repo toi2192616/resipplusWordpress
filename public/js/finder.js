@@ -61,6 +61,16 @@
   results.addEventListener('mouseleave', function () { layer.highlight(null); });
   results.addEventListener('focusin', function (e) { var el = e.target.closest('.plate'); if (el) layer.highlight(Number(el.getAttribute('data-pid'))); });
 
+  // Mo thang trang /page/N (H1 co so trang, link ve trang dau, khong co bai viet): doi so theo trang dang xem; bo loc moi = lai tu trang 1.
+  var pgNo = root.querySelector('[data-pgno]'), first = root.querySelector('[data-first]');
+  var title0 = pgNo ? document.title.replace(pgNo.textContent, '') : '';
+  function setPage(n) {
+    if (!pgNo) return;
+    var now = n > 1 ? PPMap.T(' – Trang ' + n, ' – Page ' + n, '（' + n + 'ページ目）') : '';
+    document.title = title0 + now; pgNo.textContent = now;
+    pgNo.hidden = n < 2; if (first) first.hidden = n < 2;
+  }
+
   // ---- Bo loc
   function qsFromForm() {
     var fd = new FormData(form), q = new URLSearchParams();
@@ -89,6 +99,7 @@
         index(j.pins || []); layer.setPins(j.pins || []);
         if ((j.pins || []).length) fitMap(); // ban do = cac toa cua trang dang xem
         if (pushUrl) history.pushState({ q: q.toString() }, '', pageUrl);
+        setPage(1);
         panel.scrollTo({ top: Math.max(0, form.offsetTop - 12), behavior: 'smooth' });
       })
       .catch(function (e) { if (e.name !== 'AbortError') { sum.textContent = PPMap.T('Chưa tải được kết quả. Vui lòng thử lại.', 'Results did not load. Please try again.', '結果を読み込めませんでした。再度お試しください。'); } })
@@ -110,13 +121,14 @@
   results.addEventListener('click', function (e) {
     var a = e.target.closest('.pager a');
     if (!a) return;
-    e.preventDefault();
     var u = new URL(a.href, location.href);
     var m = u.pathname.match(/\/page\/(\d+)$/);
+    if (pgNo && !m) return; // dang o trang /page/N ma ve trang dau: mo han trang dau de co du bai viet
+    e.preventDefault();
     var api = new URLSearchParams(u.search); api.set('lang', lang); api.set('base', base); if (scope) api.set('scope', scope); if (m) api.set('page', m[1]);
     results.classList.add('is-loading');
     fetch('/api/finder?' + api).then(function (r) { return r.json(); }).then(function (j) {
-      results.innerHTML = j.html; history.pushState({}, '', u.pathname + u.search);
+      results.innerHTML = j.html; history.pushState({}, '', u.pathname + u.search); setPage(m ? Number(m[1]) : 1);
       index(j.pins || []); layer.setPins(j.pins || []); if ((j.pins || []).length) fitMap();
       panel.scrollTo({ top: Math.max(0, form.offsetTop - 12), behavior: 'smooth' });
       if (mobile.matches) window.scrollTo({ top: 0, behavior: 'smooth' });

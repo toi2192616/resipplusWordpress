@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT, OURS } from './src/i18n.mjs';
 import { getRedirectMap, redirectKey, redirectsUnknown } from './src/api.mjs';
-import { MERGED, requestTarget } from './src/redirects.mjs';
+import { MERGED, requestTarget, dropOldListQuery } from './src/redirects.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
 import { staticEntry, compressed } from './src/assets.mjs';
 import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
@@ -181,7 +181,10 @@ const server = http.createServer(async (req, res) => {
     const parsed = parseUrl(req.url);
     if (!parsed) return send(req, res, 400, 'Bad request', { 'Content-Type': 'text/plain; charset=utf-8' });
     url = parsed.url;
-    const pathname = url.pathname;
+    // "?paged=N", "?sort=N" cua web WP cu (src/redirects.mjs) -> don truoc khi tra moi luat chuyen huong ben duoi, de tat ca chi con 1 buoc 301.
+    const old = dropOldListQuery(url.pathname, url.search);
+    const pathname = old ? old.pathname : url.pathname;
+    if (old) url.search = old.search;
     // 13/12/2026: "www.<ten mien chinh>" -> 301 ve ten mien chinh, giu duong dan + query (truoc day theme WP lam, url-canonical.php;
     // thieu buoc nay thi sau khi thay web, ban www tra 200 = trung noi dung). Chi khi host DUNG BANG "www." + host cua PP_ORIGIN.
     if (WWW_HOST && String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '') === WWW_HOST) return redirect(res, ORIGIN + pathname + url.search);
@@ -288,7 +291,7 @@ const server = http.createServer(async (req, res) => {
     // URL cu (Admin LogUrlSite > snapshot data/legacy-redirects.json, src/redirects.mjs) -> 1 buoc 301 sang URL moi, ke ca khi dich lai nam
     // trong bang; "/page/N" cua URL cu -> trang dau cua dich (23/12/2026). Tra ca duong dan co duoi ".html" cua web cu.
     const legacy = await requestTarget(pathname);
-    if (legacy) return redirect(res, legacy + url.search);
+    if (legacy) return redirect(res, legacy + (dropOldListQuery(legacy, url.search) || url).search);
 
     // Dang chuan: "/" cuoi, "/en" -> "/", thieu tien to, goc biet thu -> goc can ho, trang tong quan da gop.
     if (!pathname.includes('.')) {
@@ -310,6 +313,7 @@ const server = http.createServer(async (req, res) => {
     const mod = await pageModules[name]();
     const out = await mod.default({ lang, path: p, rawPath: pathname, url, query: Object.fromEntries(url.searchParams), params, req });
     if (out.redirect) return redirect(res, out.redirect, out.status || 301);
+    if (old && (out.status || 200) === 200) return redirect(res, pathname + url.search); // trang co that -> 301; trang 404 / 410 / 503 thi tra dung ma do
     const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': out.status === 503 ? 'no-store' : 'no-cache' };
     if (out.status === 503) headers['Retry-After'] = '120';
     return send(req, res, out.status || 200, out.html, headers);
@@ -339,7 +343,7 @@ async function oldUrlTarget(req, lang) {
     try { redirects = await getRedirectMap(); } catch { /* API loi: chi dung bang file */ }
     const to = (await import('./src/link-fix.mjs')).fixHref(u.pathname, lang, redirects);
     if (!to || !to.startsWith('/') || to.startsWith('//') || redirectKey(to) === redirectKey(u.pathname)) return null;
-    return to + (to.includes('?') ? '' : u.search);
+    return to + (to.includes('?') ? '' : (dropOldListQuery(to, u.search) || u).search);
   } catch { return null; }
 }
 

@@ -201,6 +201,7 @@ function deferImgs(html) {
  * layout({ lang, title, desc, canonical, alts, robots, image, ogType, jsonld[], nav, body, css[], js[], map, app, head, bodyClass, gtmNow })
  *  - gtmNow: nap GTM ngay (trang cam on form); mac dinh GTM nap tre (src/tracking.mjs). GTM chi co khi NODE_ENV=production va khong PP_NOINDEX.
  *  - alts: { vi, en, ja } duong dan cung trang o cac ngon ngu (hreflang + nut doi ngon ngu). Thieu -> nut tro ve trang chu ngon ngu do.
+ *  - hreflang: false = chi dung alts cho nut doi ngon ngu, khong in the hreflang (trang /page/N noindex).
  *  - app: trang ban do toan man hinh (footer khong in o cuoi, trang tu chen vao cot danh sach).
  *  - map: true = ban do o man hinh dau (Leaflet tai ngay); 'lazy' = ban do nam duoi trang: Leaflet + map-core.js chi tai khi
  *    khung ban do sap lot vao man hinh (site.js ppMapWhenNear, 9/12/2026 - giong theme WP pplusLoadWhenVisible).
@@ -230,7 +231,7 @@ export async function layout(o) {
   const t = tFor(lang);
   const [menu, ft0, cc0] = await Promise.all([getNav(lang), app ? '' : siteFooter(lang), conciergeHtml(lang).catch(() => '')]);
   const D = deferImgs(`<main id="main">${body}</main>\n${relink(ft0)}\n${cc0}`);
-  const seo = seoHead({ lang, canonical: o.canonical, alts, robots: o.robots, title, desc, image: o.image || firstPhoto(body) || asset(`img/og-${lang}.png`), type: o.ogType, jsonld: o.jsonld || [] });
+  const seo = seoHead({ lang, canonical: o.canonical, alts: o.hreflang === false ? null : alts, robots: o.robots, title, desc, image: o.image || firstPhoto(body) || asset(`img/og-${lang}.png`), type: o.ogType, jsonld: o.jsonld || [] });
   return `<!doctype html>
 <html lang="${lang}">
 <head>

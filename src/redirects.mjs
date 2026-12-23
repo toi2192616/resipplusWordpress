@@ -68,6 +68,22 @@ export async function requestTarget(p, load = getRedirectMap) {
   return finalPath(p, admin) || redirectTarget(p, admin); // ve sau: dich o ten mien khac
 }
 
+// 24/12/2026 (viec 35): "?paged=N" va "?sort=N" cua web WordPress cu tren trang danh sach can / trang toa nha / trang can. Tu 17/12 Google dua cac
+// dia chi nay len thay trang chinh (1.013 luot hien thi / tuan) vi chung van 200. Nay 301 ve trang dau, bo hai tham so, giu nguyen tham so khac
+// (bo loc cua khach, utm_*, gclid...). KHONG doi sang /page/N: thu tu danh sach cu khac han. /api/finder khong di qua day.
+const LISTING = /^(?:\/(?:vi|en|ja))?\/(?:cho-thue-can-ho|rental-apartment|biet-thu-cho-thue|villa-for-rent)(?:\/|$)/i;
+const keyOf = (pair) => { const k = pair.split('=')[0].replace(/\+/g, ' '); try { return decodeURIComponent(k).trim().toLowerCase(); } catch { return k.toLowerCase(); } };
+/** Dia chi danh sach co tham so cu -> { pathname, search } da don (co paged thi bo ca "/page/N"). null = khong co gi de don. */
+export function dropOldListQuery(pathname, search) {
+  if (!search || !LISTING.test(pathname)) return null;
+  const pairs = search.replace(/^\?/, '').split('&');
+  const left = pairs.filter((x) => !['paged', 'sort'].includes(keyOf(x)));
+  if (left.length === pairs.length) return null;
+  const rest = left.filter(Boolean).join('&');
+  const toFirst = pairs.some((x) => keyOf(x) === 'paged');
+  return { pathname: toFirst ? pathname.replace(/\/page\/\d+\/?$/i, '') : pathname, search: rest ? `?${rest}` : '' };
+}
+
 /** href noi bo -> href cuoi, giu ?query va #neo. Khong co trong bang -> tra nguyen chuoi. */
 export function finalHref(href, admin = redirectsNow()) {
   if (!admin?.size) return href;

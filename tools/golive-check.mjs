@@ -153,6 +153,26 @@ for (const p of ['/wp-json/', '/wp-login.php', '/xmlrpc.php', '/wp-admin/']) {
   const r = await get(p); ok(r.s !== 200 && !/csc\\?\/v1|wp-login|wordpress/i.test(r.b), `${p} -> ${r.s} (khong con WordPress)`);
 }
 
+// 6b. Dia chi danh sach cua web WordPress cu (?paged=, ?sort=) -> dung 1 buoc 301 ve trang chinh; /page/N chi la danh sach, noindex (viec 35, 24/12/2026)
+{
+  const V = '/vi/cho-thue-can-ho', E = '/en/rental-apartment', J = '/ja/rental-apartment';
+  for (const [from, to] of [
+    [`${V}/ha-noi/can-ho-chung-cu?sort=2&paged=3`, `${V}/ha-noi/can-ho-chung-cu`], [`${E}/ha-noi/2-bedroom-apartment-hanoi?paged=2&sort=2`, `${E}/ha-noi/2-bedroom-apartment-hanoi`],
+    [`${E}/ha-noi?sort=2&paged=3`, `${E}/ha-noi`], [`${V}?paged=2`, V], [`${V}/ha-noi/quan-tay-ho?paged=6&sort=2&utm_source=x`, `${V}/ha-noi/quan-tay-ho?utm_source=x`],
+    [`${V}/ha-noi/quan-ba-dinh/hazuki-apartment-606?sort=2`, `${V}/ha-noi/quan-ba-dinh/hazuki-apartment-606`], [`${J}/ha-noi/japanese-area?paged=2&sort=2`, `${J}/ha-noi/Japanese-area`],
+  ]) {
+    const r = await get(from), loc = String(r.h.location || '').replace(ORIGIN, ''), d = r.s === 301 ? await get(loc) : r;
+    ok(r.s === 301 && loc === to && d.s === 200, `Link cu ${from} -> ${r.s} ${loc || '-'} (${d.s})`);
+  }
+  const f = await get(`${V}/ha-noi/quan-tay-ho?bedroom_qty=2`); ok(f.s === 200, `Bo loc cua khach khong bi chuyen: ${f.s}`);
+  for (const [p, no] of [[`${V}/ha-noi/can-ho-chung-cu`, 'Trang 2'], [`${E}/ha-noi/condo`, 'Page 2'], [`${J}/ha-noi/condo`, '2ページ目']]) {
+    const one = await get(p), r = await get(`${p}/page/2`), h1 = attr(r.b, /<h1[^>]*>([\s\S]*?)<\/h1>/);
+    ok(one.s === 200 && idxOk(one) && /class="finder__article"/.test(one.b) && /<link rel="alternate" hreflang/.test(one.b), `${p}: trang dau con bai viet, hreflang, index`);
+    ok(r.s === 200 && noindex(r) && canonicalOf(r.b) === `${ORIGIN}${p}/page/2` && h1.includes(no) && !/class="finder__article"/.test(r.b) && !/<link rel="alternate" hreflang/.test(r.b) && r.b.includes(`data-first><a href="${p}"`) && r.b.includes(`href="${p}/page/3"`),
+      `${p}/page/2: noindex, H1 "${no}", khong bai viet, khong hreflang, con link trang 1 va 3`);
+  }
+}
+
 // 7. 404 dung
 for (const p of ['/en/zzz-not-here', '/en/blog/xyz-99999999', '/en/easy-living/99999999']) {
   const r = await get(p); ok(r.s === 404, `404: ${p} -> ${r.s}`);

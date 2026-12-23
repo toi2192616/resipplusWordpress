@@ -49,7 +49,7 @@ export function seoHead(o) {
   const self = canonical ? abs(canonical) : '';
   if (self) out.push(`<link rel="canonical" href="${esc(self)}">`);
   out.push(`<meta name="robots" content="${esc(SITE_NOINDEX ? 'noindex, nofollow' : robots)}">`);
-  if (self) {
+  if (self && alts) { // alts: null = khong in the hreflang nao, ke ca ngon ngu cua chinh trang
     const all = { ...alts, [lang]: canonical };
     for (const l of ['vi', 'en', 'ja']) if (all[l]) out.push(`<link rel="alternate" hreflang="${l}" href="${esc(abs(all[l]))}">`);
     if (all.en) out.push(`<link rel="alternate" hreflang="x-default" href="${esc(abs(all.en))}">`);

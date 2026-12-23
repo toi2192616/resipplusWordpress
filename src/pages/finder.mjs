@@ -6,7 +6,7 @@ import { esc, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, ROOT } from '../i18n.mjs';
 import { layout, siteFooter } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, ldModified, crumbsHtml, safeJson } from '../seo.mjs';
-import { parseQuery, runFinder, landingScope, onlyDistrict, hasUserFilter, districtCounts } from '../finder-query.mjs';
+import { parseQuery, runFinder, landingScope, onlyDistrict, hasUserFilter, districtCounts, filterQs } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
 import { landingModel, adminAlias } from '../models.mjs';
 import { noteHubTitle } from '../hub-title.mjs';
@@ -30,7 +30,7 @@ const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/
 
 export default async function finder({ lang, params, query, url, rawPath }) {
   const t = tFor(lang), p = paths(lang);
-  const f = parseQuery({ ...query, page: params.page || query.paged });
+  const f = parseQuery({ ...query, page: params.page }); // ?paged= / ?sort= cua web cu: server.mjs da 301 ve trang dau (src/redirects.mjs dropOldListQuery)
   let land = null, scope = {}, base = p.list, ds = null, rf = null;
 
   if (params.province) {
@@ -51,12 +51,6 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     }
     base = params.alias ? p.landing(params.province, encAlias(params.alias)) : p.province(params.province);
     if (params.alias) scope = landingScope({ filter: rf, dataSelected: ds }, params.alias);
-  }
-
-  // ?paged=N (link cu) -> /page/N
-  if (query.paged && !params.page && Number(query.paged) > 1) {
-    const q = new URLSearchParams(url.search); q.delete('paged');
-    return { redirect: `${base}/page/${Number(query.paged)}${q.toString() ? '?' + q : ''}` };
   }
 
   const r = await runFinder(lang, f, scope);
@@ -81,6 +75,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const pgT = pg ? t(` – Trang ${pg}`, ` – Page ${pg}`, `（${pg}ページ目）`) : '';
   const title = (String(ds?.metaTitle || '').trim() || dsTitle || `${t('Tìm căn hộ cho thuê', 'Find apartments for rent', '賃貸アパートを探す')} | Property Plus`) + pgT;
   if (params.province === 'ha-noi' && !params.alias) noteHubTitle(lang, land.fallback ? 'fallback' : !String(ds?.metaTitle || '').trim() && !dsTitle ? 'default' : ''); // -> /healthz
+  const pgHtml = pg ? `<span class="finder__h1-pg" data-pgno>${esc(pgT)}</span>` : ''; // public/js/finder.js doi so nay khi khach bam sang trang
   const intro = stripHtml(ds?.description || '');
   const desc0 = String(ds?.metaDescription || '').trim() || clip(intro, 160) || t(
     `${r.total} căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật, ảnh thật, xem trên bản đồ.`,
@@ -95,7 +90,8 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   // -> noindex; Admin gan quan hoac viet bai thi tu index lai.
   const districtShell = !!params.alias && Number(ds?.loai) === 1 && !rf?.district && noArticle;
   const closed = ds?.isIndex === false || newsShell || districtShell;
-  const robots = filtered || closed ? ROBOTS_NOINDEX : ROBOTS_INDEX;
+  // 24/12/2026 (viec 35): trang /page/N chi la danh sach noi tiep (khong bai viet, khong gioi thieu) -> noindex, follow de khong tranh hang voi trang dau.
+  const robots = filtered || closed || pg ? ROBOTS_NOINDEX : ROBOTS_INDEX;
   if (params.alias && ds?.id) noteAreaPage(lang, { id: ds.id, index: !closed && !land.projectCanon, scope }); // dong link chu o trang khac theo trang that (src/area-links.mjs)
   const altOf = (l) => {
     if (!params.province) return paths(l).list;
@@ -115,7 +111,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const counts = districtCounts(f);
   // Bai viet Admin: H2 "Ve <khu vuc>" + muc luc (neo toi tung tieu de, cap 2 lui dau dong) luon hien; than bai trong <details>.
   // Tieu de trong bai ha mot cap (H2 -> H3) de nam duoi H2 cua muc nay: H1 trang -> H2 muc -> H3/H4 bai viet.
-  const art = structureArticle(cleanHtml(ds?.content || ''), { lang, base: 3, reserve: PAGE_IDS });
+  const art = structureArticle(cleanHtml(pg ? '' : ds?.content || ''), { lang, base: 3, reserve: PAGE_IDS });
   art.html = await fixLinks(art.html, lang); // link cu / sai ngon ngu trong bai Admin -> URL chuan (src/link-fix.mjs)
   const areaName = String(ds?.subTitle || '').trim();
   const artHead = areaName ? t(`Về ${areaName}`, `About ${areaName}`, `${areaName}について`) : t('Về khu vực này', 'About this area', 'このエリアについて');
@@ -168,8 +164,8 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   <section class="finder__panel" aria-labelledby="finder-h1">
     <div class="finder__head">
       ${crumbsHtml(lang, crumbs)}
-      <h1 id="finder-h1" class="finder__h1">${esc(h1Main)}${h1Tail ? `<span class="finder__h1-tail"><span class="sr"> | </span>${esc(h1Tail)}</span>` : ''}</h1>
-      ${intro ? `<p class="finder__intro">${esc(clip(intro, 320))}</p>` : ''}
+      <h1 id="finder-h1" class="finder__h1">${esc(h1Main)}${h1Tail ? `<span class="finder__h1-tail"><span class="sr"> | </span>${esc(h1Tail)}${pgHtml}</span>` : pgHtml}</h1>
+      ${pg ? `<p class="finder__first" data-first><a href="${esc(base + filterQs(f))}">${esc(t(`Về trang đầu: ${h1Main}`, `Back to page 1: ${h1Main}`, `1ページ目に戻る：${h1Main}`))}</a></p>` : intro ? `<p class="finder__intro">${esc(clip(intro, 320))}</p>` : ''}
     </div>
     ${filtersHtml(lang, f, { action: base, districtCounts: counts, lockDistrict, districtHref })}
     ${topsHtml}
@@ -195,7 +191,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const wp = params.province && !filtered && r.page === 1 && !toProject
     ? ldModified('CollectionPage', { url: canonical, name: title, lang, modified: ds?.dateUpdate }) : null;
   const html = await layout({
-    lang, title, desc, canonical, alts, robots, nav: params.province ? 'areas' : 'finder', app: true, map: true, body,
+    lang, title, desc, canonical, alts, hreflang: !pg, robots, nav: params.province ? 'areas' : 'finder', app: true, map: true, body,
     css: ['map.css'], js: ['finder.js'], bodyClass: 'pg-finder',
     jsonld: [ldBreadcrumb(crumbs), ldItemList(r.groups.map((g) => ({ path: g.path, name: g.project })), h1), ...(wp ? [wp] : []),
       ...(fq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: fq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.text } })) }] : [])],
