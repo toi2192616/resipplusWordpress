@@ -5,6 +5,7 @@
 .lang-ja .svc__eyebrow { letter-spacing: .08em; }
 .svc .phead { margin-bottom: 24px; }
 .svc .phead__h1 { margin-top: 0; max-width: 28ch; }
+.svc .phead__h1--cum { word-break: keep-all; overflow-wrap: anywhere; } /* chi xuong dong o <wbr> giua cac cum tu */
 
 /* Tab giua cac trang cung nhom (lien ket that -> Google doc duoc) */
 .svc__tabs { margin-bottom: clamp(36px, 5vw, 56px); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }

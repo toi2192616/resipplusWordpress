@@ -8,7 +8,7 @@ import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, ldService } from '../seo.mjs';
 import { apiGet } from '../api.mjs';
 import { icon } from '../page-parts.mjs';
-import { L as Lf, join, SERVICES, OWNERS, svcHref, resolveSvc, svcDesc } from '../svc-data.mjs';
+import { L as Lf, join, SERVICES, OWNERS, svcHref, resolveSvc, svcDesc, svcHead } from '../svc-data.mjs';
 import { consultants, telHref, fmtTel } from '../concierge.mjs';
 
 // Chuoi IN HOA cua ban goc -> viet thuong dau cau (tieng Nhat khong doi).
@@ -263,7 +263,7 @@ export default async function service({ lang, params }) {
   const t = tFor(lang), p = paths(lang), L = Lf(lang);
   const list = kind === 'service' ? SERVICES : OWNERS;
   const page = list[n - 1];
-  const title = L(page.title);
+  const title = L(page.title), head = svcHead(lang, kind, n); // title = ten ngan (duong dan, tab, JSON-LD)
   const canonical = svcHref(lang, kind, n);
   const alts = Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, svcHref(l, kind, n)]));
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: L(kind === 'service' ? 'Dịch vụ' : 'Chủ nhà'), url: svcHref(lang, kind, 1) }, { name: title, url: canonical }];
@@ -299,7 +299,7 @@ export default async function service({ lang, params }) {
     <header class="phead">
       ${crumbsHtml(lang, crumbs)}
       <p class="svc__eyebrow">${esc(L(kind === 'service' ? 'Dịch vụ' : 'Chủ nhà'))}</p>
-      <h1 class="phead__h1">${esc(title)}</h1>
+      <h1 class="phead__h1${head.h1[1] ? ' phead__h1--cum' : ''}">${head.h1.map(esc).join('<wbr>')}</h1>
       ${lead ? `<p class="phead__lead">${esc(lead)}</p>` : ''}
     </header>
     ${tabs}
@@ -311,9 +311,9 @@ export default async function service({ lang, params }) {
 </div>`;
 
   const desc = svcDesc(lang, kind, n);
-  const svcLd = ldService({ url: canonical, name: title, desc, lang, serviceType: kind === 'service' ? 'Apartment services for tenants' : 'Apartment leasing and management for owners' });
+  const svcLd = ldService({ url: canonical, name: title, desc, lang, serviceType: kind === 'service' ? 'Apartment services for tenants' : n === 1 ? 'Property management' : 'Apartment leasing and management for owners' });
   const html = await layout({
-    lang, title: /property/i.test(title) ? title : `${title} | Property Plus`, desc,
+    lang, title: head.title, desc,
     canonical, alts, robots: ROBOTS_INDEX, nav: kind, body, css: ['pages.css', 'service.css'], js: ['service.js'],
     bodyClass: `pg-${kind}`, jsonld: [ldBreadcrumb(crumbs), svcLd],
   });
