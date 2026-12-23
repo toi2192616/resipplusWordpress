@@ -9,6 +9,7 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, ldModified, cru
 import { parseQuery, runFinder, scopeFromReference, hasUserFilter, districtCounts } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
 import { landingModel } from '../models.mjs';
+import { noteHubTitle } from '../hub-title.mjs';
 import { districtFaq } from '../faq.mjs';
 import { index as aptIndex, districtName as dName } from '../apt-index.mjs';
 import { enSlugOf, viSlugOf } from '../apt-index.mjs';
@@ -74,6 +75,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const pg = r.page > 1 ? r.page : 0;
   const pgT = pg ? t(` – Trang ${pg}`, ` – Page ${pg}`, `（${pg}ページ目）`) : '';
   const title = (String(ds?.metaTitle || '').trim() || dsTitle || `${t('Tìm căn hộ cho thuê', 'Find apartments for rent', '賃貸アパートを探す')} | Property Plus`) + pgT;
+  if (params.province === 'ha-noi' && !params.alias) noteHubTitle(lang, !String(ds?.metaTitle || '').trim() && !dsTitle); // -> /healthz
   const intro = stripHtml(ds?.description || '');
   const desc0 = String(ds?.metaDescription || '').trim() || clip(intro, 160) || t(
     `${r.total} căn hộ dịch vụ và chung cư cho thuê tại Hà Nội, giá thật, ảnh thật, xem trên bản đồ.`,

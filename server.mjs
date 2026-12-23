@@ -208,13 +208,14 @@ const server = http.createServer(async (req, res) => {
       const ix = await import('./src/apt-index.mjs').then((m) => m.index()).catch(() => null);
       // 12/12: them cache API (so muc / MB, gioi han), tuoi chi muc can ho, bo nho tien trinh - de theo doi bot quet URL rac.
       // 23/12: api = Admin co tra loi khong (src/api-health.mjs): ok / slow / down + lan tra loi, lan loi gan nhat. Theo luot goi that, khong goi rieng.
+      // 23/12: provinceTitle.default = ngon ngu ma trang tinh dang dung tieu de mac dinh (mat ban ghi Admin); unseen = chua ai mo tu luc khoi dong.
       let built = ix ? ix.built : 0;
       if (!built) try { built = fs.statSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'apt-index.json')).mtimeMs; } catch { /* chua co file */ }
       const mem = process.memoryUsage(), MB = (x) => Math.round(x / 1048576);
       const body = {
         ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
         indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
-        api: (await import('./src/api-health.mjs')).apiState(), cache: (await import('./src/api.mjs')).cacheStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
       };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }

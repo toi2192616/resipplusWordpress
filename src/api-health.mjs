@@ -8,6 +8,7 @@
 //  3. KHONG co ban luu: cho nhu cu, loi -> undefined (trang tra 503 + Retry-After). Khong bao gio doi thanh null: null = khong ton tai = 404,
 //     Google se bo trang. Admin dang dung -> undefined ngay (luot tham do cho toi da WAIT_MS).
 // "Khong tra loi" = qua gio, dut ket noi, 502 / 503 / 504. Ma khac (ke ca 500) = Admin con song, tra nhanh nen khong lam trang cham.
+import { refused } from './api-gone.mjs';
 const num = (v, d) => (v !== undefined && v !== '' && Number(v) >= 0 ? Number(v) : d);
 export const WAIT_MS = num(process.env.PP_API_WAIT_MS, 1500);
 export const REST_MS = num(process.env.PP_API_REST_MS, 30000);
@@ -64,8 +65,8 @@ export async function guarded(key, hit, load) {
   return hit ? short(p, hit.v) : probe ? short(p, undefined, true) : p;
 }
 
-/** Cho /healthz: ok = tra loi binh thuong, slow = dang cho tra loi, down = dang nghi / tham do. */
+/** Cho /healthz: ok = tra loi binh thuong, slow = dang cho tra loi, down = dang nghi / tham do, refused = bao "khong ton tai" hang loat (api-gone.mjs). */
 export const apiState = () => {
   const iso = (t) => (t ? new Date(t).toISOString() : null);
-  return { state: down() ? 'down' : slow || failing.size ? 'slow' : 'ok', downSince: iso(downSince), lastOk: iso(lastOk), lastFail: iso(lastFail), lastError: lastError || null, inflight: inflight.size };
+  return { state: down() ? 'down' : refused() ? 'refused' : slow || failing.size ? 'slow' : 'ok', refused: refused(), downSince: iso(downSince), lastOk: iso(lastOk), lastFail: iso(lastFail), lastError: lastError || null, inflight: inflight.size };
 };

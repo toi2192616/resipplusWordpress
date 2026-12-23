@@ -22,6 +22,15 @@ function load() {
   return map;
 }
 
+function save(m) {
+  if (!timer) timer = setTimeout(() => {
+    timer = null;
+    const old = Date.now() - MAX_AGE;
+    for (const [key, v] of m) if (!v || v.t < old) m.delete(key);
+    try { fs.writeFileSync(FILE, JSON.stringify(Object.fromEntries(m))); } catch (e) { console.warn('[project-robots]', e.message); }
+  }, 5000);
+}
+
 export function noteProjectRobots(lang, pid, noindex) {
   if (!pid || !['vi', 'en', 'ja'].includes(lang)) return;
   const m = load(), k = `${lang}:${Number(pid)}`, n = noindex ? 1 : 0, old = m.get(k);
@@ -29,12 +38,13 @@ export function noteProjectRobots(lang, pid, noindex) {
   m.delete(k); // dua len cuoi (moi nhat)
   m.set(k, { n, t: Date.now() });
   while (m.size > MAX_ENTRIES) m.delete(m.keys().next().value);
-  if (!timer) timer = setTimeout(() => {
-    timer = null;
-    const old = Date.now() - MAX_AGE;
-    for (const [key, v] of m) if (!v || v.t < old) m.delete(key);
-    try { fs.writeFileSync(FILE, JSON.stringify(Object.fromEntries(m))); } catch (e) { console.warn('[project-robots]', e.message); }
-  }, 5000);
+  save(m);
+}
+
+/** Admin loi hang loat lam trang bi ghi nham la 404 -> quen di (chua biet = giu trong sitemap; lan mo sau ghi lai). */
+export function forgetNoindex(lang, pid) {
+  const m = load(), k = `${lang}:${Number(pid)}`;
+  if (m.get(k)?.n === 1) { m.delete(k); save(m); }
 }
 
 /** true = trang dang noindex (da thay trong 7 ngay), false = index, null = chua biet. */

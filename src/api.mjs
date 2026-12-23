@@ -1,8 +1,11 @@
 // Client goi cung API .NET voi theme WordPress Resi (inc/api-client.php). Cache TTL trong bo nho, gop request trung nhau,
-// tra ban cu (stale) khi API loi. Backend tra 302 -> trang dang nhap khi ban ghi KHONG ton tai: coi la "khong co" (null).
+// tra ban cu (stale) khi API loi. Ban ghi KHONG ton tai -> null: backend hien tra 302 -> trang dang nhap, ban sau se tra 404 (hieu ca hai).
+// Hang loat dia chi cung bao "khong ton tai" = Admin loi, khong phai bi go -> src/api-gone.mjs.
 // Admin cham / treo: cho ngan roi tra ban cu, nghi goi, tham do -> src/api-health.mjs.
 import { ADMIN, junkAlias } from './util.mjs';
 import { guarded, checkStatus } from './api-health.mjs';
+import { missing, works } from './api-gone.mjs';
+import { forgetNoindex } from './project-robots.mjs';
 
 // Cache LRU (12/12/2026): truoc day Map khong gioi han - moi URL/bo loc la 1 muc, khong bao gio xoa -> bot quet dia chi rac lam
 // bo nho tang toi khi sap. Gioi han ca SO MUC (PP_CACHE_MAX, mac dinh 3000) lan DUNG LUONG (PP_CACHE_MB, mac dinh 128 MB tinh theo
@@ -26,6 +29,18 @@ function cachePut(key, t, v, n) {
     const k = cache.keys().next().value;
     cacheBytes -= cache.get(k).n;
     cache.delete(k);
+  }
+}
+function cacheDrop(key) {
+  const e = cache.get(key);
+  if (e) { cacheBytes -= e.n; cache.delete(key); }
+}
+/** Tra lai ban luu bi ghi null trong luc Admin loi hang loat; bo ca ghi chu "trang 404" cua toa nha (sitemap dang loai URL do). */
+function undoMissing(list) {
+  for (const [k, old] of list) {
+    if (old) cachePut(k, old.t, old.v, old.n); else cacheDrop(k);
+    const m = /\/(vi|en|ja)\/Project\/Detail\?id=(\d+)$/.exec(k);
+    if (m) forgetNoindex(m[1], m[2]);
   }
 }
 /** Cho /healthz. */
@@ -54,13 +69,17 @@ async function call(url, init, ttl, timeout = 15000) {
     const timer = setTimeout(() => ctrl.abort(), timeout); // tinh ca luc doc noi dung: Admin treo giua chung cung bi cat
     try {
       const r = await fetch(url, { ...init, redirect: 'manual', signal: ctrl.signal, headers: { Accept: 'application/json', 'User-Agent': UA, ...(init?.headers || {}) } });
-      if (r.status >= 300 && r.status < 400) {
+      if ((r.status >= 300 && r.status < 400) || r.status === 404 || r.status === 410) {
+        r.body?.cancel().catch(() => {});
         if (threwError(url, r, hit)) throw Object.assign(new Error(`HTTP ${r.status} /Error`), { answered: true });
+        const undo = missing(key, url, hit);
+        if (undo) { undoMissing(undo); throw Object.assign(new Error(`HTTP ${r.status} hang loat`), { answered: true }); }
         cachePut(key, now, null, key.length + 16); return null; // khong ton tai
       }
       checkStatus(r);
       const text = (await r.text()).replace(ICON_B64, '"$1":""');
       const v = JSON.parse(text);
+      works(url);
       cachePut(key, now, v, key.length + text.length);
       return v;
     } finally { clearTimeout(timer); }
