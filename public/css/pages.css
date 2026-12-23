@@ -313,6 +313,9 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 .el__list img, .el__ph { flex: none; width: 96px; height: 72px; border-radius: var(--r-sm); object-fit: cover; background: var(--paper-2); }
 .el__lx { display: grid; gap: 3px; min-width: 0; }
 .el__lt { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.el__lp { font-size: .875rem; font-weight: 600; color: var(--brass); }
+.el__note { margin-top: 6px; font-size: .875rem; color: var(--ink-2); line-height: 1.5; }
+.el__near + .el__more { margin-top: clamp(32px, 5vw, 56px); }
 .el__ls { font-size: .8125rem; color: var(--ink-2); line-height: 1.4; overflow-wrap: anywhere; }
 @media (max-width: 1024px) {
   .el__grid { grid-template-columns: 1fr; }

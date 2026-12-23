@@ -2,32 +2,38 @@
 // VI SAO: ~35 URL kieu nay co backlink (Ahrefs: /vi/easy-living/24, /355, /406...) va tung co tu khoa xep hang ("japanese hair salon",
 // "camelia lounge hanoi") -> thieu route la mat backlink. API {lang}/EasyLiving/_Detail?id= -> { detail, anotherLocationList, detailMarker };
 // id khong ton tai -> backend 302 ve trang dang nhap (apiGet tra null) -> 404.
-import { esc, img, stripHtml, clip } from '../util.mjs';
+import { esc, img, stripHtml, clip, usd, fmtDist } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, ORIGIN } from '../seo.mjs';
 import { apiGet } from '../api.mjs';
 import { cleanHtml } from '../html-clean.mjs';
-import { unavailableBody } from '../page-parts.mjs';
+import { unavailableBody, num } from '../page-parts.mjs';
+import { index, projectPath } from '../apt-index.mjs';
+import { projectNoindex } from '../project-robots.mjs';
+import { latinName } from '../seo-auto.mjs';
+import { placeType, placeHours, placeTitle, relatedPlaces, buildingsNear, inHanoi } from '../place-parts.mjs';
 
-// Loai dia diem: API tra ten TIENG VIET kem so thu tu ("14.Khách sạn") o ca 3 ngon ngu -> dich cac loai pho bien, loai la giu nguyen.
-const TYPES = {
-  'Nhà hàng': ['Restaurant', 'レストラン'], 'Nhà hàng + Bar': ['Restaurant & bar', 'レストラン・バー'], 'Quán cafe': ['Café', 'カフェ'],
-  'Tiệm giặt là': ['Laundry', 'クリーニング店'], 'Khách sạn': ['Hotel', 'ホテル'], 'Siêu thị': ['Supermarket', 'スーパーマーケット'],
-  'Chợ': ['Market', '市場'], 'Bệnh viện': ['Hospital', '病院'], 'Phòng khám': ['Clinic', 'クリニック'], 'Trường học': ['School', '学校'],
-  'Spa': ['Spa', 'スパ'], 'Salon tóc': ['Hair salon', 'ヘアサロン'], 'Ngân hàng': ['Bank', '銀行'], 'Bar': ['Bar', 'バー'],
-  'Shop nhỏ': ['Small shop', '小さなお店'],
-};
-// 13/12: so loai Easy living KHAC bang FACILITY cua "Quanh toa nha" (5 = Shop nho, khong phai truong hoc) -> khong dung FACILITY.
-// detailMarker.title cua API da dich san ("Hotel", "ホテル", "Small shop") -> uu tien cho dia diem chinh; cac dia diem khac dung bang tren.
-const typeOf = (d, lang) => {
-  const vi = String(d?.typeDisp || '').replace(/^\s*\d+\s*[.\-)]\s*/, '').trim();
-  if (!vi || lang === 'vi') return vi;
-  const tr = TYPES[vi];
-  return tr ? tr[lang === 'en' ? 0 : 1] : vi;
-};
 const district = (s) => String(s || '').replace(/^\s*\d+\s*-\s*/, '').trim();
 const telHref = (s) => String(s || '').replace(/[^\d+]/g, '');
+
+/** Khoi "Can ho gan {dia diem}" (23/12/2026): toi da 6 toa co can trong trong 1,5 km, lay tu chi muc can, khong goi API them. Khong co toa nao -> ''. */
+function nearHtml(lang, name, list) {
+  if (!list.length) return '';
+  const t = tFor(lang);
+  return `<section class="el__more el__near" aria-labelledby="el-near">
+      <h2 class="el__h2" id="el-near">${esc(t(`Căn hộ cho thuê gần ${name}`, `Homes near ${name}`, '近くの賃貸アパート'))}</h2>
+      <p class="el__note">${t('Các tòa nhà đang có căn trống trong 1,5 km. Khoảng cách tính theo đường chim bay.', 'Buildings with homes available within 1.5 km. Distances are in a straight line.', '1.5km以内で空室のある建物です。距離は直線距離で表示しております。')}</p>
+      <ul class="el__list">${list.map((b) => {
+        const from = b.max > b.min, p = b.min ? `${from && lang !== 'ja' ? t('từ ', 'from ', '') : ''}${usd(b.min)}${from && lang === 'ja' ? '〜' : ''}${t('/tháng', '/month', '/月')}` : t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせください');
+        return `<li><a href="${esc(b.href)}">
+        ${b.photo ? `<img src="${esc(b.photo)}" alt="" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
+        <span class="el__lx"><span class="el__lt">${esc(latinName(b.project, lang))}</span>
+        <span class="el__ls num">${fmtDist(Math.max(b.km, 0.01), lang)} · ${t(`${num(b.n, lang)} căn trống`, `${num(b.n, lang)} ${b.n === 1 ? 'home' : 'homes'} available`, `空室${num(b.n, lang)}件`)}</span>
+        <span class="el__lp num">${p}</span></span></a></li>`;
+      }).join('')}</ul>
+    </section>`;
+}
 
 export default async function easyLiving({ lang, params }) {
   const t = tFor(lang), p = paths(lang);
@@ -39,8 +45,7 @@ export default async function easyLiving({ lang, params }) {
   const d = r?.detail;
   if (!d?.name) return (await import('./notfound.mjs')).default({ lang });
 
-  const markerType = lang !== 'vi' ? String(r.detailMarker?.title || '').trim() : '';
-  const type = markerType || typeOf(d, lang);
+  const type = placeType(d, lang);
   const name = String(d.name).trim();
   const canonical = p.easyLiving(id);
   const alts = { vi: paths('vi').easyLiving(id), en: paths('en').easyLiving(id), ja: paths('ja').easyLiving(id) };
@@ -51,16 +56,18 @@ export default async function easyLiving({ lang, params }) {
   const descHtml = !d.description ? '' : String(d.description).includes('<') ? cleanHtml(d.description)
     : String(d.description).trim().split(/\n\s*\n/).map((para) => `<p>${esc(para.trim()).replace(/\n/g, '<br>')}</p>`).join('');
   const lat = Number(d.locationLat), lng = Number(d.locationLng);
-  const hasGeo = Number.isFinite(lat) && Number.isFinite(lng) && lat && lng;
+  // Dia diem ghi o Ha Noi ma toa do o ngoai Ha Noi = Admin go nham (vd 211: vi do 22.87) -> khong ve ban do sai, chi duong theo dia chi.
+  const hasGeo = !!lat && !!lng && (inHanoi(lat, lng) || !/^h(à|a) n(ộ|o)i$/i.test(district(d.provinceName)));
   const dirHref = hasGeo ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : (d.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, d.address].join(', '))}` : '');
-  const hours = [d.openTime, d.closeTime].map((x) => String(x || '').trim()).filter(Boolean).join(' – ');
+  const hours = placeHours(d, lang);
   // Admin: "005 - Quận Cầu Giấy", "01 - Hà Nội" -> bo ma so. Trang EN/JA: bo ten quan tieng Viet, "Hà Nội" -> Hanoi / ハノイ.
   const prov = district(d.provinceName);
   const provT = /^h(à|a) n(ộ|o)i$/i.test(prov) ? (lang === 'en' ? 'Hanoi' : lang === 'ja' ? 'ハノイ' : prov) : prov;
-  const where = [d.address, lang === 'vi' ? district(d.districtName) : '', provT].map((x) => String(x || '').trim()).filter(Boolean).join(', ');
+  const where = [latinName(d.address, lang), lang === 'vi' ? district(d.districtName) : '', provT].map((x) => String(x || '').trim()).filter(Boolean).join(', ');
   const site = /^https?:\/\//i.test(String(d.website || '')) ? String(d.website).trim() : '';
   const fb = /^https?:\/\//i.test(String(d.facebook || '')) ? String(d.facebook).trim() : '';
-  const others = (r.anotherLocationList || []).filter((x) => x?.id && x.name && x.id !== id).slice(0, 20); // web chinh: toi da 20
+  const others = relatedPlaces(d, r.anotherLocationList, lang);
+  const near = buildingsNear(index()?.items, lat, lng, (u) => (projectNoindex(lang, u.pid) === true ? '' : projectPath(u, lang)));
   // Ban do vi tri (web chinh: Google Maps nhung theo toa do). Iframe ~500 KB -> chi gan khi cuon toi gan, sau "load" (site.js [data-gmap]).
   const mapSrc = hasGeo ? `https://www.google.com/maps?q=${lat},${lng}&z=16&hl=${lang}&output=embed` : '';
 
@@ -92,14 +99,15 @@ export default async function easyLiving({ lang, params }) {
         ${mapSrc ? `<div class="el__map" data-gmap="${esc(mapSrc)}" data-gmap-title="${esc(name)}"><a href="${esc(dirHref)}" target="_blank" rel="noopener">${t('Xem trên Google Maps', 'View on Google Maps', 'Googleマップで見る')}</a></div>` : ''}
       </aside>
     </div>
+    ${nearHtml(lang, name, near)}
     ${others.length ? `<section class="el__more" aria-labelledby="el-more">
       <h2 class="el__h2" id="el-more">${t('Mọi người cũng tìm kiếm', 'People also look for', 'こちらもよく見られています')}</h2>
       <ul class="el__list">${others.map((x) => {
         const ph = (x.photoList || []).find((u) => typeof u === 'string' && u.trim());
         return `<li><a href="${esc(p.easyLiving(x.id))}">
         ${ph ? `<img src="${esc(img(ph))}" alt="" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
-        <span class="el__lx"><span class="el__lt">${esc(x.name)}</span>
-        <span class="el__ls">${esc([typeOf(x, lang), x.address].filter(Boolean).join(' · '))}</span></span></a></li>`;
+        <span class="el__lx"><span class="el__lt">${esc(latinName(x.name, lang))}</span>
+        <span class="el__ls">${esc([placeType(x, lang), latinName(x.address, lang)].filter(Boolean).join(' · '))}</span></span></a></li>`;
       }).join('')}</ul>
     </section>` : ''}
   </article>
@@ -112,7 +120,7 @@ export default async function easyLiving({ lang, params }) {
     ...(hasGeo ? { geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng } } : {}),
   };
   const html = await layout({
-    lang, title: type ? `${name} - ${type}` : name, desc, canonical, alts, robots: ROBOTS_INDEX, image: photos[0] || '',
+    lang, title: placeTitle(lang, { name, address: d.address, hours }), desc, canonical, alts, robots: ROBOTS_INDEX, image: photos[0] || '',
     nav: '', body, css: ['pages.css'], bodyClass: 'pg-easyliving', jsonld: [ld, ldBreadcrumb(crumbs)],
   });
   return { html };

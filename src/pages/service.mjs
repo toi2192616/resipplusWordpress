@@ -198,10 +198,16 @@ function body4(lang, L, list, termsHref) {
 }
 
 function owner1(lang, L, p) {
+  // 23/12/2026: link ngu canh toi bai #286 (alias tung ngon ngu theo API, bai Nhat dung chung alias voi bai Anh).
+  const guide = lang === 'vi'
+    ? `Khai báo tạm trú cho khách, thuế cho thuê nhà năm 2026 và các điều khoản nên có trong hợp đồng được trình bày trong bài <a href="${p.blog('cho-nguoi-nuoc-ngoai-thue-can-ho-tai-ha-noi-chu-nha-can-lam-gi', 286)}">Cho người nước ngoài thuê căn hộ tại Hà Nội: chủ nhà cần làm gì?</a>`
+    : lang === 'en'
+      ? `If you are a foreign owner, our guide to <a href="${p.blog('renting-out-your-apartment-in-hanoi-as-a-foreign-owner', 286)}">renting out your apartment in Hanoi</a> covers the ward notice, the 2026 tax rules and sending the rent home.`
+      : `人民委員会への届出、2026年の税金、日本への送金につきましては、<a href="${p.blog('renting-out-your-apartment-in-hanoi-as-a-foreign-owner', 286)}">外国人オーナー様の手続きと税金</a>の記事で詳しくご案内しております。`;
   const qa = [
     [L('Làm sao để đảm bảo chất lượng căn hộ sau thời gian thuê?'), `<p>${esc(L('Ngay khi nhận bàn giao căn hộ, Property Plus tiến hành xử lý căn hộ chuẩn kỹ thuật đầu vào từ hệ thống điện, nước, điều hòa, máy móc trang thiết bị đến tường sàn... Hơn nữa, lịch bảo dưỡng định kì giúp duy trì chất lượng căn hộ, tránh tình trạng xuống cấp, hỏng hóc sau thời gian thuê.'))}</p><p>${esc(L('Cùng với đó, căn hộ của bạn sẽ luôn được vệ sinh hàng tuần bởi đội ngũ dọn phòng tiêu chuẩn 05 sao.'))}</p><p>${esc(L('Sử dụng dịch vụ của Property Plus, bạn sẽ hoàn toàn yên tâm rằng căn hộ của mình luôn ở trình trạng tốt nhất.'))}</p>`],
     [L('Giá cho thuê bao nhiêu là hợp lý?'), `<p>${esc(L('Dựa trên việc phân tích vị trí dự án, nội thất và loại hình căn hộ, Property Plus sẽ tư vấn cho chủ nhà mức giá thuê tốt nhất phù hợp với ngân sách khách hàng.'))}</p>`],
-    [L('Các thủ tục hành chính, thuế khi cho thuê?'), `<p>${esc(L('Các vấn đề hành chính sẽ không còn là mối bận tâm, vì Property Plus sẽ hỗ trợ'))}${lang === 'ja' ? '：' : ':'}</p><ul class="ticks">${[L('Đăng ký thủ tục làm đăng ký kinh doanh, kê khai và nộp thuế'), L('Thanh toán đúng hạn tiền thuê nhà và mọi chi phí phát sinh với ban quản lý tòa nhà và nhà cung cấp'), L('Làm việc với cơ quan chức năng để hoàn thiện các thủ tục nhập cảnh, đăng kí tạm trú')].map((s) => `<li>${icon.check}<span>${esc(s)}</span></li>`).join('')}</ul>`],
+    [L('Các thủ tục hành chính, thuế khi cho thuê?'), `<p>${esc(L('Các vấn đề hành chính sẽ không còn là mối bận tâm, vì Property Plus sẽ hỗ trợ'))}${lang === 'ja' ? '：' : ':'}</p><ul class="ticks">${[L('Đăng ký thủ tục làm đăng ký kinh doanh, kê khai và nộp thuế'), L('Thanh toán đúng hạn tiền thuê nhà và mọi chi phí phát sinh với ban quản lý tòa nhà và nhà cung cấp'), L('Làm việc với cơ quan chức năng để hoàn thiện các thủ tục nhập cảnh, đăng kí tạm trú')].map((s) => `<li>${icon.check}<span>${esc(s)}</span></li>`).join('')}</ul><p>${guide}</p>`],
     [L('Làm sao để khách gia hạn hợp đồng?'), `<p>${esc(L('Với việc cung cấp giải pháp toàn diện phục vụ nhu cầu khách hàng, chúng tôi tự tin khả năng gia hạn hợp đồng của khách hàng là cao nhất, giúp ổn định thời gian thuê với chủ nhà.'))}</p>`],
   ];
   const t = tFor(lang);

@@ -17,7 +17,7 @@ import { unitView } from './finder-query.mjs';
 /** Thu tu uu tien khi hien (Loi, 8/12/2026) + ten VI/JA cho cau gioi thieu. Du an khac xep sau theo so can.
  *  Danh sach nay KHONG quyet dinh du an nao len trang - nut tich o Admin quyet dinh. */
 const KNOWN = [
-  { pid: 1, vi: 'Vinhomes Metropolis', ja: 'ヴィンホームズ・メトロポリス' },
+  { pid: 1, vi: 'Vinhomes Metropolis', ja: 'ビンホームズ・メトロポリス' },
   { pid: 82, vi: 'Starlake Tây Hồ Tây', ja: 'スターレイク・タイホータイ' },
   { pid: 3, vi: 'Times City', ja: 'タイムズシティ' },
   { pid: 15, vi: 'Ciputra', ja: 'シプトラ' },
