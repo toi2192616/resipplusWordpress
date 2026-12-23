@@ -31,7 +31,7 @@ const admin = (q, s) => { s.writeHead(200, { 'Content-Type': 'application/json' 
 before(async () => {
   site = await testSite(admin, { PP_INDEX: '' });
   const viFallback = Object.fromEntries(items.map((x) => [x.pid, `cho-thue-can-ho/ha-noi/quan-x/toa-${x.pid}/${x.id}`]));
-  fs.writeFileSync(path.join(site.data, 'building-directory.json'), JSON.stringify({ vi: [], en: [], ja: [[80, 'ロッテ レジデンス ハノイ']] }));
+  fs.writeFileSync(path.join(site.data, 'building-directory.json'), JSON.stringify({ vi: [], en: [[1009, 'Eastin Hotel & Residences Hanoi']], ja: [[80, 'ロッテ レジデンス ハノイ'], [904, 'Hotel 123'], [689, 'NESTA Apartment']] }));
   fs.writeFileSync(path.join(site.data, 'apt-index.json'), JSON.stringify({ built: Date.now(), total: items.length, items, viFallback, jaPath: { 1: 'x' }, smPath: { vi: {}, en: {}, ja: {} } }));
   await site.start();
 });
@@ -58,6 +58,13 @@ test('so nha phai khop nguyen so; ten bat dau bang chu da go dung truoc', async 
 test('ten cu ra toa dang mang ten moi va ghi ten cu trong ngoac', async () => {
   const a = await api('eastin'); assert.deepEqual(a.ids, [1009]); assert.match(text(a.html), /Movenpick Living West Hanoi \( ?Eastin ?\)/);
   assert.deepEqual((await api('peace green')).ids, [21]); assert.deepEqual((await api('lotte center hanoi')).ids, [80]);
+  assert.ok((await api('west lake')).ids.includes(45)); // Elegant Suites Westlake
+});
+
+test('ten o ngon ngu khac van ra toa, ten bi dich sai khong hien ra; so nha va so ngo viet kieu nao cung ra cung toa', async () => {
+  for (const l of ['vi', 'en', 'ja']) { const a = await api('hotel 123', l); assert.deepEqual(a.ids, [904], l); assert.doesNotMatch(a.html, /Hotel/); }
+  assert.match(text((await api('ロッテ', 'ja')).html), /Lotte The Residence Hanoi \( ?ロッテ/);
+  for (const q of ['12/376', '12 376', 'so 12 ngo 376', 'số 12 ngõ 376 bưởi', '12/376 bưởi']) assert.deepEqual((await api(q)).ids, [901], q);
 });
 
 test('quan dung ten nam tren, toi da 8 dong, co dong xem tat ca', async () => {

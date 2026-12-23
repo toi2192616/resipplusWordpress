@@ -44,15 +44,21 @@ const adjacent = (toks, i, seq) => seq.some((w, j) => w === toks[i]
   && ((i + 1 < toks.length && seq[j + 1] !== undefined && hit(seq[j + 1], toks[i + 1], part(toks, i + 1))) || (i > 0 && seq[j - 1] === toks[i - 1])));
 
 // ---------- Danh sach toa nha (dung 1 lan cho moi ban chi muc)
-let jaNames = null; // ten tieng Nhat cua toa (chi de khop khi khach go chu Nhat)
-function japanese() {
-  if (jaNames) return jaNames;
-  jaNames = new Map();
+// Ten toa o ban Viet / Anh / Nhat trong back4resi khac ten dang dung: van khop khi khach go. Ten chu Nhat thi ghi trong ngoac;
+// ten Latinh thi khop im lang (quiet) vi nhieu ten bi may dich sai ("Hotel 123", "December 36 Dao Tan Apt"), khong dua ra cho khach thay.
+let otherNames = null;
+function others() {
+  if (otherNames) return otherNames;
+  otherNames = new Map();
   try {
     const f = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'building-directory.json');
-    for (const r of JSON.parse(fs.readFileSync(f, 'utf8')).ja || []) if (/[\u3041-\u30ff\u4e00-\u9fff]/.test(r[1])) jaNames.set(Number(r[0]), String(r[1]).replace(/\s+/g, ' ').trim());
+    const d = JSON.parse(fs.readFileSync(f, 'utf8'));
+    for (const l of ['ja', 'vi', 'en']) for (const r of d[l] || []) {
+      const id = Number(r[0]), text = String(r[1] || '').replace(/\s+/g, ' ').trim(), list = otherNames.get(id) || [];
+      if (text && !list.some((a) => a.text === text)) otherNames.set(id, [...list, { text, quiet: !/[\u3041-\u30ff\u4e00-\u9fff]/.test(text) }]);
+    }
   } catch (e) { console.warn('[search]', e.message); }
-  return jaNames;
+  return otherNames;
 }
 let memo = { built: 0, list: [] };
 function buildings() {
@@ -64,8 +70,9 @@ function buildings() {
     if (!x.dslug) continue;
     let b = by.get(x.pid);
     if (!b) {
-      const name = String(x.project || '').replace(/\s+/g, ' ').trim(), addr = String(x.addr || '').trim(), aka = [...(OLD_NAMES[x.pid] || []), japanese().get(x.pid)].filter(Boolean);
-      by.set(x.pid, b = { x, name, addr, aka: aka.map((a) => ({ text: a, w: words(a) })), nw: words(name), aw: words(addr), as: addr.split(',').map(words), n: 0, min: 0 });
+      const name = String(x.project || '').replace(/\s+/g, ' ').trim(), addr = String(x.addr || '').trim(), nw = words(name);
+      const aka = [...(OLD_NAMES[x.pid] || []).map((text) => ({ text })), ...(others().get(x.pid) || [])].map((a) => ({ ...a, w: words(a.text) })).filter((a) => a.w.join(' ') !== nw.join(' '));
+      by.set(x.pid, b = { x, name, addr, aka, nw, aw: words(addr), as: addr.split(',').map(words), n: 0, min: 0 });
     }
     b.n++; if (x.price && (!b.min || x.price < b.min)) b.min = x.price;
   }
@@ -78,15 +85,15 @@ export function findBuildings(q, list = buildings() || []) {
   const typed = tokens(q), raw = typed.map((x) => x.k), isNoise = typed.map((x) => x.noise);
   if (!raw.length) return { rows: [], toks: [] };
   const aliasOf = (b, toks, loose) => b.aka.find((a) => all(toks, [...a.w, ...b.aw], loose) && toks.some((k, i) => a.w.some((w) => hit(w, k, part(toks, i, loose)))));
-  const run = (toks, { loose = false, ok = () => true } = {}) => {
+  const run = (toks, { loose = false, ok = () => true } = {}) => { // ok(cac chuoi tu): dieu kien them cho tu chi loai duong
     if (!toks.length) return [];
     const out = [];
     for (const b of list) {
-      const direct = all(toks, [...b.nw, ...b.aw], loose) && ok(b, toks), aka = direct ? null : aliasOf(b, toks, loose);
-      if (!direct && !aka) continue;
+      const direct = all(toks, [...b.nw, ...b.aw], loose), aka = direct ? null : aliasOf(b, toks, loose);
+      if ((!direct && !aka) || !ok([aka ? aka.w : b.nw, ...b.as])) continue;
       const inName = all(toks, b.nw, loose), first = (seq) => seq.length > 0 && hit(seq[0], toks[0], part(toks, 0, loose));
       const aw = b.aw[0] === 'so' ? b.aw.slice(1) : b.aw;
-      out.push({ b, aka: aka?.text || '', r: (inName && first(b.nw)) || (aka && first(aka.w)) ? 0 : inName || aka ? 1 : first(aw) ? 2 : 3 });
+      out.push({ b, aka: aka && !aka.quiet ? aka.text : '', r: (inName && first(b.nw)) || (aka && first(aka.w)) ? 0 : inName || aka ? 1 : first(aw) ? 2 : 3 });
     }
     return out.sort((a, c) => a.r - c.r || c.b.n - a.b.n || a.b.name.localeCompare(c.b.name, 'en'));
   };
@@ -97,7 +104,7 @@ export function findBuildings(q, list = buildings() || []) {
   let toks = base, rows = [];
   if (!noisy.length || !plain.length) rows = run(base);
   else {
-    rows = run(base, { ok: (b) => noisy.every((i) => [b.nw, ...b.as].some((seq) => adjacent(base, i, seq))) }); // "quán thánh", "an dương"
+    rows = run(base, { ok: (seqs) => noisy.every((i) => seqs.some((seq) => adjacent(base, i, seq))) }); // "quán thánh", "an dương"
     if (!rows.length) rows = run(toks = plain); // "quận ba đình", "đường thanh niên"
   }
   if (!rows.length) {
@@ -105,11 +112,16 @@ export function findBuildings(q, list = buildings() || []) {
     toks = words(bare);
     rows = toks.length || bare === left ? run(toks, { loose: true }) // "chung cư vinhome skylake"
       : list.map((b) => ({ b, aka: '', r: 3 })).sort((a, c) => c.b.n - a.b.n); // chi go "căn hộ Hà Nội": moi toa
-  } // "chung cư vinhome skylake"
+  }
   // "Vinhomes Metropolis tòa M2", "... căn 1203": bo dan tu cuoi, con it nhat 2 tu va phai khop trong TEN toa (dia chi thi khong noi long).
   for (let n = plain.length - 1; !rows.length && n >= 2; n--) rows = run(toks = plain.slice(0, n)).filter((r) => r.r < 2);
-  if (!rows.length) { // viet lien / viet tach: "westlake", "d capitale", "times city"
-    const flat = words(q).join('');
+  const flat = words(q).join('');
+  if (rows.length && raw.length > 1 && flat.length > 5 && !/\d/.test(flat)) { // "west lake" ra ca "Westlake Residence"
+    const had = new Set(rows.map((r) => r.b));
+    for (const b of list) if (!had.has(b)) { const at = b.nw.join('').indexOf(flat); if (at >= 0) rows.push({ b, aka: '', r: at ? 1 : 0 }); }
+    if (rows.length > had.size) rows.sort((a, c) => a.r - c.r || c.b.n - a.b.n || a.b.name.localeCompare(c.b.name, 'en'));
+  }
+  if (!rows.length) { // viet lien / viet tach: "westlake", "d capitale"
     if (flat.length >= 4 && /\p{L}/u.test(flat)) { toks = []; rows = list.filter((b) => b.nw.join('').includes(flat)).map((b) => ({ b, aka: '', r: 1 })).sort((a, c) => c.b.n - a.b.n); }
     if (!rows.length && flat.length >= 3 && /[\u3041-\u30ff\u4e00-\u9fff]/.test(flat)) { toks = []; rows = list.map((b) => ({ b, aka: b.aka.find((a) => a.w.join('').includes(flat))?.text || '', r: 1 })).filter((x) => x.aka); }
   }
