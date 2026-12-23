@@ -17,6 +17,7 @@ const GTM = arg('gtm', 'GTM-WRVHCF8Q');
 const PACE = Number(arg('pace', '1000'));
 const MIN_URLS = Number(arg('min-urls', '2000'));
 const ORIGIN = 'https://propertyplus.com.vn';
+const ADMIN = 'https://admin.propertyplus.com.vn';
 const LOCAL = !BASE.startsWith(ORIGIN);
 const TEST = process.argv.includes('--test-server');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36 pp-golive-check';
@@ -28,13 +29,13 @@ const ok = (cond, msg) => { if (!cond) fails++; console.log((cond ? 'OK   ' : 'L
 const warn = (cond, msg) => { if (!cond) warns++; console.log((cond ? 'OK   ' : 'CHU Y ') + msg); return cond; };
 
 /** GET khong theo redirect. url tuyet doi hoac duong dan (noi vao BASE). host = ghi de Host (thu www tren may). */
-async function get(u, { host } = {}) {
+async function get(u, { host, accept } = {}) {
   await sleep(PACE);
   const url = new URL(/^https?:/.test(u) ? u : BASE + u);
   const lib = url.protocol === 'https:' ? https : http;
   const t0 = Date.now();
   return new Promise((resolve) => {
-    const req = lib.request(url, { method: 'GET', headers: { 'User-Agent': UA, Accept: 'text/html,*/*', ...(host ? { Host: host } : {}) }, timeout: 60000 }, (res) => {
+    const req = lib.request(url, { method: 'GET', headers: { 'User-Agent': UA, Accept: accept || 'text/html,*/*', ...(host ? { Host: host } : {}) }, timeout: 60000 }, (res) => {
       let ttfb = Date.now() - t0; const chunks = [];
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => resolve({ s: res.statusCode, h: res.headers, b: Buffer.concat(chunks).toString('utf8'), ttfb }));
@@ -101,6 +102,18 @@ ok(pages['/vi/lien-he'].b.includes('0866 923 923'), '/vi/lien-he co so CSKH 0866
 {
   const b = pages['/vi/ve-chung-toi'].b;
   ok(b.includes('Hơn 15 năm') && b.includes('Daewoo') && b.includes('Giám đốc Sales &amp; Marketing') && !/Janadeco/i.test(b), '/vi/ve-chung-toi tieu su moi (15 nam, Daewoo, bo Janadeco)');
+}
+
+// 4b. Du lieu tu Admin (23/12/2026): sang 23/12 Publish backend ma chua chay file .sql them cot -> GetIndexProvince tra /Error, 3 trang Ha Noi van 200
+//     nhung mat tieu de + bai viet, khong muc nao o tren bao loi. Kiem ca trang (tieu de mac dinh) lan API (3xx = Admin loi hoac bat dang nhap).
+for (const [p, md] of [['/vi/cho-thue-can-ho/ha-noi', 'Tìm căn hộ cho thuê'], ['/en/rental-apartment/ha-noi', 'Find apartments for rent'], ['/ja/rental-apartment/ha-noi', '賃貸アパートを探す']]) {
+  const r = await get(p); const ti = attr(r.b, /<title>([^<]*)/i);
+  ok(r.s === 200 && ti && !ti.startsWith(md), `${p} tieu de tu Admin: ${ti || r.s}`);
+}
+for (const p of ['/vi/Home/GetIndex', '/vi/Reference/GetIndexProvince?alias=ha-noi', '/en/Reference/GetIndexProvince?alias=ha-noi', '/ja/Reference/GetIndexProvince?alias=ha-noi',
+  '/vi/Reference/GetIndex?province=ha-noi&alias=quan-tay-ho', '/vi/Project/Detail?id=16', '/vi/Blogs/GetDetail?id=31&alias=x', '/Home/GetLogUrlSite']) {
+  const r = await get(ADMIN + p, { accept: 'application/json' });
+  ok(r.s === 200 && /^\s*\{/.test(r.b), `API ${p} ${r.s} ${r.h.location || ''}`);
 }
 
 // 5. Chuyen huong: www -> ten mien chinh, http -> https, URL cu
