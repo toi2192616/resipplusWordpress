@@ -6,7 +6,7 @@
 // -> dich cuoi. Trang biet thu da bo (410) -> bo the a, giu chu. Link khong biet chac -> giu nguyen.
 // Noi dung Admin KHONG doi (web WP dang chay van dung ban goc).
 import { paths, ABOUT } from './i18n.mjs';
-import { unitsOfProject, unitById, projectPath, aptPath, sitemapProjectPath, enSlugOf, allDistricts, index } from './apt-index.mjs';
+import { unitsOfProject, unitById, projectPath, aptPath, sitemapProjectPath, enSlugOf, allDistricts, districtCore, index } from './apt-index.mjs';
 import { getRedirectMap, redirectKey, getReference, getBlog } from './api.mjs';
 import { svcHref } from './svc-data.mjs';
 import { legacyMap } from './redirects.mjs';
@@ -34,7 +34,6 @@ const bpath = (pid, lang) => { const it = unitsOfProject(pid)[0]; return (it && 
 // (chi khi khop DUNG 1 quan; "nam-tu-liem" uu tien hon "tu-liem").
 // Alias TRANG KHU VUC cua quan (khac slug quan trong URL toa nha: "nam-tu-liem"/"hoang-mai" -> trang "quan-nam-tu-liem",
 // "hoang-mai-district"). Da do 11/11 quan x 3 ngon ngu = 200: vi "quan-{loi}", en/ja "{loi}-district".
-const districtCore = (s) => String(s || '').toLowerCase().replace(/^(quan|huyen|thi-xa)-/, '').replace(/-(district|town)$/, '');
 const landingOf = (core, lang) => `${paths(lang).province('ha-noi')}/${lang === 'vi' ? `quan-${core}` : `${core}-district`}`;
 function districtFromSlug(slug, lang) {
   const t = `-${String(slug).toLowerCase().replace(/-\d+$/, '')}-`;

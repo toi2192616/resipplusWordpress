@@ -4,7 +4,7 @@ import { esc, usd, usdRange } from './util.mjs';
 import { tFor, paths } from './i18n.mjs';
 import { icon, num, walkText, viewingForm, perMonth, noFeeText } from './page-parts.mjs';
 import { safeJson } from './seo.mjs';
-import { viSlugOf } from './apt-index.mjs';
+import { viSlugOf, districtCore } from './apt-index.mjs';
 import { getFooter } from './api.mjs';
 import { teamHtml } from './concierge.mjs';
 import { vndHtml } from './fx.mjs';
@@ -57,7 +57,6 @@ export const LINE_URL = 'https://line.me/ti/p/TAkfiXNubz';
 /** Link trang khu vuc cua quan (trang trong menu), quan khong co trong menu -> trang tim can loc quan. */
 // Slug quan trong du lieu can ho khong dong nhat voi alias menu ("hoang-mai" / "nam-tu-liem" vs "hoang-mai-district" / "quan-hoang-mai")
 // -> so theo phan loi (bo "quan-"/"huyen-"/"-district"). Truoc day lech -> link roi xuong "?district=" (trang noindex).
-const districtCore = (s) => String(s || '').toLowerCase().replace(/^(quan|huyen|thi-xa)-/, '').replace(/-(district|town)$/, '');
 export function districtHref(lang, nav, dslug) {
   if (!dslug) return paths(lang).province('ha-noi');
   const key = (lang === 'vi' ? viSlugOf(dslug) || dslug : dslug).toLowerCase();

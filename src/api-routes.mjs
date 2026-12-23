@@ -1,19 +1,16 @@
 // Endpoint JSON noi bo cho JS phia trinh duyet: ket qua tim can (fragment + ghim), danh sach yeu thich, form tu van.
-import { parseQuery, runFinder, scopeFromReference } from './finder-query.mjs';
+import { parseQuery, runFinder, landingScope } from './finder-query.mjs';
 import { index, aptPath, projectPath, districtName } from './apt-index.mjs';
 import { getReference } from './api.mjs';
-import { enSlugOf } from './apt-index.mjs';
 import { ourUnit, ourProjectPath } from './our-projects.mjs';
 import { vndText, vndOn } from './fx.mjs';
 
-/** Pham vi an cua trang khu vuc (?scope=alias), de loc tiep tren trang do khong lam rong pham vi. */
+/** Pham vi an cua trang khu vuc (?scope=alias), de loc tiep tren trang do khong lam rong pham vi. undefined = Admin khong tra loi. */
 async function scopeOf(lang, url) {
   const alias = String(url.searchParams.get('scope') || '').trim();
   if (!alias) return {};
   const ref = await getReference(lang, 'ha-noi', alias);
-  const rf = ref?.filter;
-  const dslug = rf?.district ? enSlugOf(String(ref?.dataSelected?.aliasEn || alias)) : '';
-  return scopeFromReference(rf, dslug);
+  return ref === undefined ? undefined : landingScope(ref, alias);
 }
 
 // base = duong dan trang dang xem (link phan trang). Chi nhan duong dan cung site ("/..."), khong nhan "//host", "javascript:"...
@@ -22,10 +19,11 @@ const sameSitePath = (b) => { b = String(b || ''); return /^\/(?![/\\])[^\s<>"']
 async function finder({ url, lang }) {
   const f = parseQuery(Object.fromEntries(url.searchParams));
   const scope = await scopeOf(lang, url);
+  if (!scope) return { status: 502, json: { error: 'upstream' } }; // thieu pham vi thi bao loi, khong liet ke ca Ha Noi
   const r = await runFinder(lang, f, scope);
   if (!r.ok) return { status: 502, json: { error: 'upstream' } };
   const view = await import('./finder-view.mjs');
-  return { json: { total: r.total, buildings: r.buildings, page: r.page, pages: r.pages, html: view.resultsHtml(lang, f, r, sameSitePath(url.searchParams.get('base'))), summary: view.summaryText(lang, f, r), pins: r.pagePins || r.pins } };
+  return { json: { total: r.total, buildings: r.buildings, page: r.page, pages: r.pages, html: view.resultsHtml(lang, f, r, sameSitePath(url.searchParams.get('base')), Object.keys(scope).length > 0), summary: view.summaryText(lang, f, r), pins: r.pagePins || r.pins } };
 }
 
 /** Thong tin gon cua cac can trong danh sach yeu thich (localStorage, id can). */

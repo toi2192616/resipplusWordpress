@@ -6,13 +6,12 @@ import { esc, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, ROOT } from '../i18n.mjs';
 import { layout, siteFooter } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, ldModified, crumbsHtml, safeJson } from '../seo.mjs';
-import { parseQuery, runFinder, scopeFromReference, hasUserFilter, districtCounts } from '../finder-query.mjs';
+import { parseQuery, runFinder, landingScope, onlyDistrict, hasUserFilter, districtCounts } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
 import { landingModel } from '../models.mjs';
 import { noteHubTitle } from '../hub-title.mjs';
 import { districtFaq } from '../faq.mjs';
 import { index as aptIndex, districtName as dName } from '../apt-index.mjs';
-import { enSlugOf, viSlugOf } from '../apt-index.mjs';
 import { getNav } from '../menu.mjs';
 import { districtHref as distHref } from '../detail-parts.mjs';
 import { cleanHtml, structureArticle } from '../html-clean.mjs';
@@ -21,7 +20,7 @@ import { icon, unavailableBody } from '../page-parts.mjs';
 import { HANOI } from '../api.mjs';
 import { LIGHT } from '../theme.mjs';
 import { vndOn, fxNote } from '../fx.mjs';
-import { filterItems } from '../apt-index.mjs';
+import { inScope } from '../apt-index.mjs';
 import { bedRows, districtRows, groupStats, priceTableHtml, rentId, PAGE_IDS } from '../price-table.mjs';
 import { wrongLang } from '../detail-parts.mjs';
 import { priorityIn, priorityHtml } from '../priority-buildings.mjs';
@@ -42,10 +41,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     ds = land.ds || {};
     rf = land.filter;
     base = params.alias ? p.landing(params.province, encAlias(params.alias)) : p.province(params.province);
-    if (params.alias) {
-      const dslug = rf?.district ? enSlugOf(String(ds.aliasEn || params.alias).trim().toLowerCase()) : '';
-      scope = scopeFromReference(rf, dslug);
-    }
+    if (params.alias) scope = landingScope({ filter: rf, dataSelected: ds }, params.alias);
   }
 
   // ?paged=N (link cu) -> /page/N
@@ -84,8 +80,12 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const desc = pg ? pageDescription(lang, { name: h1Main, page: pg, pages: r.pages, total: r.total, buildings: r.buildings }) : desc0;
   // Bai tin noi bo/video Admin luu chung bang voi trang dich (loai 90-92: "silent-connection", JA "12345"...) ma chua co bai viet that
   // (< 200 ky tu) -> noindex du Admin de isIndex = true (giong theme WP inc/landing-hygiene.php, 20/11/2026). Viet bai >= 200 ky tu -> tu index lai.
-  const newsShell = Number(ds?.loai) >= 90 && stripHtml(`${ds?.content || ''} ${ds?.description || ''}`).replace(/\s+/g, ' ').trim().length < 200;
-  const robots = filtered || ds?.isIndex === false || newsShell ? ROBOTS_NOINDEX : ROBOTS_INDEX;
+  const noArticle = stripHtml(`${ds?.content || ''} ${ds?.description || ''}`).replace(/\s+/g, ' ').trim().length < 200;
+  const newsShell = Number(ds?.loai) >= 90 && noArticle;
+  // 23/12/2026: trang quan (loai 1) Admin chua gan quan trong bo loc va chua co bai (vd /quan-ha-dong) -> dang liet ke ca Ha Noi duoi ten quan do
+  // -> noindex; Admin gan quan hoac viet bai thi tu index lai.
+  const districtShell = !!params.alias && Number(ds?.loai) === 1 && !rf?.district && noArticle;
+  const robots = filtered || ds?.isIndex === false || newsShell || districtShell ? ROBOTS_NOINDEX : ROBOTS_INDEX;
   const altOf = (l) => {
     if (!params.province) return paths(l).list;
     if (!params.alias) return paths(l).province(params.province);
@@ -111,9 +111,9 @@ export default async function finder({ lang, params, query, url, rawPath }) {
 
   // 12/12: FAQ tu sinh cho trang QUAN (chi pham vi 1 quan, khong kem loc phong ngu / loai / du an; trang 1, khong loc): gia thap nhat -
   // cao nhat, so toa, so can, loai can - tu chi muc can (cung nguon voi danh sach tren trang). src/faq.mjs.
-  const dOnly = scope.districts && !scope.pids && !scope.beds && !scope.type && !filtered && r.page === 1 && r.source === 'index';
-  const dSlug = dOnly ? [...scope.districts][0] : '';
-  const fq = dOnly ? districtFaq(lang, { area: areaName || dName(dSlug, lang, ''), units: (aptIndex()?.items || []).filter((x) => x.dslug === dSlug) }) : [];
+  const oneDistrict = onlyDistrict(scope); // slug quan that trong chi muc
+  const dOnly = oneDistrict && !filtered && r.page === 1 && r.source === 'index';
+  const fq = dOnly ? districtFaq(lang, { area: areaName || dName(oneDistrict, lang, ''), units: inScope((aptIndex()?.items || []).filter((x) => x.dslug), scope) }) : [];
   const faqHtml = fq.length ? `<section class="finder__faq" aria-labelledby="faq-h"><h2 id="faq-h" class="finder__article-h">${t('Câu hỏi thường gặp', 'Questions about this area', 'よくあるご質問')}</h2><div class="faq">${fq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
   // 22/12: bang gia theo so phong ngu cho trang quan / chu de / Ha Noi (trang 1, khong loc, khong phai trang tong quan 1 toa nha):
   // gia pho bien + khoang giua tu chi muc can trong pham vi cua trang. Trang da co dinh so phong ngu -> chia dong theo quan.
@@ -121,31 +121,31 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   let ptRows = [], ptAll = null, byDistrict = false;
   const scoped = !params.alias || Object.keys(scope).length > 0;
   if (params.province && scoped && !filtered && r.page === 1 && r.source === 'index' && !toProject && String(ds?.loai) !== '4') {
-    const inScope = filterItems((aptIndex()?.items || []).filter((x) => x.dslug), scope);
+    const units = inScope((aptIndex()?.items || []).filter((x) => x.dslug), scope);
     byDistrict = !!scope.beds;
-    ptRows = byDistrict ? districtRows(inScope, { typical: true, nameOf: (slug, u) => dName(slug, lang, u.dname), hrefOf: districtHref }) : bedRows(inScope, { typical: true });
-    if (ptRows.length >= 2) ptAll = groupStats(inScope, { typical: true }); else ptRows = [];
+    ptRows = byDistrict ? districtRows(units, { typical: true, nameOf: (slug, u) => dName(slug, lang, u.dname), hrefOf: districtHref }) : bedRows(units, { typical: true });
+    if (ptRows.length >= 2) ptAll = groupStats(units, { typical: true }); else ptRows = [];
   }
   // Dong chu thich ty gia: dung 1 dong / trang, khi trang co so tien dong (the toa nha ban VI; cau tra loi FAQ ve gia va bang gia o ca 3 ngon ngu).
   const fxn = (vndOn(lang) && r.groups.length) || fq.some((q) => q.topic === 'price') || ptRows.some((x) => x.lo) ? fxNote(lang) : '';
   let ptab = '';
   if (ptRows.length) {
-    const one = scope.districts && scope.districts.size === 1 && !scope.pids && !scope.type && !scope.box ? [...scope.districts][0] : '';
-    const place = !params.alias ? t('Hà Nội', 'Hanoi', 'ハノイ') : one ? dName(one, lang, areaName) : '';
+    const place = !params.alias ? t('Hà Nội', 'Hanoi', 'ハノイ') : oneDistrict ? dName(oneDistrict, lang, areaName) : '';
     const label = areaName && !wrongLang(lang, areaName) ? areaName : '';
     const by = byDistrict ? t('quận', 'district', 'エリア別') : t('số phòng ngủ', 'number of bedrooms', '間取り別');
     // Trang theo so phong ngu: ten lay tu so phong THAT cua bo loc (trang "Studio" cua Admin dang loc 1 phong ngu), khong lay nhan Admin.
+    // Trang Studio (toi 49 m2) va trang 1 phong ngu (tu 50 m2) cung loc 1 phong ngu -> ghi ro dien tich de hai bang khong trung ten ma khac so.
     const nb = Number(scope.beds) || 0;
+    const sz = scope.areaTo ? t(` (tới ${scope.areaTo} m²)`, ` (up to ${scope.areaTo} m²)`, `（${scope.areaTo}㎡以下）`) : scope.areaFrom ? t(` (từ ${scope.areaFrom} m²)`, ` (${scope.areaFrom} m² and up)`, `（${scope.areaFrom}㎡以上）`) : '';
     const heading = byDistrict
-      ? t(`Giá thuê căn hộ ${nb} phòng ngủ theo quận`, `${nb}-bedroom apartment rents by district`, `${nb}LDKのエリア別賃料相場`)
+      ? t(`Giá thuê căn hộ ${nb} phòng ngủ${sz} theo quận`, `${nb}-bedroom apartment rents by district${sz}`, `${nb}LDK${sz}のエリア別賃料相場`)
       : place
       ? t(`Giá thuê căn hộ ${place.replace(/^(Quận|Huyện|Thị xã)\b/, (x) => x.toLowerCase())} theo ${by}`, `Apartment rents in ${place} by ${by}`, `${place}の${by}賃料相場`)
       : label ? t(`${label}: giá thuê theo ${by}`, `${label}: rents by ${by}`, `${label}：${by}の賃料相場`) : t(`Giá thuê theo ${by}`, `Rents by ${by}`, `${by}の賃料相場`);
     ptab = priceTableHtml(lang, { id: rentId(lang), cls: 'finder__ptab', hClass: 'finder__article-h', by: byDistrict ? 'district' : 'beds', typical: true, rows: ptRows, total: ptAll, updated: aptIndex()?.built, heading, after: fxn });
   }
   // 22/12: trang QUAN (pham vi dung 1 quan) -> khoi "Toa nha duoc tim nhieu" tro thang trang du an cua toa uu tien trong quan (data/priority-buildings.json).
-  const tSlug = scope.districts && scope.districts.size === 1 && !scope.pids && !scope.beds && !scope.type && !scope.box ? [...scope.districts][0] : '';
-  const topsHtml = tSlug ? priorityHtml(lang, priorityIn(tSlug, lang), dName(tSlug, lang, areaName)) : '';
+  const topsHtml = oneDistrict ? priorityHtml(lang, priorityIn(oneDistrict, lang), dName(oneDistrict, lang, areaName)) : '';
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
   // Giao dien sang (src/theme.mjs): ban do luon nen sang -> tat script nay va nut "Thu kieu" (giu code de bat lai khi PP_THEME=dark).
@@ -160,7 +160,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     ${filtersHtml(lang, f, { action: base, districtCounts: counts, lockDistrict, districtHref })}
     ${topsHtml}
     <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
-    <div class="finder__results" data-results>${resultsHtml(lang, f, r, base)}</div>
+    <div class="finder__results" data-results>${resultsHtml(lang, f, r, base, scoped && !!params.alias)}</div>
     ${ptab || fxn}
     ${art.html ? `<section class="finder__article" aria-labelledby="art-h"><h2 id="art-h" class="finder__article-h">${esc(artHead)}</h2>${art.toc}<details class="finder__more" data-art><summary>${t('Đọc toàn bộ bài viết', 'Read the full article', '記事の全文を読む')}</summary><div class="prose">${art.html}</div></details></section>` : ''}
     ${faqHtml}

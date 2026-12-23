@@ -1,7 +1,7 @@
 // Bo loc trang tim can (ban do + danh sach theo toa nha). Doc query string (cung ten tham so voi theme WP: bedroom_qty, price_from,
 // price_to, area_from, area_to, apartment_type, project_id, sort, paged) + pham vi an cua trang khu vuc (Reference.filter).
 // Chay tren chi muc (src/apt-index.mjs); chi muc chua san sang -> goi thang API (24 can, it ghim hon).
-import { index, filterItems, sortItems, groupByBuilding, aptPath, projectPath, districtName, enSlugOf } from './apt-index.mjs';
+import { index, filterItems, inScope, sortItems, groupByBuilding, aptPath, projectPath, districtName, enSlugOf, matchDistricts } from './apt-index.mjs';
 import { getApartmentsRaw, zoneBounds } from './api.mjs';
 import { img, imgSmall, rangeArea } from './util.mjs';
 
@@ -44,13 +44,15 @@ export const budgetKey = (f) => (BUDGETS.find(([, a, b]) => a === f.priceFrom &&
 
 /**
  * Pham vi an tu Reference/GetIndex(.Province).filter cua trang khu vuc:
- * quan (loai 1) -> theo quan; vung tu ve (loai 3) -> hop zone; so phong ngu (loai 9) -> bedroom_qty; du an (loai 4) -> project ids.
+ * quan (loai 1) -> theo quan; vung tu ve (loai 3) -> hop zone; so phong ngu (loai 9) -> bedroom_qty; du an (loai 4) -> project ids; muc gia, dien tich.
+ * 23/12/2026: truoc day hop zone chi dung khi co rf.province, ma moi trang vung tu ve deu de trong tinh -> trang Truc Bach, pho nguoi Nhat, ho Tay...
+ * liet ke ca Ha Noi; price_from / price_to / area_from / area_to bi bo qua -> "can ho gia re" mo dau bang can 7.500 USD, Studio trung trang 1 phong ngu.
  */
 export function scopeFromReference(rf, districtEnSlug = '') {
   const s = {};
   if (!rf) return s;
-  if (rf.district && districtEnSlug) s.districts = new Set([districtEnSlug]);
-  else if (rf.zone_stringify && !rf.district && rf.province) s.box = zoneBounds(rf.zone_stringify);
+  if (rf.district && districtEnSlug) { s.districts = new Set(matchDistricts(districtEnSlug)); s.districtVi = String(rf.district).trim(); }
+  else if (rf.zone_stringify && !rf.district) { const b = zoneBounds(rf.zone_stringify); if (b) s.box = b; }
   const pids = String(rf.project_ids || rf.project_id || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0);
   if (pids.length) { s.pids = new Set(pids); delete s.box; }
   if (Number(rf.bedroom_qty) > 0) s.beds = Number(rf.bedroom_qty);
@@ -59,13 +61,29 @@ export function scopeFromReference(rf, districtEnSlug = '') {
   // API khong tra "apartment_type" -> truoc day liet ke ca chung cu. Chi thu hep khi danh sach co dung 1 loai ("1,2" = tat ca).
   const types = String(rf.apartmentTypeList || '').split(',').map((x) => x.trim()).filter((x) => x === '1' || x === '2');
   if (!s.type && types.length === 1) s.type = Number(types[0]);
+  if (num(rf.price_from)) s.priceFrom = num(rf.price_from);
+  if (num(rf.price_to) && num(rf.price_to) < PRICE_OPEN) s.priceTo = num(rf.price_to);
+  if (s.priceTo && s.priceTo <= LOW_PRICE) s.sort = 1;
+  if (num(rf.area_from)) s.areaFrom = num(rf.area_from);
+  if (num(rf.area_to) && num(rf.area_to) < 1000) s.areaTo = num(rf.area_to);
   return s;
 }
+const PRICE_OPEN = 12000; // Admin de price_to 12000 hoac 15000 o trang khong gioi han gia
+const LOW_PRICE = 1000; // trang co tran gia toi muc nay: xep gia thap truoc
 
-/** Ket hop pham vi trang + bo loc nguoi dung -> bo loc chi muc. Bo loc nguoi dung KHONG noi rong pham vi trang. */
-function combine(f, scope = {}) {
-  const out = { ...scope };
-  if (f.district && !scope.districts && !scope.pids) out.districts = new Set([f.district]);
+/** Pham vi cua trang tu phan hoi Reference/GetIndex: dung chung cho trang (src/pages/finder.mjs) va /api/finder. */
+export function landingScope(ref, alias) {
+  const rf = ref?.filter;
+  return scopeFromReference(rf, rf?.district ? enSlugOf(String(ref?.dataSelected?.aliasEn || alias).trim().toLowerCase()) : '');
+}
+/** Trang chi gioi han theo quan (khong kem dieu kien nao khac) -> slug quan, khong thi ''. */
+export const onlyDistrict = (s) => (s.districts && !['pids', 'box', 'beds', 'type', 'priceFrom', 'priceTo', 'areaFrom', 'areaTo'].some((k) => s[k]) ? [...s.districts][0] : '');
+
+/** Bo loc nguoi dung -> bo loc chi muc. Chay SAU inScope nen chi thu hep, khong noi rong pham vi trang (truoc 23/12/2026: chon 2 phong ngu o trang
+ *  1 phong ngu thi ra can 2 phong ngu cua ca Ha Noi). */
+function userFilter(f, scope = {}) {
+  const out = {};
+  if (f.district && !scope.districts && !scope.pids) out.districts = new Set(matchDistricts(f.district));
   if (f.pid) out.pids = new Set([f.pid]);
   if (f.beds) { out.beds = f.beds; out.bedsPlus = f.bedsPlus; }
   if (f.baths) out.baths = f.baths;
@@ -82,7 +100,7 @@ export function districtCounts(f) {
   const s = index();
   if (!s) return null;
   const m = new Map();
-  for (const x of filterItems(s.items, combine({ ...f, district: '', pid: 0 }, {}))) if (x.dslug) m.set(x.dslug, (m.get(x.dslug) || 0) + 1);
+  for (const x of filterItems(s.items, userFilter({ ...f, district: '', pid: 0 }))) if (x.dslug) m.set(x.dslug, (m.get(x.dslug) || 0) + 1);
   return m;
 }
 
@@ -111,8 +129,7 @@ const ranges = (units) => ({ b: span(units.map((x) => x.beds)) || (units.some((x
 export async function runFinder(lang, f, scope = {}) {
   const s = index();
   if (s) {
-    const q = combine(f, scope);
-    const items = sortItems(filterItems(s.items.filter((x) => x.dslug), q), f.sort);
+    const items = sortItems(filterItems(inScope(s.items.filter((x) => x.dslug), scope), userFilter(f, scope)), scope.sort || f.sort);
     const all = groupByBuilding(items);
     const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
     const page = Math.min(f.page, pages);
@@ -140,15 +157,23 @@ export async function runFinder(lang, f, scope = {}) {
 
 /** Khong co chi muc: 2 lan goi API (24 can) theo bo loc tuong duong. */
 async function runFallback(lang, f, scope) {
-  const body = { province: 'Hà Nội', price_sort_type: f.sort, skip: (f.page - 1) * 24 };
+  // Bo loc nguoi dung trai voi pham vi trang -> khong co can nao (giong khi co chi muc).
+  const clash = (a, b) => a && b && a !== b;
+  const from = Math.max(f.priceFrom, scope.priceFrom || 0), to = Math.min(f.priceTo || Infinity, scope.priceTo || Infinity);
+  const aFrom = Math.max(f.areaFrom, scope.areaFrom || 0), aTo = Math.min(f.areaTo || Infinity, scope.areaTo || Infinity);
+  if ((clash(f.beds, scope.beds) && !(f.bedsPlus && scope.beds > 4)) || clash(f.type, scope.type) || (f.pid && scope.pids && !scope.pids.has(f.pid)) || from > to || aFrom > aTo) {
+    return { ok: true, source: 'api', total: 0, buildings: 0, page: 1, pages: 1, groups: [], pins: [], pagePins: [] };
+  }
+  const body = { province: 'Hà Nội', price_sort_type: scope.sort || f.sort, skip: (f.page - 1) * 24 };
+  if (scope.districtVi) body.district = scope.districtVi;
   if (scope.box) Object.assign(body, scope.box);
   if (scope.pids) body.project_ids = [...scope.pids].join(',');
   if (f.pid) body.project_id = f.pid;
-  const beds = f.beds || scope.beds; if (beds) body.bedroom_qty = beds;
-  if (f.priceFrom) body.price_from = f.priceFrom;
-  if (f.priceTo) body.price_to = f.priceTo;
-  if (f.areaFrom) body.area_from = f.areaFrom;
-  if (f.areaTo) body.area_to = f.areaTo;
+  const beds = scope.beds || f.beds; if (beds) body.bedroom_qty = beds;
+  if (from) body.price_from = from;
+  if (to < Infinity) body.price_to = to;
+  if (aFrom) body.area_from = aFrom;
+  if (aTo < Infinity) body.area_to = aTo;
   const type = f.type || scope.type; if (type) body.apartment_type = type;
   const fetchLang = lang === 'ja' ? 'en' : lang; // JA: alias du an rac -> dung ban EN (ten toa la chu Latin)
   const [a, b] = await Promise.all([getApartmentsRaw(fetchLang, body), getApartmentsRaw(fetchLang, { ...body, skip: body.skip + 12 })]);

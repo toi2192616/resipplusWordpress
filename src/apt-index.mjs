@@ -53,6 +53,25 @@ export function districtName(enSlug, lang, fallback = '') {
 /** Slug quan cua ngon ngu kia: "quan-tay-ho" <-> "tay-ho-district". */
 export const enSlugOf = (slug) => directory().viSlug.get(slug) || slug;
 export const viSlugOf = (enSlug) => directory().enSlug.get(enSlug) || '';
+/** Phan loi cua slug quan, chung cho moi cach viet: "quan-hoang-mai", "hoang-mai-district", "hoang-mai" -> "hoang-mai". */
+export const districtCore = (s) => String(s || '').trim().toLowerCase().replace(/^(quan|huyen|thi-xa)-/, '').replace(/-(district|town)$/, '');
+let slugsOf = { built: 0, list: [] };
+/** Cac slug quan THAT trong chi muc, quan nhieu can truoc. */
+function indexDistricts() {
+  const s = index();
+  if (s && slugsOf.built !== s.built) {
+    const m = new Map();
+    for (const x of s.items) if (x.dslug) m.set(x.dslug, (m.get(x.dslug) || 0) + 1);
+    slugsOf = { built: s.built, list: [...m].sort((a, b) => b[1] - a[1]).map(([k]) => k) };
+  }
+  return slugsOf.list;
+}
+/** Slug quan cua trang / link -> cac slug that trong chi muc cung phan loi. 23/12/2026: Admin dat alias trang la "hoang-mai-district" nhung duong dan
+ *  can la "hoang-mai" -> trang Hoang Mai bao khong co can nao. Khong khop slug nao -> giu nguyen slug vao. */
+export function matchDistricts(slug, list = indexDistricts()) {
+  const k = districtCore(slug), hit = list.filter((x) => districtCore(x) === k);
+  return hit.length ? hit : [slug];
+}
 export const allDistricts = () => [...directory().district.entries()].map(([slug, d]) => ({ slug, ...d }));
 
 // ---------- Duong dan theo ngon ngu ----------
@@ -264,6 +283,22 @@ export function filterItems(items, f) {
     if (f.areaTo && f.areaTo < 1000 && x.area > f.areaTo) return false;
     if (f.type && x.type !== f.type) return false;
     if (f.tub && !x.tub) return false;
+    return true;
+  });
+}
+
+/**
+ * Can thuoc pham vi cua 1 trang khu vuc / loai can (scopeFromReference). Khac bo loc nguoi dung o cho thieu so lieu: trang co tran gia khong nhan can
+ * chua co gia; can chua co dien tich nam o trang "tu 50 m2", khong nam o trang "toi 49 m2" -> hai trang chia het cac can 1 phong ngu, khong trung, khong sot
+ * (dien tich lay phan nguyen: 49,5 m2 thuoc trang "toi 49").
+ */
+export function inScope(items, { priceFrom, priceTo, areaFrom, areaTo, ...rest } = {}) {
+  return filterItems(items, rest).filter((x) => {
+    if (priceTo && !(x.price > 0 && x.price <= priceTo)) return false;
+    if (priceFrom && !((x.priceTo || x.price) >= priceFrom)) return false;
+    const m2 = Math.floor(x.area) || 0;
+    if (areaTo && !(m2 > 0 && m2 <= areaTo)) return false;
+    if (areaFrom && m2 > 0 && m2 < areaFrom) return false;
     return true;
   });
 }

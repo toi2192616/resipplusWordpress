@@ -100,11 +100,13 @@ export function pageDescription(lang, { name, page, pages, total, buildings }) {
     `${name}（${page}/${pages}ページ目）：${num(buildings, lang)}棟・${num(total, lang)}件の賃貸物件を、実際の賃料・写真・地図とあわせてご覧いただけます。`);
 }
 
-/** Ket qua + phan trang. base: duong dan trang (de tao link trang N). */
-export function resultsHtml(lang, f, r, base) {
+/** Ket qua + phan trang. base: duong dan trang (de tao link trang N). scoped: trang khu vuc / loai can (danh sach da gioi han san). */
+export function resultsHtml(lang, f, r, base, scoped = false) {
   const t = tFor(lang);
   if (!r.groups.length) {
-    return `<div class="empty"><p>${t('Không có căn nào khớp. Thử nới ngân sách hoặc bỏ bớt bộ lọc.', 'Nothing matches yet. Try a wider budget or fewer filters.', '条件に合う物件がございません。ご予算や条件を広げてお試しください。')}</p><a class="btn btn--line" href="${esc(base)}">${t('Xóa bộ lọc', 'Clear filters', '条件をクリア')}</a></div>`;
+    // Bo loc cua khach chi thu hep pham vi trang -> khong khop thi moi tim tiep voi dung bo loc do tren ca Ha Noi.
+    const wide = scoped ? filterQs(f) : '';
+    return `<div class="empty"><p>${t('Không có căn nào khớp. Thử nới ngân sách hoặc bỏ bớt bộ lọc.', 'Nothing matches yet. Try a wider budget or fewer filters.', '条件に合う物件がございません。ご予算や条件を広げてお試しください。')}</p><a class="btn btn--line" href="${esc(base)}">${t('Xóa bộ lọc', 'Clear filters', '条件をクリア')}</a>${wide ? ` <a class="btn btn--line" href="${esc(paths(lang).list + wide)}" rel="nofollow">${t('Tìm trên toàn Hà Nội', 'Search all of Hanoi', 'ハノイ全域で探す')}</a>` : ''}</div>`;
   }
   const qs = filterQs(f);
   const hrefFor = (n) => esc(n === 1 ? base + qs : `${base}/page/${n}${qs}`);
