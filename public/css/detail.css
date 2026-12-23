@@ -19,7 +19,7 @@
 .gal__a { display: block; width: 100%; height: 100%; }
 .gal__a img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease), opacity .3s var(--ease); }
 .gal__a:hover img { transform: scale(1.025); }
-.gal__all { position: absolute; right: 30px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid rgba(220, 228, 234, .35); border-radius: 999px; background: rgba(10, 18, 25, .86); color: var(--white); font: 600 .9375rem/1 var(--f-ui); cursor: pointer; }
+.gal__all { position: absolute; right: max(30px, calc(50% - 784px)); bottom: 16px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid rgba(220, 228, 234, .35); border-radius: 999px; background: rgba(10, 18, 25, .86); color: var(--white); font: 600 .9375rem/1 var(--f-ui); cursor: pointer; }
 .gal__all:hover { border-color: var(--lantern); color: var(--lantern); }
 /* O video du an (o dau tien): anh bia YouTube + nut phat; bam => iframe youtube-nocookie (public/js/detail.js) */
 .gal__v { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #05090d; cursor: pointer; overflow: hidden; }
