@@ -23,7 +23,7 @@ export function areaPages() {
 /** Trang khu vuc vua duoc mo: ghi pham vi that va viec no co index khong. index = false ca khi trang 404 / 410 (khi do khong co id, tim theo alias). */
 export function noteAreaPage(lang, { id = 0, alias = '', index: on, scope = null }) {
   const k = String(alias).trim().toLowerCase();
-  const x = areaPages().find((y) => (id ? y.id === Number(id) : k && String(y.alias[lang] || '').toLowerCase() === k));
+  const x = [...areaPages(), ...BY_LIST].find((y) => (id ? y.id === Number(id) : k && String(y.alias[lang] || '').toLowerCase() === k));
   if (!x) return;
   x.off[lang] = !on;
   if (scope) x.scope = scope;
@@ -58,9 +58,15 @@ function link(lang, x) {
 }
 /** Khu vuc (khong tinh trang so phong ngu, loai hinh) cho o tim (src/search.mjs): ten ngan, link, so can trong; names = ten o ca ba ngon ngu de khop. */
 const shortLabel = (s) => String(s || '').replace(/^Căn hộ khu /, 'Khu ').replace(/^Căn hộ gần /, 'Gần ').replace(/^Căn hộ /, '').replace(/^Apartments (in|around) /, '').replace(/^Apartments near /, 'Near ').replace(/の賃貸$/, '');
+// Trang gom theo danh sach toa cua Admin (khong co khung ban do) nen khong nam trong data/area-pages.json; chi dung cho o tim, khong ghi so can vi khong dem duoc
+// ma khong goi API. words: cach khach hay go.
+const BY_LIST = [{ id: 1300, off: {}, alias: { vi: 'thuan-tien-di-truong-quoc-te-nhat', en: 'easy-access-to-japanese-school-hanoi', ja: 'Easy-access-to-Japanese-School-Hanoi' },
+  label: { vi: 'Gần Trường Nhật', en: 'Near the Japanese School of Hanoi', ja: 'ハノイ日本人学校の周辺' },
+  words: ['Trường Nhật', 'Trường Nhật Bản', 'Trường quốc tế Nhật Bản', 'Japanese School', 'Japanese International School', '日本人学校', 'ハノイ日本人学校'] }];
 export function areaPlaces(lang) {
+  const listed = BY_LIST.map((x) => ({ x, l: link(lang, x) })).filter((o) => o.l).map(({ x, l }) => ({ name: l.label, href: l.href, n: 0, names: x.words }));
   return areaPages().filter((x) => x.kind === 'area').map((x) => ({ x, l: link(lang, x) })).filter((o) => o.l)
-    .map(({ x, l }) => ({ name: shortLabel(l.label), href: l.href, n: total(x), names: Object.values(x.label).map(shortLabel) })).filter((o) => o.n >= MIN_UNITS);
+    .map(({ x, l }) => ({ name: shortLabel(l.label), href: l.href, n: total(x), names: Object.values(x.label).map(shortLabel) })).filter((o) => o.n >= MIN_UNITS).concat(listed);
 }
 const keyOf = (href) => redirectKey(String(href).replace(/&amp;/g, '&').replace(/[?#].*$/, ''));
 const hrefsIn = (html) => [...String(html || '').matchAll(/<a\b[^>]*?\shref="([^"]+)"/gi)].map((m) => keyOf(m[1]));

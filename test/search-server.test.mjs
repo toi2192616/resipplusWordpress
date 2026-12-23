@@ -67,6 +67,23 @@ test('ten o ngon ngu khac van ra toa, ten bi dich sai khong hien ra; so nha va s
   for (const q of ['12/376', '12 376', 'so 12 ngo 376', 'số 12 ngõ 376 bưởi', '12/376 bưởi']) assert.deepEqual((await api(q)).ids, [901], q);
 });
 
+test('ten toa kem ten thap / so can van ra toa; ten mot toa khac thi khong ra nham', async () => {
+  for (const q of ['royal r2', 'royal tòa R2', 'royal 1203', 'royal tower b']) assert.deepEqual((await api(q)).ids, [902], q);
+  for (const q of ['royal garden', 'royal garden 2', 'vinhomes m2', 'city 5']) assert.deepEqual((await api(q)).ids, [], q); // vinhomes: qua 3 toa; city: duoi 5 chu
+});
+
+test('ten goi tieng Nhat cua Movenpick, Lotte Center: viet lien hay cach deu ra', async () => {
+  for (const l of ['vi', 'en', 'ja']) for (const [q, id] of [['モーベンピック', 1009], ['メーヴェンピック', 1009], ['Mövenpick', 1009], ['ロッテセンター', 80], ['ロッテ センター', 80], ['ロッテセンターハノイ', 80]]) assert.deepEqual((await api(q, l)).ids, [id], `${l} ${q}`);
+});
+
+test('"japanese school", "trường nhật", "日本人学校" ra trang khu Truong Nhat cua ngon ngu dang xem, khong bia so can', async () => {
+  for (const [l, href] of [['vi', '/vi/cho-thue-can-ho/ha-noi/thuan-tien-di-truong-quoc-te-nhat'], ['en', '/en/rental-apartment/ha-noi/easy-access-to-japanese-school-hanoi'], ['ja', '/ja/rental-apartment/ha-noi/Easy-access-to-Japanese-School-Hanoi']])
+    for (const q of ['japanese school', 'trường nhật', 'truong nhat', '日本人学校', 'ハノイ日本人学校']) {
+      const a = await api(q, l); assert.equal(a.areas.length, 1, `${l} ${q}`); assert.ok(a.html.includes(`href="${href}"`), `${l} ${q}`); assert.doesNotMatch(a.html, /qf__none|0 căn|0 homes|0件/); assert.doesNotMatch(a.say, /^0/);
+    }
+  for (const q of ['tây hồ', 'lotte', 'trưng']) assert.doesNotMatch((await api(q)).html, /truong-quoc-te-nhat/, q);
+});
+
 test('quan dung ten nam tren, toi da 8 dong, co dong xem tat ca', async () => {
   const a = await api('tây hồ'); assert.match(a.areas[0], /^(Quận )?Tây Hồ$/); assert.ok(a.html.indexOf('qf__o--d') < a.html.indexOf('class="qf__o"')); assert.equal(a.ids[0], 903);
   assert.deepEqual((await api('quận tây hồ')).ids.sort(), a.ids.sort()); // khong lan voi "Lạc Long Quân, Tây Hồ"
@@ -76,8 +93,8 @@ test('quan dung ten nam tren, toi da 8 dong, co dong xem tat ca', async () => {
 });
 
 test('ten thap, ma can, so phong khong tim duoc va khong hien ra', async () => {
-  for (const q of ['BiMat80', '5000', 'lotte 5000']) assert.deepEqual((await api(q)).ids, [], q);
-  assert.doesNotMatch((await api('lotte')).html, /BiMat|5000/);
+  for (const q of ['BiMat80', '5000']) assert.deepEqual((await api(q)).ids, [], q);
+  for (const q of ['lotte', 'lotte 9999']) { const a = await api(q); assert.deepEqual(a.ids, [80], q); assert.doesNotMatch(a.html.replace(/href="[^"]*"/g, ''), /BiMat|5000/); } // ma can go kem khong doi ket qua
   assert.doesNotMatch((await site.get('/vi/buildings?q=lotte')).body.split('class="rs"')[1].split('</section>')[0], /BiMat|5000/);
 });
 

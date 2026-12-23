@@ -17,7 +17,9 @@ import { icon, num } from './page-parts.mjs';
 
 export const MAX_Q = 80, MAX_ROWS = 8, MAX_AREAS = 2;
 // Ten cu / ten goi khac khach con go -> ma toa. Them dong moi o day: ma toa: ['ten', ...].
-const OLD_NAMES = { 1009: ['Eastin'], 21: ['Peace Green'], 80: ['Lotte Center'] };
+const OLD_NAMES = { 1009: ['Eastin', 'モーベンピック', 'メーヴェンピック'], 21: ['Peace Green'], 80: ['Lotte Center', 'ロッテ センター ハノイ'] };
+// Tu dung sau ten toa de chi thap / can: "metropolis m2", "metropolis tòa B", "lotte 1203".
+const UNIT_WORD = /\d|^(toa|thap|tower|block|can|phong|tang|unit|room|floor|[a-z])$/;
 // Tu chi loai duong / so nha, khach go hay khong deu duoc. "Quán Thánh", "An Dương", "Ngô Quyền" bo dau cung ra cac tu nay -> xem adjacent().
 const VI_NOUN = { so: 'số', ngo: 'ngõ', ngach: 'ngách', hem: 'hẻm', duong: 'đường', pho: 'phố', quan: 'quận', phuong: 'phường', khu: 'khu' };
 const NOISE = new Set([...Object.keys(VI_NOUN), ...'no alley lane street str st road rd district ward'.split(' ')]);
@@ -71,7 +73,8 @@ function buildings() {
     let b = by.get(x.pid);
     if (!b) {
       const name = String(x.project || '').replace(/\s+/g, ' ').trim(), addr = String(x.addr || '').trim(), nw = words(name);
-      const aka = [...(OLD_NAMES[x.pid] || []).map((text) => ({ text })), ...(others().get(x.pid) || [])].map((a) => ({ ...a, w: words(a.text) })).filter((a) => a.w.join(' ') !== nw.join(' '));
+      const alt = others().get(x.pid) || []; // ten chu Nhat trong Admin truoc, roi ten cu, cuoi cung la ten khop im lang
+      const aka = [...alt.filter((a) => !a.quiet), ...(OLD_NAMES[x.pid] || []).map((text) => ({ text })), ...alt.filter((a) => a.quiet)].map((a) => ({ ...a, w: words(a.text) })).filter((a) => a.w.join(' ') !== nw.join(' '));
       by.set(x.pid, b = { x, name, addr, aka, nw, aw: words(addr), as: addr.split(',').map(words), n: 0, min: 0 });
     }
     b.n++; if (x.price && (!b.min || x.price < b.min)) b.min = x.price;
@@ -115,6 +118,11 @@ export function findBuildings(q, list = buildings() || []) {
   }
   // "Vinhomes Metropolis tòa M2", "... căn 1203": bo dan tu cuoi, con it nhat 2 tu va phai khop trong TEN toa (dia chi thi khong noi long).
   for (let n = plain.length - 1; !rows.length && n >= 2; n--) rows = run(toks = plain.slice(0, n)).filter((r) => r.r < 2);
+  // Chi con 1 tu ("metropolis m2"): tu do dai tu 5 chu, phan bo di phai la ten thap / so can, va khop ten cua toi da 3 toa. "royal garden" thi khong ra Royal City.
+  if (!rows.length && plain.length > 1 && plain[0].length > 4 && !/\d/.test(plain[0]) && plain.slice(1).every((k) => UNIT_WORD.test(k))) {
+    const one = run([plain[0]]).filter((r) => r.r < 2);
+    if (one.length <= 3) { rows = one; toks = [plain[0]]; }
+  }
   const flat = words(q).join('');
   if (rows.length && raw.length > 1 && flat.length > 5 && !/\d/.test(flat)) { // "west lake" ra ca "Westlake Residence"
     const had = new Set(rows.map((r) => r.b));
@@ -181,7 +189,7 @@ export function rowHtml(lang, { b, aka }, toks, id) {
   const t = tFor(lang), href = projectPath(b.x, lang) || projectPath(b.x, 'en');
   return `<a class="qf__o" href="${esc(href)}"${opt(id)}><span class="qf__n">${mark(latinName(b.name, lang), toks)}${aka ? ` <small>(${mark(aka, toks)})</small>` : ''}</span><span class="qf__p num">${b.min ? `${t('từ ', 'from ', '')}${usd(b.min)}${lang === 'ja' ? '〜' : ''}` : ''}</span><span class="qf__a">${mark(shortAddress(lang, b.addr), toks)}</span><span class="qf__c num">${homesText(lang, b.n)}</span></a>`;
 }
-export const areaHtml = (lang, a, id) => `<a class="qf__o qf__o--d" href="${esc(a.href)}"${opt(id)}>${icon.pin}<span class="qf__n">${esc(a.name)}</span><span class="qf__c num">${homesText(lang, a.n)}</span></a>`;
+export const areaHtml = (lang, a, id) => `<a class="qf__o qf__o--d" href="${esc(a.href)}"${opt(id)}>${icon.pin}<span class="qf__n">${esc(a.name)}</span><span class="qf__c num">${a.n ? homesText(lang, a.n) : ''}</span></a>`;
 export const noneHtml = (lang) => {
   const t = tFor(lang);
   return `<div class="qf__none"><p>${t('Chưa có căn trống ở tòa hoặc địa chỉ này', 'No homes are available at this building or address yet', 'この建物・住所には現在空室がございません')}</p><small>${t('Để lại nhu cầu, tư vấn viên sẽ tìm giúp và báo lại cho bạn.', 'Tell us what you need and a consultant will look for you.', 'ご希望をお知らせいただければ、担当者がお探しいたします。')}</small><a class="btn btn--gold" href="${esc(paths(lang).contact)}#request">${t('Nhờ tìm giúp', 'Ask us to look', '物件探しを相談する')}</a></div>`;
@@ -204,7 +212,7 @@ export async function suggest({ url, lang }) {
   const B = () => group('gb', t('Tòa nhà', 'Buildings', '建物'), top.map((r) => rowHtml(lang, r, toks, id++)).join(''), both);
   const body = ar.exact ? A() + B() : B() + A();
   const more = rows.length > top.length ? `<a class="qf__all" href="${esc(listHref(lang, q))}"${opt(id++)}>${esc(t(`Xem tất cả ${num(rows.length, lang)} tòa khớp “${q}”`, `See all ${num(rows.length, lang)} buildings matching “${q}”`, `「${q}」に該当する${num(rows.length, lang)}棟をすべて見る`))}</a>` : '';
-  return { json: { html: `<div role="listbox" id="qf-lb" aria-label="${t('Gợi ý', 'Suggestions', '候補')}">${body}${more}</div>`, say: matchText(lang, rows.length), n: rows.length }, cache: 300 };
+  return { json: { html: `<div role="listbox" id="qf-lb" aria-label="${t('Gợi ý', 'Suggestions', '候補')}">${body}${more}</div>`, say: rows.length ? matchText(lang, rows.length) : `${t('Khu vực', 'Areas', 'エリア')}: ${ar.rows.map((a) => a.name).join(', ')}`, n: rows.length }, cache: 300 };
 }
 
 /** O tim. Chay duoc khi tat JS: form GET gui q sang trang danh sach toa nha (trang tim can nhan q thi chuyen sang do). Script va CSS goi y chi tai khi bam vao o. */
