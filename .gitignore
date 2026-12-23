@@ -18,6 +18,8 @@ data/inline-img/
 runtime/
 # Trang du an nao dang noindex (src/project-robots.mjs), server tu ghi khi trang du an duoc mo + khi sitemap hoi truoc
 data/project-robots.json
+# Ngay moi nhat trong tung sitemap con (src/sitemap.mjs), server tu ghi khi tra sitemap
+data/sitemap-lastmod.json
 # Kich thuoc anh Admin trong bai (src/img-size.mjs), server tu do va ghi
 data/img-size.json
 # Ty gia USD/VND server tu lay moi thang (src/fx.mjs); so mac dinh nam o data/fx-usd-vnd.json (co commit)

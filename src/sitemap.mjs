@@ -3,6 +3,9 @@
 // <loc> trong do da la URL domain chinh -> giu nguyen. Chi khi chay o host khac (PP_ORIGIN, vd may local) moi doi domain de bam thu.
 // Search Console da nop dung cac URL nay tren domain chinh: khong doi ten file, khong redirect.
 // Cache trong bo nho: < 30 phut dung ngay; Admin loi -> ban cu (toi da 7 ngay); chua co gi -> null (server tra 503 + Retry-After).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ADMIN } from './util.mjs';
 import { ORIGIN } from './seo.mjs';
 import { index, unitsOfProject } from './apt-index.mjs';
@@ -20,7 +23,11 @@ export async function sitemapFor(pathname, opts = {}) {
   const m = /^\/(?:sitemap\.xml|sitemaps\/sitemap_(\w+)\.xml)$/.exec(pathname);
   if (!m) return null;
   const name = m[1] || 'index';
-  const out = async (xml) => local(asIndex(name, await tidy(name, withExtra(name, xml), opts.redirectOf)));
+  const out = async (xml) => {
+    const done = liftLastmod(await tidy(name, withExtra(name, xml), opts.redirectOf));
+    if (name !== 'index') noteChildDay(name, newestDay(done));
+    return local(asIndex(name, done, name === 'index' ? childDays() : {}));
+  };
   if (name !== 'index' && !NAMES.has(name)) return null;
   const hit = store.get(name);
   if (hit && Date.now() - hit.at < FRESH) return out(hit.body);
@@ -50,14 +57,59 @@ function withExtra(name, xml) {
   return add ? xml.replace(/<\/urlset>\s*$/, add + '</urlset>') : xml;
 }
 
+// ---- lastmod khong cu hon ngay web moi len (23/12/2026).
+// Admin ghi ca 1.725 URL cua sitemap_products chung mot lastmod 27/11/2026 (file dung tu hom do), trong khi moi trang toa nha da doi noi dung
+// khi web Node thay web WordPress dem 16 rang 17/12/2026 -> Google tuong khong co gi moi, nhieu toa van la ban doc tu thang 9 - 11.
+// Moc = 0 gio 17/12 gio Ha Noi, viet theo +00:00 nhu lastmod cua Admin (luot Google doc web CU trong ngay 16/12 van tinh la cu).
+// MOC CO DINH: khong thay bang ngay hom nay, gio khoi dong hay ngay deploy - Google bo qua lastmod cua site co ngay nhay lien tuc.
+// Chi doi khi TOAN BO trang doi noi dung that. Admin ghi ngay sua that cua tung trang (moi hon moc) thi ngay do duoc giu nguyen.
+export const SITE_RELAUNCH = '2026-12-16T17:00:00+00:00';
+const RELAUNCH_MS = Date.parse(SITE_RELAUNCH);
+
+/** lastmod -> mili giay (thieu mui gio = gio Ha Noi); NaN = khong doc duoc. */
+function modMs(s) {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:\d{2})?)?$/.exec(String(s).trim());
+  return m ? Date.parse(m[2] ? `${m[1]}T${m[2]}${m[3] || '+07:00'}` : m[1]) : NaN;
+}
+/** Cu hon moc -> moc (dong chi co ngay thi van chi co ngay); moi hon, hoac khong doc duoc -> giu nguyen van. */
+export function liftMod(s) {
+  if (!(modMs(s) < RELAUNCH_MS)) return s;
+  return String(s).trim().length === 10 ? SITE_RELAUNCH.slice(0, 10) : SITE_RELAUNCH;
+}
+/** Nang moi <lastmod> co san trong XML; URL khong co lastmod thi khong them. */
+export const liftLastmod = (xml) => xml.replace(/<lastmod>([^<]*)<\/lastmod>/g, (all, v) => { const n = liftMod(v); return n === v ? all : `<lastmod>${n}</lastmod>`; });
+/** Ngay (YYYY-MM-DD) moi nhat trong mot file con; '' = khong co lastmod nao doc duoc. */
+export function newestDay(xml) {
+  let best = '', at = -Infinity;
+  for (const [, v] of xml.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)) { const t = modMs(v); if (t > at) { at = t; best = v.trim().slice(0, 10); } }
+  return best;
+}
+
+// Ngay moi nhat cua tung file con, ghi lai moi lan tra file do -> sitemap goc dung duoc ma khong phai tai them.
+// Luu ra data/sitemap-lastmod.json: chi giu trong bo nho thi moi lan khoi dong lai sitemap goc quay ve ngay cua Admin roi lai doi (ngay nhay).
+const DAY_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'sitemap-lastmod.json');
+let days = null; // ten file con -> 'YYYY-MM-DD'
+function childDays() {
+  if (!days) { try { days = JSON.parse(fs.readFileSync(DAY_FILE, 'utf8')) || {}; } catch { days = {}; } }
+  return days;
+}
+function noteChildDay(name, day) {
+  const m = childDays();
+  if (!day || m[name] === day) return;
+  m[name] = day;
+  try { fs.writeFileSync(DAY_FILE, JSON.stringify(m)); } catch (e) { console.warn('[sitemap]', e.message); }
+}
+
 // 21/12/2026: Admin tra sitemap.xml goc dang <urlset> liet ke cac file con -> Google doc chung nhu trang thuong, khong tu mo file con
 // (sitemap_type chua tung duoc doc). Doi thanh <sitemapindex> chuan khi moi <loc> deu la file .xml; khong thi giu nguyen.
-export function asIndex(name, xml) {
+// known (23/12/2026): { ten file con: ngay moi nhat trong file do }; file chua biet thi giu ngay cua Admin (da nang moc).
+export function asIndex(name, xml, known = {}) {
   if (name !== 'index' || !/<urlset\b/.test(xml)) return xml;
   const items = (xml.match(/<url>[\s\S]*?<\/url>/g) || []).map((b) => ({ loc: (/<loc>\s*([^<]+?)\s*<\/loc>/.exec(b) || [])[1], mod: (/<lastmod>\s*([^<]+?)\s*<\/lastmod>/.exec(b) || [])[1] }));
   if (!items.length || !items.every((x) => x.loc && /\.xml$/i.test(x.loc))) return xml;
   return '<?xml version="1.0" encoding="utf-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + items.map((x) => `  <sitemap><loc>${x.loc}</loc>${x.mod ? `<lastmod>${x.mod}</lastmod>` : ''}</sitemap>`).join('\n') + '\n</sitemapindex>\n';
+    + items.map((x) => ({ ...x, mod: known[(/\/sitemap_(\w+)\.xml$/i.exec(x.loc) || [])[1]] || x.mod }))
+      .map((x) => `  <sitemap><loc>${x.loc}</loc>${x.mod ? `<lastmod>${x.mod}</lastmod>` : ''}</sitemap>`).join('\n') + '\n</sitemapindex>\n';
 }
 
 const local = (xml) => (ORIGIN === MAIN ? xml : xml.split(`${MAIN}/`).join(`${ORIGIN}/`));
