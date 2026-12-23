@@ -144,6 +144,16 @@ body.pg-finder { overflow: hidden; }
 /* ---- Bang gia theo so phong ngu (src/price-table.mjs, 22/12): bang that; khung hep hon 560px thi moi dong thanh 1 khoi nhan - gia tri */
 .ptab { container-type: inline-size; scroll-margin-top: calc(var(--hdr) + 12px); } /* link #gia-thue / #rent / #yachin: khong bi thanh dau trang che */
 @media (min-width: 1025px) { .finder__ptab { scroll-margin-top: 16px; } }
+/* Dong link chu sang trang khu vuc / so phong ngu / loai hinh (src/area-links.mjs): tu xuong dong, vung cham 40px. */
+.rel { margin: 24px 0 8px; padding-top: 18px; border-top: 1px solid var(--line); }
+.dmain .rel { margin: 56px 0 0; }
+.rel__lead { margin: 0 0 4px; font: 500 .8125rem/1.5 var(--f-ui); color: var(--ink-2); }
+.rel__l { display: flex; flex-wrap: wrap; column-gap: 24px; list-style: none; margin: 0; padding: 0; }
+.rel .rel__l a { display: inline-flex; align-items: center; min-height: 40px; color: var(--brass); font-size: .9375rem; font-weight: 600; line-height: 1.4; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.rel .rel__l a:hover { color: var(--ink); }
+.style-day .rel { border-color: var(--line-dk); }
+.style-day .rel__lead { color: var(--silver); }
+.style-day .rel .rel__l a { color: var(--lantern); }
 .finder__ptab { margin: 24px 0 8px; padding-top: 22px; border-top: 1px solid var(--line); }
 .ptab__box { overflow-x: auto; }
 .ptable { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }

@@ -13,6 +13,7 @@ import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, u
 import { stripHtml } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
+import { homeLinksHtml } from '../area-links.mjs';
 import { ourProjectUnits } from '../our-projects.mjs';
 import { buildingFaq, mergeFaq } from '../faq.mjs';
 import { consultants } from '../concierge.mjs';
@@ -106,6 +107,8 @@ export default async function project({ lang, params, rawPath, url }) {
   m.faq = mergeFaq(m.faq, buildingFaq(lang, { name: m.name, units: m.units, included: m.included, near: m.near }));
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
+  // 23/12 (viec 29): dong link chu sang trang khu vuc trum len toa, trang so phong ngu cua can dang trong, trang loai hinh.
+  const rel = homeLinksHtml(lang, { lat: m.lat, lng: m.lng, units: m.units, seen: art.html + m.faq.map((q) => q.a).join('') });
   // 11/12 interlink: trang du an thuong (khong ?pp=1) cua du an co can Property Plus van hanh -> ghi chu + link sang cac can do / trang Du an cua chung toi.
   const ourHere = ours ? null : ourProjectUnits(m.id, lang);
   const ourHereNote = ourHere?.units.length ? `<p class="dhead__pp"><span class="u__pp">PP</span><span>${esc(t(
@@ -135,6 +138,7 @@ export default async function project({ lang, params, rawPath, url }) {
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
       ${art.html ? `<section class="dsec" aria-labelledby="s-art"><h2 id="s-art" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2>${art.toc}<div class="prose clamp" data-clamp>${art.html}</div></section>` : ''}
+      ${rel}
       ${faq}
       ${viewingBlock(lang, { subject: m.name, source: m.canonical, consultants: [] })}
     </div>

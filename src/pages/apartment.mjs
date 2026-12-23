@@ -4,6 +4,7 @@
 import { esc } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
+import { homeLinksHtml } from '../area-links.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldApartment, crumbsHtml } from '../seo.mjs';
@@ -56,6 +57,8 @@ export default async function apartment({ lang, params, rawPath, url }) {
   // Mo ta toa nha: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const about = m.about && !wrongLang(lang, m.about) ? structureArticle(m.about, { lang, base: 3, reserve: ['homes', 'viewing'] }) : { html: '', toc: '' };
   about.html = await fixLinks(about.html, lang); // src/link-fix.mjs
+  // 23/12 (viec 29): dong link chu sang trang khu vuc, trang dung so phong ngu cua can, trang loai hinh.
+  const rel = homeLinksHtml(lang, { lat: m.lat, lng: m.lng, units: [{ beds: m.beds, area: m.area, type: m.type, price: m.price }], perBeds: 1, max: 3, seen: about.html });
   const subject = `${m.name}${m.floor ? ' – ' + t(`tầng ${m.floor}`, `floor ${m.floor}`, `${m.floor}階`) : ''} (ID ${m.id})`;
 
   // Dong chu thich ty gia: dung 1 dong / trang, khi trang co gia quy doi (the gia cua can, hoac gia cac can khac - chi ban VI).
@@ -77,6 +80,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
       ${about.html ? `<section class="dsec" aria-labelledby="s-about"><h2 id="s-about" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2>${about.toc}<div class="prose clamp" data-clamp>${about.html}</div>${m.projectPath ? `<p class="dsec__more"><a class="link" href="${esc(m.projectPath)}">${t('Xem tòa nhà và mọi căn đang trống', 'See the building and every available home', '建物と空室一覧を見る')} ${icon.arrow}</a></p>` : ''}</section>` : ''}
       ${m.siblings.length ? `<section class="dsec" aria-labelledby="s-sib"><h2 id="s-sib" class="dsec__h">${esc(t(`Căn khác tại ${m.name}`, `Other homes in ${m.name}`, `${m.name}のほかのお部屋`))}</h2>${unitRows(lang, m.siblings)}${m.siblingTotal > m.siblings.length && m.projectPath ? `<p class="dsec__more"><a class="link" href="${esc(m.projectPath)}">${t(`Xem cả ${m.siblingTotal} căn`, `See all ${m.siblingTotal} homes`, `全${m.siblingTotal}件を見る`)} ${icon.arrow}</a></p>` : ''}</section>` : ''}
+      ${rel}
       ${viewingBlock(lang, { subject, source: m.canonical, consultants: m.consultants })}
     </div>
     <aside class="dside dside--desk" aria-label="${t('Giá và đặt lịch', 'Price and viewing', '賃料とご予約')}">${priceCard(lang, { price: m.price, priceMax: m.priceTo, meta: esc(strip.map(([, s]) => s).join(' · ')), saveId: m.id, phone, team, vnd: true, fee: true })}</aside>

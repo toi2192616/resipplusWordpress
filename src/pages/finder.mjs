@@ -24,6 +24,7 @@ import { inScope } from '../apt-index.mjs';
 import { bedRows, districtRows, groupStats, priceTableHtml, rentId, PAGE_IDS } from '../price-table.mjs';
 import { wrongLang } from '../detail-parts.mjs';
 import { priorityIn, priorityHtml } from '../priority-buildings.mjs';
+import { noteAreaPage, pageLinksHtml } from '../area-links.mjs';
 
 const encAlias = (a) => encodeURIComponent(String(a || '').trim()).replace(/%2F/gi, '/');
 
@@ -36,6 +37,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     land = await landingModel(lang, params.province, params.alias || '');
     if (land.redirect) return { redirect: land.redirect + url.search };
     if (land.status === 503) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
+    if (params.alias && (land.status === 404 || land.status === 410)) noteAreaPage(lang, { alias: params.alias, index: false }); // thoi dan link toi trang da go
     if (land.status === 404) return (await import('./notfound.mjs')).default({ lang });
     if (land.status === 410) return (await import('./notfound.mjs')).default({ lang, gone: true });
     ds = land.ds || {};
@@ -85,7 +87,9 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   // 23/12/2026: trang quan (loai 1) Admin chua gan quan trong bo loc va chua co bai (vd /quan-ha-dong) -> dang liet ke ca Ha Noi duoi ten quan do
   // -> noindex; Admin gan quan hoac viet bai thi tu index lai.
   const districtShell = !!params.alias && Number(ds?.loai) === 1 && !rf?.district && noArticle;
-  const robots = filtered || ds?.isIndex === false || newsShell || districtShell ? ROBOTS_NOINDEX : ROBOTS_INDEX;
+  const closed = ds?.isIndex === false || newsShell || districtShell;
+  const robots = filtered || closed ? ROBOTS_NOINDEX : ROBOTS_INDEX;
+  if (params.alias && ds?.id) noteAreaPage(lang, { id: ds.id, index: !closed && !land.projectCanon, scope }); // dong link chu o trang khac theo trang that (src/area-links.mjs)
   const altOf = (l) => {
     if (!params.province) return paths(l).list;
     if (!params.alias) return paths(l).province(params.province);
@@ -146,6 +150,9 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   }
   // 22/12: trang QUAN (pham vi dung 1 quan) -> khoi "Toa nha duoc tim nhieu" tro thang trang du an cua toa uu tien trong quan (data/priority-buildings.json).
   const topsHtml = oneDistrict ? priorityHtml(lang, priorityIn(oneDistrict, lang), dName(oneDistrict, lang, areaName)) : '';
+  // 23/12 (viec 29): dong link chu sang khu lan can / trang so phong ngu / trang quan. Trang 1, khong loc, co pham vi that, khong phai trang tong quan 1 toa.
+  const relHtml = params.alias && scoped && !filtered && r.page === 1 && r.source === 'index' && !toProject && String(ds?.loai) !== '4' && !(Number(ds?.loai) >= 90)
+    ? pageLinksHtml(lang, { scope, district: oneDistrict, self: base, seen: art.html + ptab + faqHtml, districtHref }) : '';
   const pinsJson = safeJson({ pins: r.pagePins || r.pins, center: HANOI.center, zoom: HANOI.zoom, fit: true });
   // Script dau trang: dat kieu hien thi truoc khi ve (khong nhay mau). ?style=day|dusk de gui link so sanh; lua chon luu localStorage.
   // Giao dien sang (src/theme.mjs): ban do luon nen sang -> tat script nay va nut "Thu kieu" (giu code de bat lai khi PP_THEME=dark).
@@ -162,6 +169,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     <p class="finder__sum" data-sum aria-live="polite">${esc(summaryText(lang, f, r))}</p>
     <div class="finder__results" data-results>${resultsHtml(lang, f, r, base, scoped && !!params.alias)}</div>
     ${ptab || fxn}
+    ${relHtml}
     ${art.html ? `<section class="finder__article" aria-labelledby="art-h"><h2 id="art-h" class="finder__article-h">${esc(artHead)}</h2>${art.toc}<details class="finder__more" data-art><summary>${t('Đọc toàn bộ bài viết', 'Read the full article', '記事の全文を読む')}</summary><div class="prose">${art.html}</div></details></section>` : ''}
     ${faqHtml}
     ${await siteFooter(lang)}
