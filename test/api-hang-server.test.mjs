@@ -86,9 +86,9 @@ test('Admin het loi -> noi dung moi ngay, khong co toa nha nao bi ghi nham la 40
   assert.deepEqual(Object.values(await robots()).filter((v) => v.n === 1), []);
 });
 
-test('/healthz bao trang tinh dang dung tieu de mac dinh o ngon ngu nao', async () => {
-  assert.deepEqual((await health()).provinceTitle, { default: [], unseen: ['vi', 'en', 'ja'] });
+test('/healthz bao Admin thieu ban ghi trang tinh o ngon ngu nao, ke ca khi trang hien ban du phong', async () => {
+  assert.deepEqual((await health()).provinceTitle, { default: [], fallback: [], unseen: ['vi', 'en', 'ja'] });
   // Chi muc can ho tat trong phep thu nay (PP_INDEX=0) -> danh sach hoi API; chi quan tam tieu de
   assert.equal((await get(HUB)).status, 200); assert.equal((await get('/en/rental-apartment/ha-noi')).status, 200);
-  assert.deepEqual((await health()).provinceTitle, { default: ['en'], unseen: ['ja'] });
+  assert.deepEqual((await health()).provinceTitle, { default: ['en'], fallback: ['en'], unseen: ['ja'] });
 });

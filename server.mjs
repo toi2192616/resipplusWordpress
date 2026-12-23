@@ -209,7 +209,8 @@ const server = http.createServer(async (req, res) => {
       // 12/12: them cache API (so muc / MB, gioi han), tuoi chi muc can ho, bo nho tien trinh - de theo doi bot quet URL rac.
       // 23/12: api = Admin co tra loi khong (src/api-health.mjs): ok / slow / down + lan tra loi, lan loi gan nhat. Theo luot goi that, khong goi rieng.
       // 23/12: diskCopies = ban luu tren dia (src/disk-copy.mjs); used > 0 = tu luc khoi dong da phai dung vi Admin loi.
-      // 23/12: provinceTitle.default = ngon ngu ma trang tinh dang dung tieu de mac dinh (mat ban ghi Admin); unseen = chua ai mo tu luc khoi dong.
+      // 23/12: provinceTitle.default = ngon ngu ma Admin KHONG tra ban ghi trang tinh; fallback = trong so do, trang dang hien ban du phong di theo goi web
+      //        (trang dep nhung Admin van hong); unseen = chua ai mo tu luc khoi dong.
       let built = ix ? ix.built : 0;
       if (!built) try { built = fs.statSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'apt-index.json')).mtimeMs; } catch { /* chua co file */ }
       const mem = process.memoryUsage(), MB = (x) => Math.round(x / 1048576);

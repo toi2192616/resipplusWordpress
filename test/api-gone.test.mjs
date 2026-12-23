@@ -139,8 +139,9 @@ test('can ho: /Error = khong ton tai, nhung hang loat can dang co du lieu cung /
 });
 
 test('co tieu de trang tinh', () => {
-  assert.deepEqual(hubTitles(), { default: [], unseen: ['vi', 'en', 'ja'] });
-  noteHubTitle('vi', false); noteHubTitle('en', true); noteHubTitle('xx', true);
-  assert.deepEqual(hubTitles(), { default: ['en'], unseen: ['ja'] });
-  noteHubTitle('en', false); assert.deepEqual(hubTitles(), { default: [], unseen: ['ja'] });
+  assert.deepEqual(hubTitles(), { default: [], fallback: [], unseen: ['vi', 'en', 'ja'] });
+  noteHubTitle('vi', ''); noteHubTitle('en', 'default'); noteHubTitle('xx', 'default');
+  assert.deepEqual(hubTitles(), { default: ['en'], fallback: [], unseen: ['ja'] });
+  noteHubTitle('en', 'fallback'); assert.deepEqual(hubTitles(), { default: ['en'], fallback: ['en'], unseen: ['ja'] }); // trang dep nho ban du phong: van bao thieu
+  noteHubTitle('en', ''); assert.deepEqual(hubTitles(), { default: [], fallback: [], unseen: ['ja'] });
 });

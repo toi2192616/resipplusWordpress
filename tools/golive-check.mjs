@@ -106,14 +106,25 @@ ok(pages['/vi/lien-he'].b.includes('0866 923 923'), '/vi/lien-he co so CSKH 0866
 
 // 4b. Du lieu tu Admin (23/12/2026): sang 23/12 Publish backend ma chua chay file .sql them cot -> GetIndexProvince tra /Error, 3 trang Ha Noi van 200
 //     nhung mat tieu de + bai viet, khong muc nao o tren bao loi. Kiem ca trang (tieu de mac dinh) lan API (3xx = Admin loi hoac bat dang nhap).
+//     Tu viec 28 trang hien ban du phong cua goi web khi Admin loi (tieu de van dep) -> phai hoi them /healthz va noi dung API, khong tin rieng trang.
 for (const [p, md] of [['/vi/cho-thue-can-ho/ha-noi', 'Tìm căn hộ cho thuê'], ['/en/rental-apartment/ha-noi', 'Find apartments for rent'], ['/ja/rental-apartment/ha-noi', '賃貸アパートを探す']]) {
   const r = await get(p); const ti = attr(r.b, /<title>([^<]*)/i);
-  ok(r.s === 200 && ti && !ti.startsWith(md), `${p} tieu de tu Admin: ${ti || r.s}`);
+  ok(r.s === 200 && ti && !ti.startsWith(md), `${p} tieu de rieng: ${ti || r.s}`);
+}
+{ // hoi ngay sau khi mo ba trang: /healthz ghi nguon cua lan mo gan nhat
+  let hub = null; try { hub = JSON.parse((await get('/healthz', { accept: 'application/json' })).b).provinceTitle; } catch { /* khong doc duoc */ }
+  if (!hub) warn(false, '/healthz khong co provinceTitle (ban web cu?): chua biet trang tinh lay du lieu tu dau');
+  else ok(!hub.default.length, `/healthz trang tinh thieu ban ghi Admin: ${hub.default.join(', ') || 'khong'}${hub.fallback?.length ? ` (dang hien ban du phong cua goi web: ${hub.fallback.join(', ')})` : ''}`);
 }
 for (const p of ['/vi/Home/GetIndex', '/vi/Reference/GetIndexProvince?alias=ha-noi', '/en/Reference/GetIndexProvince?alias=ha-noi', '/ja/Reference/GetIndexProvince?alias=ha-noi',
   '/vi/Reference/GetIndex?province=ha-noi&alias=quan-tay-ho', '/vi/Project/Detail?id=16', '/vi/Blogs/GetDetail?id=31&alias=x', '/Home/GetLogUrlSite']) {
   const r = await get(ADMIN + p, { accept: 'application/json' });
-  ok(r.s === 200 && /^\s*\{/.test(r.b), `API ${p} ${r.s} ${r.h.location || ''}`);
+  let good = r.s === 200 && /^\s*\{/.test(r.b), why = '';
+  if (good && p.includes('GetIndexProvince')) { // 200 nhung ban ghi rong cung la thieu du lieu
+    let d = null; try { d = JSON.parse(r.b).result?.dataSelected; } catch { /* khong phai JSON */ }
+    if (!(d?.metaTitle || d?.title) || !d?.content) { good = false; why = 'ban ghi trang tinh thieu tieu de hoac bai viet'; }
+  }
+  ok(good, `API ${p} ${r.s} ${r.h.location || ''}${why}`);
 }
 
 // 5. Chuyen huong: www -> ten mien chinh, http -> https, URL cu

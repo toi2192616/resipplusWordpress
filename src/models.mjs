@@ -1,6 +1,7 @@
 // Du lieu da chuan hoa cho trang can ho / toa nha / khu vuc (tach khoi phan hien thi). Moi ham tra { status } khi khong render duoc:
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
+import { adminProvince, provinceFallback } from './province-fallback.mjs';
 import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
 import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
@@ -208,6 +209,10 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
  */
 export async function landingModel(lang, province, alias) {
   const r = await getReference(lang, province, alias || '');
+  if (!alias && !adminProvince(r?.dataSelected)) { // Admin khong co ban ghi trang tinh -> ban du phong di theo goi web (ca ban ghi, khong tron)
+    const ds = provinceFallback(province, lang);
+    if (ds) return { status: 200, ds, filter: r?.filter || null, alias: '', fallback: true };
+  }
   if (r === undefined) return { status: 503 };
   let ds = r?.dataSelected;
   if (!ds && alias && lang !== 'vi') {
