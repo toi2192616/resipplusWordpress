@@ -61,7 +61,8 @@ const districtCore = (s) => String(s || '').toLowerCase().replace(/^(quan|huyen|
 export function districtHref(lang, nav, dslug) {
   if (!dslug) return paths(lang).province('ha-noi');
   const key = (lang === 'vi' ? viSlugOf(dslug) || dslug : dslug).toLowerCase();
-  const hit = nav.districts.find((d) => d.alias.toLowerCase() === key) || nav.districts.find((d) => districtCore(d.alias) === districtCore(key));
+  const all = nav.districtsAll || nav.districts;
+  const hit = all.find((d) => d.alias.toLowerCase() === key) || all.find((d) => districtCore(d.alias) === districtCore(key));
   return hit ? hit.href : `${paths(lang).list}?district=${dslug}`;
 }
 

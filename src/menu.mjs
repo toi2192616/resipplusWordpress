@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { getHeader } from './api.mjs';
 import { paths } from './i18n.mjs';
 import { redirectKey } from './api.mjs';
+import { MERGED, finalItems, finalHref } from './redirects.mjs';
 import { unitsOfProject, projectPath, sitemapProjectPath } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
 import { junkAlias } from './util.mjs';
@@ -18,11 +19,7 @@ const fb = (lang) => {
   return fallback[lang] || {};
 };
 
-// Trang tong quan da gop vao trang du an (giong server.mjs MERGED) -> menu tro thang trang du an.
-const MERGED = new Map([
-  ['/vi/cho-thue-can-ho/ha-noi/tong-quan-ve-can-ho-cho-thue-o-lotte-the-residence-ha-noi', '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/lotte-the-residence-hanoi-80'],
-  ['/en/rental-apartment/ha-noi/overview-of-apartment-for-rent-in-lotte-the-residence-hanoi', '/en/rental-apartment/ha-noi/ba-dinh-district/lotte-the-residence-hanoi-80'],
-]);
+// Trang tong quan da gop vao trang du an (redirects.mjs MERGED) -> menu tro thang trang du an.
 const merged = (href) => MERGED.get(redirectKey(href)) || href;
 
 // 22/12/2026 (quet SEO site that): menu 'Khu do thi & toa nha pho bien' + the luxury o trang chu tro toi trang TONG QUAN (loai 4),
@@ -39,7 +36,9 @@ function projectHref(lang, x) {
 
 const cache = new Map(); // lang -> { t, v }
 
-/** { districts[], kinds[], rooms[], buildings[], luxury[] } - moi muc { label, href, alias, img? } */
+/** { districts[], kinds[], rooms[], buildings[], luxury[], districtsAll[] } - moi muc { label, href, alias, img? }.
+ *  23/12/2026: href da la URL cuoi theo bang chuyen huong, muc trung trang trong cung nhom da bo (redirects.finalItems);
+ *  districtsAll = du cac quan, ke ca quan da bo khoi menu, de tra link theo alias quan (detail-parts.districtHref). */
 export async function getNav(lang) {
   const hit = cache.get(lang);
   if (hit && Date.now() - hit.t < 60_000) return hit.v;
@@ -53,9 +52,11 @@ export async function getNav(lang) {
     const href = labelKey === 'project' && projectHref(lang, x) || merged(p.landing('ha-noi', alias));
     return { label, alias, href, img: x.img || '', title: String(x.title || '').trim(), pid: Number(x.externalID) || 0 };
   };
-  const list = (key, labelKey) => ((h[key]?.length ? h[key] : f[key]) || []).map((x) => item(x, labelKey)).filter(Boolean);
+  const raw = (key, labelKey) => ((h[key]?.length ? h[key] : f[key]) || []).map((x) => item(x, labelKey)).filter(Boolean);
+  const list = (key, labelKey) => finalItems(raw(key, labelKey));
   const v = {
     districts: list('dataLists'),
+    districtsAll: raw('dataLists').map((x) => ({ ...x, href: finalHref(x.href) })),
     kinds: list('apartmentLuxury'),
     rooms: list('apartmentType'),
     buildings: list('projectList', 'project'),

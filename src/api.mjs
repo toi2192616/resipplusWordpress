@@ -113,9 +113,11 @@ export function redirectKey(p) {
   return s.length > 1 ? s.replace(/\/+$/, '') : s;
 }
 
-/** Redirect 301 do Admin quan ly (Home/GetLogUrlSite): khop duong dan da chuan hoa (redirectKey). */
+/** Redirect 301 do Admin quan ly (Home/GetLogUrlSite): khop duong dan da chuan hoa (redirectKey). Ket qua dung chung: chi doc, khong sua Map. */
+let redirectRows = null, redirectMap = null;
 export async function getRedirectMap() {
   const data = await apiGet('Home/GetLogUrlSite', {}, 1800);
+  if (data && data === redirectRows) return redirectMap; // cung ban trong cache -> khong dung lai Map
   const map = new Map();
   for (const row of data?.result || []) {
     if (row.isActive === false) continue;
@@ -123,8 +125,11 @@ export async function getRedirectMap() {
     const to = String(row.aliasRedirect || '').trim();
     if (from.startsWith('/') && to) map.set(from, to);
   }
+  if (Array.isArray(data?.result)) { redirectRows = data; redirectMap = map; }
   return map;
 }
+/** Bang tai duoc gan nhat, KHONG cho API; null = chua tai duoc lan nao. server.mjs goi getRedirectMap() o dau moi luot mo trang. */
+export const redirectsNow = () => redirectMap;
 
 /** zone_stringify (4 goc, ten goc khong tin duoc) -> { ne_lat, ne_lng, sw_lat, sw_lng }. */
 export function zoneBounds(raw) {

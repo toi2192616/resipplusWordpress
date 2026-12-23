@@ -7,6 +7,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT, OURS } from './src/i18n.mjs';
 import { getRedirectMap, redirectKey } from './src/api.mjs';
+import { MERGED, redirectTarget, finalPath } from './src/redirects.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
 import { staticEntry, compressed } from './src/assets.mjs';
 import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
@@ -146,31 +147,14 @@ function robotsTxt() {
   return `${s}\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 }
 
-// Bang chuyen huong URL cu: snapshot cua theme (data/legacy-redirects.json) + Admin LogUrlSite (Admin thang khi trung khoa).
-let legacyFile = null;
-async function legacyTarget(pathname) {
-  if (!legacyFile) {
-    legacyFile = new Map();
-    try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, 'data', 'legacy-redirects.json'), 'utf8')))) legacyFile.set(redirectKey(k), v); } catch { /* khong co file */ }
-  }
-  const key = redirectKey(pathname);
-  let admin = null;
-  try { admin = await getRedirectMap(); } catch { /* API loi: dung file */ }
-  const to = admin?.get(key) || legacyFile.get(key);
-  if (!to) return null;
-  const clean = to.replace(/^https?:\/\/(www\.)?propertyplus\.com\.vn/i, '').replace(/(.)\/+$/, '$1');
-  return redirectKey(clean) === key ? null : clean;
-}
+// Bang chuyen huong URL cu: snapshot cua theme (data/legacy-redirects.json) + Admin LogUrlSite (Admin thang khi trung khoa). src/redirects.mjs.
+const adminRedirects = () => getRedirectMap().catch(() => null); // API loi: chi dung file
+const legacyTarget = async (pathname) => redirectTarget(pathname, await adminRedirects());
 
 // Goc chi co o ban Viet / chi o ban EN-JA / dung chung (giong inc/url-canonical.php).
 const ROOTS_VI = ['cho-thue-can-ho', 've-chung-toi', 'lien-he', 'biet-thu-cho-thue', 'du-an-cua-chung-toi'];
 const ROOTS_EN = ['rental-apartment', 'about-us', 'contact', 'villa-for-rent', 'our-residences'];
 const ROOTS_SHARED = ['blogs', 'blog', 'service', 'owner', 'danh-sach-yeu-thich', 'favourite', 'street', 'easy-living', 'author', 'buildings'];
-// Trang tong quan da gop vao trang du an (28/11/2026, Lotte).
-const MERGED = new Map([
-  ['/vi/cho-thue-can-ho/ha-noi/tong-quan-ve-can-ho-cho-thue-o-lotte-the-residence-ha-noi', '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/lotte-the-residence-hanoi-80'],
-  ['/en/rental-apartment/ha-noi/overview-of-apartment-for-rent-in-lotte-the-residence-hanoi', '/en/rental-apartment/ha-noi/ba-dinh-district/lotte-the-residence-hanoi-80'],
-]);
 
 /** Dang chuan cua duong dan (null = khong phai route cua site). */
 function canonicalPath(p) {
@@ -244,7 +228,8 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/robots.txt') return send(req, res, 200, robotsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     if (/^\/(sitemap\.xml|sitemaps\/sitemap_(products|posts|pages|quan|type|villa)\.xml)$/.test(pathname)) {
       // URL cu da chuyen huong (bang 301 + trang da gop) -> ghi thang URL dich trong sitemap (giong theme WP).
-      const redirectOf = async (p) => MERGED.get(redirectKey(p)) || (await legacyTarget(p));
+      // 23/12/2026: di het chuoi (Admin co dong A -> B va B -> C) - truoc chi 1 buoc nen B, cung la URL chuyen huong, co the lot vao sitemap.
+      const redirectOf = async (p) => { const admin = await adminRedirects(); return finalPath(p, admin) || redirectTarget(p, admin); };
       const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf });
       if (xml) return send(req, res, 200, xml, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       return send(req, res, 503, 'Sitemap temporarily unavailable', { 'Content-Type': 'text/plain', 'Retry-After': '300' });

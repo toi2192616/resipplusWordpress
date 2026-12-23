@@ -5,28 +5,15 @@
 // Du an cua chung toi, danh ba toa nha, dich vu; URL co trong bang chuyen huong (Admin LogUrlSite + data/legacy-redirects.json)
 // -> dich cuoi. Trang biet thu da bo (410) -> bo the a, giu chu. Link khong biet chac -> giu nguyen.
 // Noi dung Admin KHONG doi (web WP dang chay van dung ban goc).
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { paths, ABOUT } from './i18n.mjs';
 import { unitsOfProject, unitById, projectPath, aptPath, sitemapProjectPath, enSlugOf, allDistricts, index } from './apt-index.mjs';
 import { getRedirectMap, redirectKey, getReference, getBlog } from './api.mjs';
 import { svcHref } from './svc-data.mjs';
+import { legacyMap } from './redirects.mjs';
 
 const LANGS = ['vi', 'en', 'ja'];
 const APT_ROOTS = new Set(['cho-thue-can-ho', 'rental-apartment', 'biet-thu-cho-thue', 'villa-for-rent']);
 const GONE = /^(villa|biet-thu)-/i; // trang biet thu (loai 8) da bo -> 410
-
-let legacy = null;
-function legacyMap() {
-  if (legacy) return legacy;
-  legacy = new Map();
-  try {
-    const f = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'legacy-redirects.json');
-    for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8')))) legacy.set(redirectKey(k), v);
-  } catch { /* khong co file */ }
-  return legacy;
-}
 
 // Link kieu web cu "/can-hos/{ten}-{id}", "/apartments/...", "/du-ans/...", "/projects/..." (id = ban ghi cu, dung chung moi ngon ngu):
 // bang chuyen huong chi co vai bien the ten -> hoc dich theo ID tu chinh bang do (35 Tay Ho, 36 Ba Dinh, 37/38 trang tong, 91 Royal City).

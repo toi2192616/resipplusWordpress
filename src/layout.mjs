@@ -4,6 +4,7 @@ import { esc, img, decodeEntities, fitDesc } from './util.mjs';
 import { tFor, paths, LANGS } from './i18n.mjs';
 import { getFooter } from './api.mjs';
 import { getNav } from './menu.mjs';
+import { liveAlts, relink } from './redirects.mjs';
 import { seoHead, business } from './seo.mjs';
 import { wrongLang } from './detail-parts.mjs';
 import { icon } from './page-parts.mjs';
@@ -219,13 +220,16 @@ function firstPhoto(html) {
 }
 
 export async function layout(o) {
-  const { lang = 'en', alts = {}, nav = '', body, css = [], js = [], map = false, app = false, head = '', bodyClass = '' } = o;
+  const { lang = 'en', nav = '', css = [], js = [], map = false, app = false, head = '', bodyClass = '' } = o;
+  // 23/12/2026: URL nam trong bang chuyen huong (Admin LogUrlSite) khong con duoc in ra trang: link -> URL cuoi, hreflang -> bo (src/redirects.mjs).
+  const { alts, links: altLinks } = liveAlts(o.alts || {}, lang);
+  const body = relink(o.body);
   // 22/12/2026: mo ta/tieu de lay tu noi dung CKEditor co thuc the HTML ("gi&aacute;c") -> esc() ghi "&amp;aacute;" -> Google hien ma tho (8/412 trang mau).
   // 23/12/2026 (site-audit D002): mo ta dai hon 160 ky tu (tieng Nhat 130) -> cat o cuoi cau thay vi de Google cat giua chung (util.fitDesc).
   const title = decodeEntities(o.title), desc = fitDesc(decodeEntities(o.desc || ''), lang === 'ja' ? 130 : 160);
   const t = tFor(lang);
   const [menu, ft0, cc0] = await Promise.all([getNav(lang), app ? '' : siteFooter(lang), conciergeHtml(lang).catch(() => '')]);
-  const D = deferImgs(`<main id="main">${body}</main>\n${ft0}\n${cc0}`);
+  const D = deferImgs(`<main id="main">${body}</main>\n${relink(ft0)}\n${cc0}`);
   const seo = seoHead({ lang, canonical: o.canonical, alts, robots: o.robots, title, desc, image: o.image || firstPhoto(body) || asset(`img/og-${lang}.png`), type: o.ogType, jsonld: o.jsonld || [] });
   return `<!doctype html>
 <html lang="${lang}">
@@ -251,7 +255,7 @@ ${head}
 <body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}${LIGHT ? ' theme-light' : ''}" data-lang="${lang}"${vndOn(lang) ? ` data-fx="${fx().rate}"` : ''}${LIGHT ? ' data-map-style="day"' : ''}${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}${GTM_ID ? ` data-conv="${CONVERSION_PATH}"` : '' /* site.js: form gui thanh cong -> iframe trang cam on */}>
 ${gtmBody()}
 <a class="skip" href="#main">${t('Bỏ qua điều hướng', 'Skip to content', '本文へ移動')}</a>
-${header({ lang, nav, alts, menu })}
+${header({ lang, nav, alts: altLinks, menu })}
 ${D.html}
 ${map === true ? `<script src="${asset(LEAFLET_JS)}"></script><script src="${asset('js/map-core.js')}"></script>` : ''}
 <script src="${asset('js/site.js')}" defer></script>

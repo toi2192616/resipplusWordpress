@@ -1,0 +1,117 @@
+// Tra bang chuyen huong khi IN TRANG (23/12/2026). Nguon: Admin LogUrlSite (api.getRedirectMap) > data/legacy-redirects.json > trang da gop.
+// Truoc day bang chi dung khi co nguoi mo URL cu (server.mjs) va khi sua link trong bai viet (link-fix.mjs); menu va hreflang van in URL cu.
+// Vd dong 462: /en/.../west-lake-area -> /en/.../tay-ho-district (hai trang tranh cung tu khoa) - URL cu nam trong menu moi trang tieng Anh
+// va trong hreflang cua trang Ho Tay ban VI / JA.
+//   - Link <a> trong trang: in thang URL cuoi (relink), di het chuoi A -> B -> C.
+//   - Menu: hai muc cung nhom ma dan ve mot trang -> giu mot (finalItems).
+//   - hreflang: bo ban ngon ngu co URL da chuyen huong, KHONG thay bang URL dich vi trang dich co bo hreflang rieng (liveAlts).
+// Bang chua tai duoc hoac rong -> moi ham tra nguyen dau vao; khong ham nao o day cho API (doc ban da nam trong bo nho).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { redirectKey, redirectsNow } from './api.mjs';
+import { esc } from './util.mjs';
+
+/** Trang tong quan da gop vao trang du an (28/11/2026, Lotte). */
+export const MERGED = new Map([
+  ['/vi/cho-thue-can-ho/ha-noi/tong-quan-ve-can-ho-cho-thue-o-lotte-the-residence-ha-noi', '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/lotte-the-residence-hanoi-80'],
+  ['/en/rental-apartment/ha-noi/overview-of-apartment-for-rent-in-lotte-the-residence-hanoi', '/en/rental-apartment/ha-noi/ba-dinh-district/lotte-the-residence-hanoi-80'],
+]);
+
+let legacy = null;
+/** Anh chup bang cua theme WP (data/legacy-redirects.json), khoa redirectKey. */
+export function legacyMap() {
+  if (legacy) return legacy;
+  legacy = new Map();
+  try {
+    const f = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'legacy-redirects.json');
+    for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8')))) legacy.set(redirectKey(k), v);
+  } catch { /* khong co file */ }
+  return legacy;
+}
+
+/** 1 buoc: duong dan -> dich trong bang (bo ten mien cua minh va "/" cuoi), null = khong co dong nao hoac dong tro ve chinh no. */
+export function redirectTarget(p, admin) {
+  const key = redirectKey(p);
+  const to = admin?.get(key) || legacyMap().get(key);
+  if (!to) return null;
+  const clean = to.replace(/^https?:\/\/(www\.)?propertyplus\.com\.vn/i, '').replace(/(.)\/+$/, '$1');
+  return redirectKey(clean) === key ? null : clean;
+}
+
+const step = (p, admin) => redirectTarget(p, admin) || MERGED.get(redirectKey(p)) || null;
+const MAX_HOPS = 6;
+
+/** Di het chuoi chuyen huong. null = khong co trong bang, dich o ten mien khac, hoac bang bi vong (A -> B -> A). */
+export function finalPath(p, admin) {
+  const seen = new Set([redirectKey(p)]);
+  let cur = null;
+  for (let to = step(p, admin), n = 0; to; to = step(cur, admin), n++) {
+    if (!to.startsWith('/') || to.startsWith('//')) return cur; // dich ngoai site: dung o URL cuoi cung con trong site
+    if (n >= MAX_HOPS || seen.has(redirectKey(to))) return null;
+    seen.add(redirectKey(to));
+    cur = to;
+    if (/[?#]/.test(to)) return cur;
+  }
+  return cur;
+}
+
+/** href noi bo -> href cuoi, giu ?query va #neo. Khong co trong bang -> tra nguyen chuoi. */
+export function finalHref(href, admin = redirectsNow()) {
+  if (!admin?.size) return href;
+  const m = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(String(href || ''));
+  if (!m || !m[1].startsWith('/') || m[1].startsWith('//')) return href;
+  const to = finalPath(m[1], admin);
+  if (!to) return href;
+  if (/[?#]/.test(to)) return to;
+  return to + (m[2] || '') + (m[3] || '');
+}
+
+/** Mot nhom menu: doi href sang URL cuoi; muc vua doi ma trung trang voi muc khac trong nhom thi bo (muc von da dung URL do duoc giu). */
+export function finalItems(items, admin = redirectsNow()) {
+  if (!admin?.size) return items;
+  const moved = new Set();
+  const out = items.map((x) => {
+    const href = finalHref(x.href, admin);
+    if (href === x.href) return x;
+    const y = { ...x, href };
+    moved.add(y);
+    return y;
+  });
+  if (!moved.size) return items;
+  const seen = new Set(out.filter((x) => !moved.has(x)).map((x) => redirectKey(x.href)));
+  return out.filter((x) => {
+    if (!moved.has(x)) return true;
+    const k = redirectKey(x.href);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** Moi <a href="/..."> trong HTML da dung xong -> URL cuoi (menu, chan trang, duong dan dau trang, the, bang...). */
+export function relink(html, admin = redirectsNow()) {
+  if (!admin?.size) return html;
+  return String(html).replace(/(<a\b[^>]*?\shref=")(\/[^"]*)"/g, (all, pre, href) => {
+    const raw = href.replace(/&amp;/g, '&');
+    const to = finalHref(raw, admin);
+    return to === raw ? all : `${pre}${esc(to)}"`;
+  });
+}
+
+/**
+ * alts { vi, en, ja } cua mot trang -> { alts, links }:
+ *  - alts: cho the hreflang, da bo ngon ngu co URL bi chuyen huong ("/page/N" xet theo trang goc cua no).
+ *  - links: cho nut doi ngon ngu, ngon ngu bi bo thi dan thang toi URL dich (nguoi doc khong bi dua ve trang chu).
+ * Ngon ngu cua chinh trang luon giu nguyen.
+ */
+export function liveAlts(alts, lang, admin = redirectsNow()) {
+  if (!admin?.size || !alts) return { alts, links: alts };
+  const live = {}, links = {};
+  for (const [l, v] of Object.entries(alts)) {
+    const base = String(v || '').replace(/[?#].*$/, '').replace(/\/page\/\d+\/?$/, '');
+    const gone = l !== lang && base && step(base, admin);
+    if (!gone) { live[l] = v; links[l] = v; } else links[l] = finalPath(base, admin) || v;
+  }
+  return { alts: live, links };
+}
