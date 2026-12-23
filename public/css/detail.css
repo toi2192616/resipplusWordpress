@@ -274,8 +274,9 @@
 @media (max-width: 560px) {
   .urow { grid-template-columns: 64px minmax(0, 1fr); }
   .urow__ph { width: 64px; grid-row: span 2; }
-  .urow__p { grid-column: 2; }
-  .urow__vnd { display: inline; margin-left: 8px; }
+  .urow__p { grid-column: 2; white-space: normal; } /* 23/12: khoang gia + tien Viet dai hon man 375px -> tien Viet xuong dong, khong tran */
+  .urow__p small { margin-right: 8px; }
+  .urow__vnd { display: inline-block; white-space: nowrap; }
 }
 /* 11/12: link trong ghi chu "PP" (trang du an / can ho -> Du an cua chung toi) */
 .dhead__pp a { color: var(--brass); font-weight: 600; }
