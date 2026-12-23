@@ -55,6 +55,13 @@ export function cleanHtml(html) {
 
 const VIDEO = /^(https?:)?\/\/(www\.)?(youtube(-nocookie)?\.com\/embed\/|player\.vimeo\.com\/video\/)/i;
 
+/** So cot cua bang bat dau o vi tri at (tinh ca colspan). Co bang long ben trong -> 9: coi nhu bang rong. */
+function tableCols(s, at) {
+  const end = s.toLowerCase().indexOf('</table', at), t = s.slice(at + 6, end < 0 ? undefined : end);
+  if (/<table\b/i.test(t)) return 9;
+  return Math.max(0, ...t.split(/<tr\b/i).slice(1).map((row) => (row.match(/<t[dh]\b[^>]*>/gi) || []).reduce((n, c) => n + (Number((/\scolspan\s*=\s*["']?(\d+)/i.exec(c) || [])[1]) || 1), 0)));
+}
+
 /** Bai blog: nhu cleanHtml nhung giu video YouTube/Vimeo (khung 16:9), bang cuon ngang trong khung, bo doan rong cua CKEditor. */
 export function cleanArticle(html) {
   const vids = [];
@@ -66,7 +73,8 @@ export function cleanArticle(html) {
   });
   s = cleanHtml(s);
   s = s.replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '');
-  s = s.replace(/<table\b/gi, '<div class="table-scroll"><table').replace(/<\/table>/gi, '</table></div>');
+  // Bang tu 2 cot tro xuong vua man hinh dien thoai -> khong ep rong toi thieu 520px (viec 39).
+  s = s.replace(/<table\b/gi, (m, at, all) => `<div class="table-scroll${tableCols(all, at) <= 2 ? ' table-scroll--fit' : ''}"><table`).replace(/<\/table>/gi, '</table></div>');
   return s.replace(/%%VIDEO(\d+)%%/g, (m, i) => `<div class="video-embed"><iframe src="${vids[Number(i)].replace(/"/g, '&quot;')}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe></div>`);
 }
 
