@@ -22,7 +22,7 @@ export async function readPosts(lang, get = getBlogs) {
   const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => get(lang, '', i + 2)));
   if (rest.some((r) => !Array.isArray(r?.listBlog))) return null;
   const map = new Map();
-  for (const x of [first, ...rest].flatMap((r) => r.listBlog)) if (x?.id && x.alias && x.title && x.isHienThi !== false && !isTranslationRow(x)) map.set(Number(x.id), x);
+  for (const x of [first, ...rest].flatMap((r) => r.listBlog)) if (x?.id && !isTranslationRow(x)) map.set(Number(x.id), x);
   return map;
 }
 
@@ -41,7 +41,7 @@ export async function postsReady(lang) {
 
 /** 1 dong bai (danh sach hoac listLQ) -> { id, title, img, href }; null = khong co, hoac dia chi da chuyen huong. */
 export function postOf(lang, x) {
-  if (!x?.id || !x.alias || !x.title) return null;
+  if (!x?.id || !x.alias || !x.title || x.isHienThi === false) return null;
   const href = paths(lang).blog(x.alias, x.id);
   return finalPath(href, redirectsNow()) ? null : { id: Number(x.id), title: cleanTitle(x.title), img: x.img || '', href };
 }

@@ -12,7 +12,9 @@ import { fixLinks } from '../link-fix.mjs';
 import { icon, unavailableBody } from '../page-parts.mjs';
 import { LINE_URL, contactPhone } from '../detail-parts.mjs';
 import { cleanTitle } from './blogs.mjs';
-import { translationTarget, isTranslationRow, BLOG_AREAS, blogAreasHtml } from '../blog-rows.mjs';
+import { translationTarget, BLOG_AREAS, blogAreasHtml } from '../blog-rows.mjs';
+import { postsReady } from '../post-list.mjs';
+import { relatedPosts } from '../related-posts.mjs';
 import { getNav } from '../menu.mjs';
 import { districtHref } from '../detail-parts.mjs';
 import { index, districtName } from '../apt-index.mjs';
@@ -39,6 +41,7 @@ export default async function blog({ lang, params, url }) {
   const { alias, id } = parseAliasId(params.seg);
   const notFound = async () => (await import('./notfound.mjs')).default({ lang });
   if (!id) return notFound();
+  const ready = postsReady(lang); // danh sach bai cho khoi "Bai lien quan": doc song song voi bai
   const raw = await getBlog(lang, id, alias);
   if (raw === undefined) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
   const r = raw?.result || {};
@@ -68,7 +71,8 @@ export default async function blog({ lang, params, url }) {
   const pub = day(d.dateCreate), upd = day(d.dateUpdate);
   const stamp = (label, x) => `<span>${label} <time datetime="${esc(x)}">${fmtDate(x)}</time></span>`;
   const dates = (pub ? stamp(t('Đăng', 'Published', '公開日'), pub) : '') + (upd && upd !== pub && (!pub || upd > pub) ? stamp(t('Cập nhật', 'Updated', '更新日'), upd) : '');
-  const related = (r.listLQ || []).filter((x) => x.id && x.alias && x.id !== id && !isTranslationRow(x)).slice(0, 4);
+  await ready;
+  const related = relatedPosts(lang, id, r.listLQ);
   const cat = r.catalog?.id ? r.catalog : null;
   const author = d.dataModel?.title ? d.dataModel : null;
   const [phone, nav] = await Promise.all([contactPhone(lang), getNav(lang)]);
@@ -108,7 +112,7 @@ export default async function blog({ lang, params, url }) {
     </div>
     ${areasHtml}
     ${related.length ? `<section class="art__rel" aria-labelledby="rel-h"><h2 id="rel-h" class="dsec__h">${t('Bài liên quan', 'Related articles', '関連記事')}</h2>
-      <ul class="bgrid bgrid--4">${related.map((x) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}"><span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy" decoding="async">` : ''}</span><span class="bcard__t">${esc(cleanTitle(x.title))}</span></a></li>`).join('')}</ul></section>` : ''}
+      <ul class="bgrid bgrid--4">${related.map((x) => `<li class="bcard"><a href="${esc(x.href)}"><span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy" decoding="async">` : ''}</span><span class="bcard__t">${esc(x.title)}</span></a></li>`).join('')}</ul></section>` : ''}
   </article>
 </div>`;
 

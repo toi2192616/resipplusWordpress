@@ -81,7 +81,7 @@ test('Admin bao "khong ton tai" hang loat, ban luu het han: trang van 200 voi no
 test('Admin het loi -> noi dung moi ngay, khong co toa nha nao bi ghi nham la 404', async () => {
   mode = 'ok'; gen = 3;
   for (const p of [TOA, BLOG, '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/toa-12']) { const r = await get(p); assert.equal(r.status, 200, p); assert.match(r.body, /doi 3/, p); }
-  await jump(61_000); await get(HOME); // menu.mjs giu menu 60 giay
+  await jump(61_000); await get(HOME); await get(BLOG); // menu.mjs giu menu 60 giay, post-list.mjs 60 giay sau moi hoi lai danh sach bai
   assert.equal((await health()).api.state, 'ok');
   assert.deepEqual(Object.values(await robots()).filter((v) => v.n === 1), []);
 });
