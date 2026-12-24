@@ -2,7 +2,7 @@
 // VI SAO: ~35 URL kieu nay co backlink (Ahrefs: /vi/easy-living/24, /355, /406...) va tung co tu khoa xep hang ("japanese hair salon",
 // "camelia lounge hanoi") -> thieu route la mat backlink. API {lang}/EasyLiving/_Detail?id= -> { detail, anotherLocationList, detailMarker };
 // id khong ton tai -> backend 302 ve trang dang nhap (apiGet tra null) -> 404.
-import { esc, img, stripHtml, clip, usd, fmtDist } from '../util.mjs';
+import { esc, img, stripHtml, plainText, clip, usd, fmtDist } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, ORIGIN } from '../seo.mjs';
@@ -14,6 +14,8 @@ import { projectNoindex } from '../project-robots.mjs';
 import { latinName } from '../seo-auto.mjs';
 import { placeType, placeHours, placeTitle, relatedPlaces, buildingsNear, inHanoi } from '../place-parts.mjs';
 import { placeSite } from '../place-site.mjs';
+import { placePostHtml } from '../place-post.mjs';
+import { postsReady } from '../post-list.mjs';
 
 const district = (s) => String(s || '').replace(/^\s*\d+\s*-\s*/, '').trim();
 const telHref = (s) => String(s || '').replace(/[^\d+]/g, '');
@@ -40,6 +42,7 @@ export default async function easyLiving({ lang, params }) {
   const t = tFor(lang), p = paths(lang);
   const id = Number(params.id) || 0;
   if (!id) return (await import('./notfound.mjs')).default({ lang });
+  const ready = postsReady(lang); // danh sach bai cho dong "Xem them": doc song song
   const raw = await apiGet(`${lang}/EasyLiving/_Detail`, { id }, 600, 15000);
   if (raw === undefined) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
   const r = raw?.result;
@@ -54,7 +57,10 @@ export default async function easyLiving({ lang, params }) {
   const desc = descText.length >= 40 ? clip(descText, 155) : clip([type, name, d.address].filter(Boolean).join(' - '), 155);
   const photos = (d.photoList || []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 6).map(img);
   // Mo ta Admin la van ban thuong co xuong dong ("11:00 - 14:00 / 17:00 - ...") -> giu dong; neu da la HTML thi lam sach.
-  const descHtml = !d.description ? '' : String(d.description).includes('<') ? cleanHtml(d.description)
+  // 24/12/2026: o mo ta chi co dau cau (14 sieu thi AEON MaxValu ghi moi dau phay) -> coi nhu trong.
+  const blank = !/[\p{L}\p{N}]/u.test(plainText(d.description)) && !/<(img|iframe|video)\b/i.test(d.description || '');
+  await ready;
+  const descHtml = blank ? '' : String(d.description).includes('<') ? cleanHtml(d.description)
     : String(d.description).trim().split(/\n\s*\n/).map((para) => `<p>${esc(para.trim()).replace(/\n/g, '<br>')}</p>`).join('');
   const lat = Number(d.locationLat), lng = Number(d.locationLng);
   // Dia diem ghi o Ha Noi ma toa do o ngoai Ha Noi = Admin go nham (vd 211: vi do 22.87) -> khong ve ban do sai, chi duong theo dia chi.
@@ -88,7 +94,7 @@ export default async function easyLiving({ lang, params }) {
     </header>
     ${photos.length ? `<div class="el__photos el__photos--${Math.min(photos.length, 3)}">${photos.slice(0, 3).map((u, i) => `<img src="${esc(u)}" alt="${esc(i ? `${name} (${i + 1})` : name)}" width="800" height="600" ${i ? 'loading="lazy" ' : 'fetchpriority="high" '}decoding="async">`).join('')}</div>` : ''}
     <div class="el__grid">
-      <div class="prose el__desc">${descHtml}</div>
+      <div class="prose el__desc">${descHtml}${placePostHtml(lang, d)}</div>
       <aside class="el__info">
         <h2 class="el__h2">${t('Thông tin', 'Details', '基本情報')}</h2>
         <dl>${info.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>

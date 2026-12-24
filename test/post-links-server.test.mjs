@@ -1,5 +1,5 @@
 // Ba cho dan khach sang bai viet, lay tu danh sach bai trong bo nho (src/post-list.mjs, 24/12/2026): dong dan o /buildings (viec 34),
-// khoi "Bai lien quan" (viec 30).
+// khoi "Bai lien quan" (viec 30), dong "Xem them" o trang dia diem (viec 38).
 // Phan cuoi chay web that ben canh Admin gia. Chay: node --test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import { testSite } from '../tools/test-site.mjs';
 process.env.PP_INDEX = '0'; // tien trinh thu khong doc chi muc that, khong quet Admin that
 const { readPosts, postOf, cleanTitle } = await import('../src/post-list.mjs');
 const { readTable, relatedPosts } = await import('../src/related-posts.mjs');
+const { readPlaces, placePostId } = await import('../src/place-post.mjs');
 
 const TAKE = 16;
 /** Danh sach gia: chia trang nhu Admin (16 bai mot trang). */
@@ -44,9 +45,25 @@ test('chua doc duoc danh sach bai -> bon bai Admin tra ve; bo chinh no, bai trun
   assert.deepEqual(relatedPosts('vi', 216, null), []);
 });
 
+test('dia diem -> bai: ma trong bang thang loai; nha hang ngoai bang xet ten; ten khop ca hai hoac khong khop -> khong dan', () => {
+  const of = (type, name = 'X', id = 99999) => placePostId({ id, type, name });
+  assert.deepEqual([1, 2, 7, 8, 16, 12, 13].map((t) => of(t)), [283, 283, 283, 235, 66, 227, 227]);
+  for (const t of [5, 9, 10, 11, 14, 15, 17, 18, 19, 50, 51, 0, 77]) assert.equal(of(t, 'Sushi Nhật Bản'), 0, `${t}`);
+  assert.equal(placePostId({ id: 99999, typeDisp: '8.Quán cafe', name: 'X' }), 235); // thieu type: doc so trong typeDisp
+  for (const n of ['Nhà hàng Nhật Bản Hoa', 'Quán nhật', 'Japanese Dining', '日本料理 花', 'Sushi Ko', 'らーめん居酒屋', 'Soba An']) assert.equal(of(3, n), 229, n);
+  for (const n of ['Nhà hàng Hàn Quốc Seoul', 'Korean BBQ', '韓国料理']) assert.equal(of(4, n), 230, n);
+  for (const n of ['Quán Nhật Tân', 'Bún chả Nhật Chiêu', 'Phở Thìn', 'Lisboa', 'Japan Korea Grill', '']) assert.equal(of(6, n), 0, n);
+  // ma rieng: thu y, mam non Nhat, tiem toc Nhat, sieu thi Nhat, quan bar co chu "Japanese"
+  for (const [id, type, name, post] of [[79, 1, 'Pet', 113], [51, 16, 'Himawari', 298], [181, 9, 'ONO', 301], [31, 12, 'TOMIBUN', 304], [454, 12, 'AEON', 304], [256, 4, 'Japanese Bar', 0], [174, 9, 'Cali Pham', 0], [176, 9, 'ReMond', 0], [66, 2, 'Raffles', 283]]) assert.equal(of(type, name, id), post, name);
+  const all = Object.values(JSON.parse(fs.readFileSync(new URL('../data/place-posts.json', import.meta.url), 'utf8'))).flat();
+  assert.equal(new Set(all).size, all.length); assert.equal(readPlaces().size, all.length); // khong dia diem nao nam o hai bai
+  assert.equal(readPlaces('khong-co.json').size, 0);
+});
+
 // ---------- Trang that
 const S = { mode: 'ok', hidden: new Set(), calls: 0, turn: 0 };
-const IDS = [...Array(40).keys()].map((i) => 201 + i).concat(283);
+const IDS = [...Array(40).keys()].map((i) => 201 + i).concat(283, 298, 304);
+const PLACE = { 66: [2, 'Raffles', 'Phòng khám đa khoa.'], 454: [12, 'AEON MaxValu', ','], 460: [12, 'AEON', ' <p>&nbsp;, </p>'], 700: [3, 'Phở Thìn', 'Phở bò.'], 701: [3, 'Phở Hai', ' ,'], 51: [16, 'Himawari', '<p>Mầm non.</p>'], 702: [8, 'Cafe', 'Cà phê.'] };
 const redirects = [[236, 'en'], [223, 'en'], [901, 'vi']].map(([i, l]) => ({ id: i, isActive: true, alias: `/${l}/blog/bai-${i}-${l}-${i}`, aliasRedirect: `/${l}/blogs` }));
 const admin = (q, s) => {
   const u = new URL(q.url, 'http://x'), l = (/^\/(vi|en|ja)\//.exec(u.pathname) || [])[1] || '', id = Number(u.searchParams.get('id'));
@@ -55,8 +72,9 @@ const admin = (q, s) => {
     S.calls++;
     if (S.mode === 'loi') { s.writeHead(500); return s.end('loi'); }
     if (S.mode === 'treo') return;
-    return J({ result: pageOf(IDS.filter((i) => !S.hidden.has(i)).map((i) => row(i, l)), Number(u.searchParams.get('page')) || 1) });
+    return J({ result: pageOf(IDS.filter((i) => !S.hidden.has(i)).map((i) => row(i, l, i === 283 && l === 'ja' ? { title: '歯科医とクリニック｜診療時間' } : {})), Number(u.searchParams.get('page')) || 1) });
   }
+  if (/EasyLiving\/_Detail/.test(u.pathname) && PLACE[id]) { const [type, name, description] = PLACE[id]; return J({ result: { detail: { id, type, typeDisp: `${type}.X`, name, description, photoList: [] }, anotherLocationList: [] } }); }
   if (/Blogs\/GetDetail/.test(u.pathname)) { // listLQ: moi lan mot thu tu khac, luon co bai 901 (da chuyen huong) va 902 (dong ban dich)
     const lq = [903, 904, 905, 906, 907], k = S.turn++ % 5;
     return J({ result: { data: { id, title: `Bai ${id} ${l}`, alias: `bai-${id}-${l}`, content: '<p>x</p>' }, listLQ: [row(901, l), row(902, l, { idParent: 5 }), ...lq.slice(k), ...lq.slice(0, k)].map((i) => (typeof i === 'number' ? row(i, l) : i)) } });
@@ -118,6 +136,19 @@ test('bai lien quan: bang khong du bon bai -> bu bang bai Admin tra ve, khong tr
   const c = (await relOf('/vi/blog/bai-240-vi-240')).map((x) => x.id); assert.equal(c.length, 4); assert.ok(c.every((i) => i >= 903));
 });
 
+const desc = (h) => /<div class="prose el__desc">([\s\S]*?)<\/div>/.exec(h)?.[1];
+const descOf = async (p) => { const r = await site.get(p); assert.equal(r.status, 200, p); return desc(r.body); };
+
+test('trang dia diem: dong "Xem them" cuoi mo ta, tieu de cua bai o dung ngon ngu; mo ta chi co dau cau thi an', async () => {
+  assert.equal(await descOf('/vi/easy-living/66'), '<p>Phòng khám đa khoa.</p><p>Xem thêm: <a href="/vi/blog/bai-283-vi-283">Bai 283 vi</a></p>');
+  assert.match(await descOf('/en/easy-living/66'), /<p>See also: <a href="\/en\/blog\/bai-283-en-283">Bai 283 en<\/a><\/p>$/);
+  assert.match(await descOf('/ja/easy-living/66'), /<p>関連記事：<a href="\/ja\/blog\/bai-283-ja-283">歯科医とクリニック<\/a><\/p>$/); // bo phan sau "｜"
+  for (const id of [454, 460]) assert.equal(await descOf(`/vi/easy-living/${id}`), '<p>Xem thêm: <a href="/vi/blog/bai-304-vi-304">Bai 304 vi</a></p>');
+  assert.match(await descOf('/vi/easy-living/51'), /Mầm non\.<\/p><p>Xem thêm: <a href="\/vi\/blog\/bai-298-vi-298">/);
+  assert.equal(await descOf('/vi/easy-living/700'), '<p>Phở bò.</p>'); // nha hang Viet: khong co dong
+  assert.equal(await descOf('/vi/easy-living/701'), ''); // khong mo ta, khong dong dan: khoi rong, CSS an
+});
+
 test('vua khoi dong ma Admin loi hoac treo: trang van 200, khong co dong dan, khong bi cham', async () => {
   for (const mode of ['loi', 'treo']) {
     await restart(mode);
@@ -125,6 +156,7 @@ test('vua khoi dong ma Admin loi hoac treo: trang van 200, khong co dong dan, kh
     for (const r of [a, b]) { assert.equal(r.status, 200); assert.equal(more(r.body), ''); }
     assert.ok(a.s < 4, `${mode}: ${a.s}`); assert.ok(b.s < 1, `${mode}: ${b.s}`);
     const c = (await relOf('/vi/blog/bai-216-vi-216')).map((x) => x.id); assert.equal(c.length, 4); assert.ok(c.every((i) => i >= 903), `${c}`); // chua co danh sach: bai Admin tra ve
+    assert.equal(await descOf('/vi/easy-living/702'), '<p>Cà phê.</p>');
   }
   await restart('ok');
 });
