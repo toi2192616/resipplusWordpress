@@ -275,7 +275,7 @@ async function run() {
   // mo coi + do sau: URL sitemap (moi loai) khong co link vao tu cac trang da quet
   const orphanBy = {};
   for (const [p, s] of sm) {
-    if (['/', '/vi', '/ja'].includes(p)) continue;
+    if (['/', '/vi', '/ja'].includes(p) || s.startsWith('units_')) continue; // can ho: chi quet mau trang toa nen khong ket luan mo coi
     if (!inAll.get(p)) { (orphanBy[s] ||= []).push(p); add('M001', s === 'products' || s === 'posts' ? 'info' : 'warn', 'URL sitemap không có link vào từ các trang đã quét (mồ côi?)', p, s); }
     else if ((depth.get(p) ?? 99) > 4) add('M002', 'info', 'Sâu hơn 4 click từ trang chủ', p, `${depth.get(p)} · ${s}`);
   }

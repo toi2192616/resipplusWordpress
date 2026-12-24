@@ -229,10 +229,12 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/llms.txt') return send(req, res, 200, (await import('./src/ai-discovery.mjs')).llmsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     if (pathname === '/.well-known/ard.json' || pathname === '/.well-known/ai-catalog.json') return send(req, res, 200, (await import('./src/ai-discovery.mjs')).ardManifest(), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     if (pathname === '/robots.txt') return send(req, res, 200, robotsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
-    if (/^\/(sitemap\.xml|sitemaps\/sitemap_(products|posts|pages|quan|type|villa)\.xml)$/.test(pathname)) {
+    if (/^\/(sitemap\.xml|sitemaps\/sitemap_(products|posts|pages|quan|type|villa|units_(vi|en|ja))\.xml)$/.test(pathname)) {
       // URL cu da chuyen huong (bang 301 + trang da gop) -> ghi thang URL dich trong sitemap (giong theme WP).
       // 23/12/2026: di het chuoi (Admin co dong A -> B va B -> C) - truoc chi 1 buoc nen B, cung la URL chuyen huong, co the lot vao sitemap.
-      const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf: (p) => requestTarget(p) });
+      // 24/12/2026: tai bang MOT lan cho ca tep - Admin treo ma chua co bang thi moi dia chi deu cho Admin, tep 2.000 dong khong bao gio xong.
+      const table = getRedirectMap().catch(() => null);
+      const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf: (p) => requestTarget(p, () => table) });
       if (xml) return send(req, res, 200, xml, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       return send(req, res, 503, 'Sitemap temporarily unavailable', { 'Content-Type': 'text/plain', 'Retry-After': '300' });
     }

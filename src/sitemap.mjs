@@ -10,7 +10,7 @@ import { ADMIN } from './util.mjs';
 import { getReference } from './api.mjs';
 import { guarded, checkStatus } from './api-health.mjs';
 import { ORIGIN, ldLatest } from './seo.mjs';
-import { index, unitsOfProject } from './apt-index.mjs';
+import { index, unitsOfProject, aptPath } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
 import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models.mjs';
 import { isChildPost } from './blog-rows.mjs';
@@ -25,8 +25,11 @@ export async function sitemapFor(pathname, opts = {}) {
   const m = /^\/(?:sitemap\.xml|sitemaps\/sitemap_(\w+)\.xml)$/.exec(pathname);
   if (!m) return null;
   const name = m[1] || 'index';
+  const unitLang = (/^units_(vi|en|ja)$/.exec(name) || [])[1];
+  if (unitLang) return unitSitemap(unitLang, opts.redirectOf);
   const out = async (xml) => {
-    const done = liftLastmod(await tidy(name, name === 'pages' ? await withExtra(xml) : xml, opts.redirectOf));
+    const full = name === 'pages' ? await withExtra(xml) : name === 'index' ? withUnitFiles(xml) : xml;
+    const done = liftLastmod(await tidy(name, full, opts.redirectOf));
     if (name !== 'index') noteChildDay(name, newestDay(done));
     return local(asIndex(name, done, name === 'index' ? childDays() : {}));
   };
@@ -79,6 +82,46 @@ async function withExtra(xml) {
   }))]);
   const rows = add.map((p) => `<url><loc>${MAIN}${p}</loc>${mod.has(p) ? `<lastmod>${mod.get(p)}</lastmod>` : ''}</url>`).join('');
   return rows ? xml.replace(/<\/urlset>\s*$/, rows + '</urlset>') : xml;
+}
+
+// ---- Trang tung can ho (24/12/2026, viec 40): Admin khong liet ke can nao -> web tu sinh tu chi muc can, moi ngon ngu mot tep de do rieng.
+// Chi muc chua san sang hoac rong -> null (server tra 503 + Retry-After): tep rong lam Google tuong ca web het can.
+// KHONG ghi <lastmod>: API chua co ngay sua that cua can. Chi ghi dia chi trang, khong ghi ten can / anh (ten tep anh co so phong).
+const UNIT_FILES = ['vi', 'en', 'ja'].map((l) => `/sitemaps/sitemap_units_${l}.xml`);
+/** Them ba tep vao sitemap goc cua Admin (urlset nhu hien nay, hoac sitemapindex neu Admin doi); tep Admin da co thi thoi. */
+export function withUnitFiles(xml) {
+  const [, root] = /<(urlset|sitemapindex)\b/.exec(xml) || [], tag = root === 'urlset' ? 'url' : 'sitemap';
+  const rows = UNIT_FILES.filter((f) => !xml.includes(`${f}<`)).map((f) => `<${tag}><loc>${MAIN}${f}</loc></${tag}>`).join('');
+  return xml.replace(new RegExp(`</${root}>\\s*$`), (end) => rows + end);
+}
+
+const UNIT_PATH = /^\/(vi|en|ja)(?:\/[^/\s]+){4}\/\d+$/; // du 4 doan: toa chua co quan trong Admin ra "/ha-noi//toa/7191" = 404
+/** Duong dan cac can dua vao tep cua mot ngon ngu, ma can moi nhat truoc. noindex(lang, pid): true = trang toa dang noindex. */
+export async function unitPaths(items, lang, { redirectOf, noindex = () => null } = {}) {
+  const seen = new Set(), out = [];
+  for (const x of items.slice().sort((a, b) => b.id - a.id)) {
+    if (!x.photo || !(x.price > 0) || noindex(lang, x.pid) === true) continue;
+    const p = aptPath(x, lang); // can chua co duong dan tieng Viet -> "/en/...": khong thuoc tep Viet
+    if ((UNIT_PATH.exec(p) || [])[1] !== lang) continue;
+    if (redirectOf && await Promise.resolve(redirectOf(p)).catch(() => null)) continue;
+    // Cac can giong het nhau (gan nhu trung noi dung): chi dua can ma lon nhat. building = thap (Toa A / Toa B) nen khac thap la khac can.
+    const twin = [x.pid, x.building, x.floor, x.beds, x.area, x.price].join('|');
+    if (seen.has(twin)) continue;
+    seen.add(twin);
+    out.push(p);
+  }
+  return out;
+}
+
+async function unitSitemap(lang, redirectOf) {
+  const items = index()?.items || [], off = new Set();
+  const noindex = (l, pid) => { const n = projectNoindex(l, pid); if (n === true) off.add(pid); return n; };
+  const paths = await unitPaths(items, lang, { redirectOf, noindex });
+  // Toa bi ghi noindex luc chua co can, nay da co -> hoi lai o nen, lan lay sau dung (nhu tidy).
+  if (off.size) warmProjectRobots([...off].map((pid) => ({ lang, pid })));
+  if (!paths.length) return null;
+  return local('<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + paths.map((p) => `<url><loc>${xmlEsc(new URL(p, MAIN).href)}</loc></url>`).join('\n') + '\n</urlset>\n');
 }
 
 // ---- lastmod khong cu hon ngay web moi len (23/12/2026).

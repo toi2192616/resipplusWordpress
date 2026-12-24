@@ -21,6 +21,7 @@ Quy tac thiet ke: `DESIGN.md`. Doi tuong va giong van: `PRODUCT.md`. Huong da ch
 | `/en/easy-living/{id}` (chung moi ngon ngu) | Dia diem tien ich (nha hang, khach san, sieu thi...) tu API `EasyLiving/_Detail`: anh, mo ta, thong tin, ban do Google (nap khi cuon toi), "Moi nguoi cung tim". Khong co trong sitemap (giong web chinh); id sai -> 404 |
 | `/en/danh-sach-yeu-thich` | Can da luu (luu tren trinh duyet), gui danh sach cho chuyen vien (noindex) |
 | `/sitemap.xml`, `/sitemaps/sitemap_{products,posts,pages,quan,type,villa}.xml` | Proxy sitemap cua Admin (giong theme WP 5/11/2026) |
+| `/sitemaps/sitemap_units_{vi,en,ja}.xml` | Trang tung can ho, web tu sinh tu chi muc can (24/12/2026); chi muc chua san sang -> 503 |
 | `/robots.txt` | Giu cac dong chan cua theme + chan `/api/` |
 Redirect: bang LogUrlSite cua Admin + `data/legacy-redirects.json` (1 buoc 301), "/" cuoi, `/en` -> `/`, thieu tien to ngon ngu.
 
