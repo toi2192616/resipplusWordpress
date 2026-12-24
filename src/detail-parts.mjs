@@ -134,19 +134,22 @@ export const factList = (rows, cls = '') => {
  *  "USD / thang", "usd / month", "米ドル/月"). Admin de trong / chua dich don vi -> han muc dien nuoc (serviceId 8) dung chu co dinh.
  *  Gia tri da co chu ("VND 25.000 Sq m") giu nguyen. */
 const SVC_ALLOWANCE = 8;
+/** 24/12/2026 (Loi chot, viec 43): han muc dien nuoc ghi dung so 0 = khach tu tra, gia thue doi tuy khach co chon kem han muc hay khong. Truoc day so 0 bi
+ *  bo nhu gia tri co / khong nen trang ghi "Da gom trong gia thue: Han muc dien nuoc". So khac 0, chu ("Free", "USD 50") va o trong: giu nguyen. */
+const flexPower = (s) => s.id === SVC_ALLOWANCE && /^0+(?:[.,]0+)?$/.test(String(s.value || '').trim());
 // Don vi qua ngan de wrongLang doan ngon ngu: EN chi nhan chu khong dau, JA chi nhan chu Nhat hoac chu khong dau ("USD / thang" tren trang EN = chua dich).
 const unitOk = (lang, u) => !!u && (lang === 'vi' || /^[\x20-\x7E]+$/.test(u) || (lang === 'ja' && /[\u3040-\u30ff\u4e00-\u9fff]/.test(u) && !/[^\x20-\x7E\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]/.test(u)));
 const svcText = (lang, s) => {
   const x = String(s || '').replace(/PropertyPus\b/g, 'Property Plus');
   return lang === 'en' ? x.replace(/\b(english|japanese|vietnamese|korean|chinese)\b/g, (w) => w[0].toUpperCase() + w.slice(1)) : x;
 };
-/** Dich vu da lam sach theo ngon ngu (bo ten chua dich, them don vi cho gia tri so) - dung cho muc Dich vu va FAQ tu sinh (src/faq.mjs). */
+/** Dich vu da lam sach theo ngon ngu (bo ten chua dich, bo han muc dien nuoc ghi 0, them don vi cho gia tri so) - dung cho muc Dich vu va FAQ tu sinh (src/faq.mjs). */
 // Ten dich vu la nhan ngan: wrongLang (dem tu) lot ten tieng Viet ngan tren trang EN ("Dọn phòng hàng ngày", "Truyền hình cáp", "Phí quản lý").
 // Nhan tieng Anh khong bao gio co chu cai rieng cua tieng Viet -> co la chua dich (12/12/2026).
 const VI_ONLY = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 export function serviceItems(lang, arr) {
   const t = tFor(lang);
-  return (arr || []).filter((s) => !wrongLang(lang, s.name) && !(lang === 'en' && VI_ONLY.test(s.name))).map((s) => {
+  return (arr || []).filter((s) => !flexPower(s) && !wrongLang(lang, s.name) && !(lang === 'en' && VI_ONLY.test(s.name))).map((s) => {
     let value = wrongLang(lang, s.value) ? '' : svcText(lang, s.value);
     if (/^\d{1,5}(?:[.,]\d+)?$/.test(value) && Number(value.replace(',', '.')) > 0) {
       const unit = unitOk(lang, s.unit) ? s.unit.replace(/\busd\b/gi, 'USD') : s.id === SVC_ALLOWANCE ? t('USD/tháng', 'USD/month', 'USD/月') : '';
@@ -161,6 +164,8 @@ export function servicesHtml(lang, { included: inc = [], excluded: exc = [], ame
   const t = tFor(lang);
   const fix = (arr) => serviceItems(lang, arr);
   const included = fix(inc), excluded = fix(exc), amenities = fix(amen);
+  // Han muc dien nuoc ghi 0 (o cot nao cung vay): mot dong cuoi cot "Chua gom trong gia", chu co dinh cua web.
+  if ([...inc, ...exc].some(flexPower)) excluded.push({ name: t('Điện nước', 'Electricity and water', '電気・水道'), value: t('Linh hoạt, tùy mức giá thuê bạn chọn', 'Flexible, depending on the rent you choose', 'お選びいただく家賃の内容により異なります') });
   const val = (s) => (s.value && !svcFlag(s.value) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
   const list = (arr, ic, cls) => `<ul class="svcl ${cls}">${arr.map((s) => `<li>${ic}<span>${esc(s.name)}${val(s)}</span></li>`).join('')}</ul>`;
   let out = '';
