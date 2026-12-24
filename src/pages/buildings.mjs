@@ -9,6 +9,7 @@ import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml } from '../seo.mjs';
 import { index, districtName, projectPath } from '../apt-index.mjs';
 import { icon, num } from '../page-parts.mjs';
+import { postsReady, postById } from '../post-list.mjs';
 import { searchBox, cleanQuery, findBuildings, findAreas, rowHtml, areaHtml, noneHtml, matchText } from '../search.mjs';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'building-directory.json');
@@ -38,6 +39,16 @@ function groups(lang) {
   const d = new Map();
   for (const [, name, dist, p] of rows) { if (!d.has(dist)) d.set(dist, { name: dist, slug: dist, list: [] }); d.get(dist).list.push({ name: plainName(name, lang), n: 0, min: 0, path: `/${lang}/${String(p).replace(/^\/+/, '')}` }); }
   return [...d.values()].sort((a, b) => b.list.length - a.list.length);
+}
+
+/** Dong dan sang bai ve can ho moi ban giao (viec 34, 24/12/2026). Bai khong mo duoc hoac chua doc duoc danh sach bai -> ''. */
+const NEW_POST = 236;
+function newLine(lang) {
+  const x = postById(lang, NEW_POST);
+  if (!x) return '';
+  const [a, b, c] = { vi: ['Bạn tìm nhà mới xây? Xem ', 'căn hộ mới bàn giao ở Hà Nội', ', xếp theo năm hoàn thành.'], en: ['Looking for a new building? See ', 'new apartments for rent in Hanoi', ', sorted by completion date.'],
+    ja: ['新しい建物をお探しの方は、完成年順の', 'ハノイの新しい賃貸物件', 'をご覧ください。'] }[lang];
+  return `<p class="phead__more">${a}<a href="${esc(x.href)}">${b}</a>${c}</p>`;
 }
 
 /** Trang ket qua /buildings?q= (viec 36, 24/12/2026): moi toa khop ten hoac dia chi. noindex, follow; canonical ve trang danh sach khong co q. */
@@ -78,6 +89,7 @@ export default async function buildings({ lang, query = {} }) {
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: t('Tòa nhà', 'Buildings', '建物一覧'), url: p.buildings }];
   const q = cleanQuery(query.q);
   if (q && index()) return results({ lang, q, total, crumbs });
+  if (!q) await postsReady(lang);
   const anchor = (g) => 'd-' + String(g.slug).replace(/[^a-z0-9-]/gi, '').toLowerCase();
   const body = `<div class="paper ppage">
   <div class="wrap">
@@ -85,6 +97,7 @@ export default async function buildings({ lang, query = {} }) {
       ${crumbsHtml(lang, crumbs)}
       <h1 class="phead__h1">${t('Danh sách tòa nhà, chung cư cho thuê tại Hà Nội', 'Apartment Buildings for Rent in Hanoi', 'ハノイの賃貸アパート・マンション建物一覧')}</h1>
       <p class="phead__lead">${esc(t(`${num(total, lang)} tòa nhà đang có căn trống, xếp theo quận. Bấm vào tên tòa nhà để xem giá và các căn.`, `${num(total, lang)} buildings with homes available now, by district. Choose one to see its rents and every free apartment.`, `空室のある${num(total, lang)}棟を区ごとにご紹介しております。建物名を選ぶと、賃料と空室をご覧いただけます。`))}</p>
+      ${q ? '' : newLine(lang)}
     </header>
     <div class="bdir__tools">
       ${'' /* 24/12/2026 (viec 36): o loc theo ten (pages.js data-bdir-q) thay bang o tim ten hoac dia chi dung chung (src/search.mjs). */}

@@ -6,6 +6,8 @@
 .phead__h1 { font: 400 var(--fs-h1)/1.2 var(--f-display); color: var(--ink); max-width: 24ch; margin-top: 10px; }
 .lang-ja .phead__h1 { max-width: 22em; }
 .phead__lead { max-width: 62ch; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.7; }
+.phead__more { margin-top: 10px; max-width: 62ch; color: var(--ink-2); line-height: 1.6; } /* dong dan sang bai viet (viec 34) */
+.paper .phead__more a { color: var(--brass); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
 /* Nhan chon (chuyen muc, quan) */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }

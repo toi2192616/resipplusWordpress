@@ -7,13 +7,14 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, ldPage } from '
 import { getBlogs } from '../api.mjs';
 import { pagination, unavailableBody, icon } from '../page-parts.mjs';
 import { isTranslationRow } from '../blog-rows.mjs';
+import { cleanTitle } from '../post-list.mjs';
 
 const SEO = {
   vi: ['Tin Tức, Cẩm Nang Thuê Căn Hộ Tại Hà Nội | Property Plus', 'Cẩm nang thuê căn hộ và sinh sống tại Hà Nội: thủ tục nhập cảnh, tạm trú cho người nước ngoài, khu vực nên ở, ăn uống, mua sắm và văn hóa Việt Nam.'],
   en: ['Hanoi Rental and Expat Living Guides | Property Plus', 'Guides to renting and living in Hanoi: entry and residence procedures for foreigners, where to stay, dining, shopping and Vietnamese culture.'],
   ja: ['ハノイの賃貸・生活ガイド（ブログ）｜Property Plus', 'ハノイでのお部屋探しと暮らしに役立つ情報をご紹介しております。入国・在留の手続き、住むエリア、グルメ、ショッピング、ベトナムの文化などをご覧いただけます。'],
 };
-export const cleanTitle = (s) => String(s || '').replace(/\s*[|｜]\s*(property\s*plus|プロパティプラス)\s*$/i, '').trim();
+export { cleanTitle };
 
 export default async function blogs({ lang, query }) {
   const t = tFor(lang), p = paths(lang);
