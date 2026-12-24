@@ -415,7 +415,7 @@ export default async function home({ lang }) {
     title: t('Cho thuê căn hộ Hà Nội: chung cư, căn hộ dịch vụ | PROPERTY PLUS', 'Luxury & Serviced Apartments for Rent in Hanoi | PROPERTY PLUS', 'ハノイの賃貸アパート・サービスアパート｜PROPERTY PLUS'),
     desc: t(`Căn hộ chung cư, căn hộ dịch vụ cho thuê ở Tây Hồ, Ba Đình, Hoàn Kiếm, Hai Bà Trưng, cập nhật T${mm}/${yy}. Miễn phí môi giới, tư vấn tiếng Nhật, tiếng Anh.`,
       `Condominiums and serviced apartments for rent in Tay Ho, Ba Dinh, Hoan Kiem and Hai Ba Trung, updated ${mm}/${yy}. No brokerage fee; Japanese and English spoken.`,
-      `タイホー、バーディン、ホアンキエム、ハイバチュンの賃貸コンドミニアム・サービスアパートを${yy}年${Number(mm)}月に更新いたしました。仲介手数料無料、日本語でご案内いたします。`),
+      `タイホー、バーディン、ホアンキエム、ハイバーチュンの賃貸コンドミニアム・サービスアパートを${yy}年${Number(mm)}月に更新いたしました。仲介手数料無料、日本語でご案内いたします。`),
     canonical: p.home, alts: { vi: paths('vi').home, en: paths('en').home, ja: paths('ja').home }, robots: ROBOTS_INDEX,
     nav: 'home', map: true, body, css: ['map.css', 'home.css', 'clients.css'], js: ['home.js'], bodyClass: 'pg-home',
     jsonld: [ldOrganization(lang)],
