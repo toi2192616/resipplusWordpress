@@ -118,7 +118,7 @@ export default async function about({ lang }) {
   const html = await layout({
     lang,
     title: t('Công ty bất động sản ở Hà Nội | Property Plus', 'Real estate agency in Hanoi | PROPERTY PLUS', 'ハノイの不動産会社｜Property Plus'),
-    desc: t('Property Plus (thành lập năm 2011) tư vấn, quản lý và cho thuê căn hộ, căn hộ dịch vụ cao cấp cho người nước ngoài tại Hà Nội. Xem tầm nhìn và đội ngũ.', 'Founded in 2011, Property Plus advises on, manages and leases apartments and premium serviced apartments for foreigners in Hanoi. Meet our team.', '2011年設立のプロパティプラスは、ハノイで外国人の方向けのアパート・高級サービスアパートのご紹介と管理を行っております。弊社の強みや理念、スタッフをご紹介いたします。'),
+    desc: t('Property Plus (thành lập năm 2011) tư vấn, quản lý và cho thuê căn hộ, căn hộ dịch vụ cao cấp cho người nước ngoài tại Hà Nội. Xem tầm nhìn và đội ngũ.', 'Founded in 2011, Property Plus advises on, manages and leases apartments and premium serviced apartments for foreigners in Hanoi. Meet our team.', '2011年設立のプロパティプラスは、ハノイで外国人の方向けのアパート・高級サービスアパートのご紹介と管理を行っております。当社の強みや理念、スタッフをご紹介いたします。'),
     canonical: p.about, alts: { vi: paths('vi').about, en: paths('en').about, ja: paths('ja').about }, robots: ROBOTS_INDEX,
     nav: 'about', body, css: ['home.css', 'pages.css', 'clients.css', 'about.css'], bodyClass: 'pg-about', jsonld: [ldBreadcrumb(crumbs), ldOrganization(lang)],
   });

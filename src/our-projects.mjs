@@ -21,7 +21,7 @@ const KNOWN = [
   { pid: 1, vi: 'Vinhomes Metropolis', ja: 'ビンホームズ・メトロポリス' },
   { pid: 82, vi: 'Starlake Tây Hồ Tây', ja: 'スターレイク・タイホータイ' },
   { pid: 3, vi: 'Times City', ja: 'タイムズシティ' },
-  { pid: 15, vi: 'Ciputra', ja: 'シプトラ' },
+  { pid: 15, vi: 'Ciputra', ja: 'シプチャー' },
   { pid: 32, vi: 'Indochina Plaza', ja: 'インドシナプラザ' },
 ];
 const rank = (pid) => { const i = KNOWN.findIndex((k) => k.pid === pid); return i < 0 ? 999 : i; };

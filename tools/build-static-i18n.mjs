@@ -32,7 +32,7 @@ try {
   ({ extra, fix } = JSON.parse(execFileSync(php, ['-r', code], { encoding: 'utf8' })));
 } catch (e) { console.warn('Khong doc duoc i18n-extra.php:', e.message); }
 
-// 22/12/2026: sua loi chinh ta / dich sai cua tu dien Admin (en). [chuoi cu, chuoi dung]: chi thay khi nguon con dung chuoi cu -> Admin sua roi thi lay theo Admin.
+// 22/12/2026: sua loi chinh ta / dich sai cua tu dien Admin (en); 24/12/2026: ban ja tu goi cong ty la 当社 nhu cac trang khac. [chuoi cu, chuoi dung]: chi thay khi nguon con dung chuoi cu -> Admin sua roi thi lay theo Admin.
 const FIX_TEXT = {
   en: {
     'Đại diện khách hàng làm việc với chính quyền sở tại về việc lưu trú và các thủ tục hành chính': ['Representing customer to work with local authorities on residence permit registration, to perform administrative produres', 'Representing customer to work with local authorities on residence permit registration, to handle administrative procedures'],
@@ -42,6 +42,9 @@ const FIX_TEXT = {
     'Hút bụi sàn và lau sạch các bề mặt trong nhà, ban công và lô gia': ['Cleaning and vaccuming floors and indoor surfaces, balcony and loggia', 'Vacuuming floors and wiping indoor surfaces, balcony and loggia'],
     'Tường, rèm, cửa, két, đồng hồ, điều khiển': ['Wall, curtain, door, safety boxe, clock, and remote control', 'Wall, curtain, door, safe, clock, and remote control'],
     'Chuyên viên sẽ liên hệ ngay với bạn khi nhận thông tin': ['Consultant will contact you as soon as you receive the information', 'A consultant will contact you as soon as we receive your information'],
+  },
+  ja: {
+    'Các vấn đề hành chính sẽ không còn là mối bận tâm, vì Property Plus sẽ hỗ trợ': ['弊社は下記のことをサポートしますので、手続きや税金などは問題になりません。', '当社は下記のことをサポートしますので、手続きや税金などは問題になりません。'],
   },
 };
 

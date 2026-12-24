@@ -302,7 +302,7 @@ export default async function home({ lang }) {
       <p class="hsec__p">${esc(t(
         `${top2.map((d) => d.name).join(' và ')} chiếm ${share}% số căn chúng tôi đang cho thuê. Giá phổ biến là mức giữa của giá thuê theo tháng trong quận.`,
         `${top2.map((d) => d.name).join(' and ')} hold ${share}% of the homes we let. Typical rent is the middle monthly rent in each district.`,
-        `弊社がご案内している物件の${share}%は${top2.map((d) => d.name).join('と')}にございます。中央値は各エリアの月額賃料の真ん中の値です。`))}</p>
+        `当社がご案内している物件の${share}%は${top2.map((d) => d.name).join('と')}にございます。中央値は各エリアの月額賃料の真ん中の値です。`))}</p>
     </div>
     ${DISTRICT_VIEW === 'blocks' ? districtBlocks(inv.districts, inv.total, districtHref, lang) : `<div class="ledger" role="group" aria-label="${t('Các quận', 'Districts', 'エリア一覧')}">
       <div class="ledger__hd" aria-hidden="true"><span>${t('Quận', 'District', 'エリア')}</span><span>${t('Căn', 'Homes', '物件')}</span><span>${t('Tòa nhà', 'Buildings', '建物')}</span><span>${t('Giá phổ biến', 'Typical rent', '中央値')}</span><span>${t('Từ', 'From', '最低')}</span><span></span></div>
