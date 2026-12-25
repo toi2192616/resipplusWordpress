@@ -221,7 +221,7 @@ const server = http.createServer(async (req, res) => {
       const body = {
         ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
         indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
-        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), early: (await import('./src/api-early.mjs')).earlyStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), early: (await import('./src/api-early.mjs')).earlyStats(), photoText: (await import('./src/photo-text.mjs')).photoTextStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
       };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
@@ -375,6 +375,8 @@ server.listen(...(IIS_PORT ? [PORT, '127.0.0.1'] : [PORT]), () => {
   import('./src/api.mjs').then((m) => Promise.all([m.getRedirectMap(), m.getHeader('vi'), m.getFooter('vi')])).catch(() => {});
   // Dung chi muc can ho (ban do day du) o nen, khong chan phuc vu.
   import('./src/apt-index.mjs').then((m) => m.index()).catch(() => {});
+  // Chu cua anh VI / JA (src/photo-text.mjs): doc san tu dia luc bat, de luot khach dau khong phai cho.
+  import('./src/photo-text.mjs').then((m) => m.photoTextStats()).catch(() => {});
   // Ty gia USD/VND (gia VND quy doi tham khao): sang thang moi tu lay so ngay 1 cua Vietcombank, khong chan phuc vu (src/fx.mjs).
   import('./src/fx.mjs').then((m) => m.startFx()).catch(() => {});
 });

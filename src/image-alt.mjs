@@ -57,11 +57,12 @@ function buildingAlt(lang, { name, district }, kind) {
   return (lang === 'ja' ? n + ja : `${lang === 'vi' ? vi : en} ${n}`) + (far ? where : '');
 }
 
-/** Ca khung anh. make(p) -> [cau, da biet loai anh]. So thu tu = vi tri trong khung; ghi khi cau da dung o tam truoc, hoac anh khong ro loai (tru tam dau). */
-function alts(lang, list, make) {
+/** Ca khung anh. make(p) -> [cau, da biet loai anh]. So thu tu = vi tri trong khung; ghi khi cau da dung o tam truoc, hoac anh khong ro loai (tru tam dau).
+ *  texts: chu bot viet san cho tung anh (photo-text.mjs, viec 48), co thi dung, khong thi ghep. */
+function alts(lang, list, make, texts) {
   const seen = new Set();
   return (list || []).map((p, i) => {
-    const own = lang === 'en' ? tidy(p?.alt, lang) : '';
+    const own = lang === 'en' ? tidy(p?.alt, lang) : texts?.[i]?.[0];
     if (own) return own;
     const [text, known] = make(p), again = !known || seen.has(text);
     seen.add(text);
@@ -69,10 +70,10 @@ function alts(lang, list, make) {
   });
 }
 /** Khung anh trang toa. b: { name, district }. */
-export const buildingAlts = (lang, b, list) => alts(lang, list, (p) => { const k = kindOf(p); return [buildingAlt(lang, b, k), !!k]; });
+export const buildingAlts = (lang, b, list, texts) => alts(lang, list, (p) => { const k = kindOf(p); return [buildingAlt(lang, b, k), !!k]; }, texts);
 /** Khung anh trang can. u: { beds, project, district }. */
-export const unitAlts = (lang, u, list) => alts(lang, list, (p) => {
+export const unitAlts = (lang, u, list, texts) => alts(lang, list, (p) => {
   const k = /-[0-9a-f]{6}-([a-z-]+)-id\d/i.exec(fileOf(p))?.[1].toLowerCase() || '';
   if (k.startsWith('building-')) return [buildingAlt(lang, { name: u.project, district: u.district }, kindOf(p)), true]; // mat ngoai, tien ich cua toa
   return [unitAlt(lang, u, ROOMS[k]), lang !== 'en' && !!ROOMS[k]];
-});
+}, texts);

@@ -47,9 +47,9 @@ test('ba ngon ngu: the can, dong can, khung anh trang toa va trang can', async (
     assert.deepEqual(imgs(toa.body, 'gal__vbase'), [{ alt: T[l].b[0], hidden: true }], l);
     assert.match(toa.body, /class="gal__vyt"[^>]*alt=""/); // anh bia YouTube giu alt trong
     const rows = imgs(toa.body, 'urow__ph'); assert.equal(rows.length, 4); assert.ok(rows.every((x) => x.hidden)); assert.deepEqual([rows[0].alt, rows[2].alt], [T[l].s, T[l].u], l); // xep theo so phong ngu: studio, 1, 2, 3
-    // Hop xem anh: chu hien duoi anh (c) giu nguyen nhu truoc viec 47
-    const shown = JSON.parse(/data-gal-data>([^<]*)</.exec(toa.body)[1]).map((x) => x.c); const nm = l === 'vi' ? NAME : '6 Quang  Khanh Apt';
-    assert.deepEqual(shown, [l === 'vi' ? EN_ALT : 'Living room at 6 Quang Khanh Apt with a sofa', l === 'vi' ? EN_ALT : 'Living room at 6 Quang Khanh Apt with a sofa', `${nm} – 3`]);
+    // Hop xem anh, chu hien duoi anh (c): EN giu chu cua Admin; VI / JA chua co chu bot viet -> chinh cau alt (viec 48)
+    const shown = JSON.parse(/data-gal-data>([^<]*)</.exec(toa.body)[1]).map((x) => x.c);
+    assert.deepEqual(shown, l === 'en' ? [T.en.b[0], T.en.b[1], '6 Quang  Khanh Apt – 3'] : T[l].b);
     const can = await open(`/${l}/${dir(l)}/toa/5000`); assert.equal(can.status, 200, l);
     assert.deepEqual(imgs(can.body, 'gal__a').map((x) => x.alt), T[l].g, l);
     const all = [list, toa, can].flatMap((r) => [...r.body.matchAll(/\salt="([^"]*)"/g)].map((m) => m[1]));

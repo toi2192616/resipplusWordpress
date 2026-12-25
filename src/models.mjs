@@ -12,6 +12,7 @@ import { apartmentTitle, apartmentDescription, projectTitle, projectDescription,
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
+import { photoTexts } from './photo-text.mjs';
 import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
 
 // Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
@@ -50,9 +51,10 @@ const services = (list) => (list || []).map((s) => ({ id: Number(s.serviceId) ||
 // alt, chu thich anh nhap trong Admin ban EN / JA con ten toa co dau ("Facade of 27/50 Đặng Thai Mai Apt") -> latinName (viec 46, 25/12/2026)
 // 25/12/2026 (viec 47): alt theo ngon ngu trang, ghep o src/image-alt.mjs (alts[i]). Hop xem anh hien caption, thieu thi hien alt -> giu nguyen chu dang
 // HIEN: khong co caption thi dien san cau cu (alt Admin, hoac "ten - so"), alt moi chi cho may doc.
-const photosOf = (big, small, name, lang, alts) => (big || []).map((p, i) => ({
+// Chu hien duoi anh khi mo to (caption): VI / JA = chu bot viet, khong co thi chinh cau alt (viec 48, Loi chon 25/12/2026); EN = chu thich cua Admin nhu cu.
+const photosOf = (big, small, name, lang, alts, texts) => (big || []).map((p, i) => ({
   big: img(p), small: img(small?.[i]) || imgSmall(img(p)),
-  alt: alts[i], caption: latinName(p?.caption, lang) || latinName(p?.alt, lang) || `${name} – ${i + 1}`,
+  alt: alts[i], caption: lang === 'en' ? latinName(p?.caption, lang) || latinName(p?.alt, lang) || `${name} – ${i + 1}` : texts[i]?.[1] || alts[i],
 })).filter((p) => p.big);
 /** Doan cua duong dan theo ngon ngu khac co the "rac" (JA) -> khong dung lam hreflang. */
 const okPath = (p) => p && !p.split('/').some((s, i) => i > 2 && junkAlias(s) && s !== '');
@@ -95,6 +97,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const pool = ours ? ours.units : unitsOfProject(pid).map((x) => unitView(x, lang));
   const siblings = pool.filter((x) => x.id !== id).sort((p, q) => Math.abs(p.beds - a.bedRoomQty) - Math.abs(q.beds - a.bedRoomQty) || q.price - p.price).slice(0, 6);
   const projPath = it ? (ours ? ourProjectPath(it, lang) : projectPath(it, lang)) : '';
+  const texts = photoTexts(lang, 0, a.photoList);
   return {
     status: 200, canonical, alts,
     id, pid, name, h1: latinName(a.apartmentNameDisp || a.title || name, lang), building: latinName(a.buildingName, lang), floor: String(a.floorNo || '').trim(),
@@ -104,7 +107,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     price: Number(a.price) || 0, priceTo: priceTop(a.priceTo ?? a.offerPriceTo ?? it?.priceTo, a.price),
     area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
     bathtub: !!a.hasBathtub, type: Number(a.apartmentType) || 0, furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
-    photos: photosOf(a.photoList, a.photoList2, name, lang, unitAlts(lang, { beds: Number(a.bedRoomQty) || 0, project: name, district: dname }, a.photoList)),
+    photos: photosOf(a.photoList, a.photoList2, name, lang, unitAlts(lang, { beds: Number(a.bedRoomQty) || 0, project: name, district: dname }, a.photoList, texts), texts),
     included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
     near: nearby(a.specialLocationList, lat, lng, lang),
     // description cua can chi cong khai khi biet chac can dang dang web (voi can khac do la ghi chu noi bo) - publicDescription, src/unit-listing.mjs
@@ -182,6 +185,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const rule = projectRobotsRule(pd, ds, units.length);
   const shell = indexReady && rule.shell;
   const adminNoindex = rule.adminNoindex;
+  const texts = photoTexts(lang, id, pd.photoList);
   if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
   return {
     status: 200, canonical, alts, id, name, address, lat, lng,
@@ -191,7 +195,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
       parking: pd.carParking === true, year: pd.releaseDate ? new Date(pd.releaseDate).getFullYear() || '' : '', standard: trimValue(pd.ownership),
       size: trimValue(pd.projectSize), priceInfo: String(pd.priceInfo || '').trim(), owner: String(pd.ownerInfo || '').trim(),
     },
-    photos: photosOf(pd.photoList, null, name, lang, buildingAlts(lang, { name, district: dname }, pd.photoList)),
+    photos: photosOf(pd.photoList, null, name, lang, buildingAlts(lang, { name, district: dname }, pd.photoList, texts), texts),
     included: services(pd.serviceIncludedList), excluded: services(pd.serviceNotIncludedList), amenities: services(pd.utilityList),
     near: nearby(pd.specialLocationList, lat, lng, lang),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),

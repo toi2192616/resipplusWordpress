@@ -30,7 +30,7 @@ export async function testSite(admin, env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'resi-hang-')), data = path.join(dir, 'data');
   for (const f of ['server.mjs', 'package.json', 'src']) copy(path.join(ROOT, f), path.join(dir, f));
   fs.mkdirSync(data);
-  for (const f of fs.readdirSync(path.join(ROOT, 'data'))) if (f.endsWith('.json') && !OWN.test(f)) copy(path.join(ROOT, 'data', f), path.join(data, f));
+  for (const f of fs.readdirSync(path.join(ROOT, 'data'))) if (/\.(json|br)$/.test(f) && !OWN.test(f)) copy(path.join(ROOT, 'data', f), path.join(data, f));
   fs.symlinkSync(path.join(ROOT, 'public'), path.join(dir, 'public'), 'junction');
   const clock = path.join(dir, 'clock.mjs');
   fs.writeFileSync(clock, "const n = Date.now.bind(Date); let o = 0; Date.now = () => n() + o; process.on('message', (m) => { o += m.jump; process.send('ok'); }); process.channel?.unref?.();");
