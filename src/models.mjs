@@ -4,7 +4,7 @@ import { getApartment, getProject, getProjectLite, getReference } from './api.mj
 import { adminProvince, provinceFallback } from './province-fallback.mjs';
 import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
 import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
-import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop } from './util.mjs';
+import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
@@ -68,7 +68,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   if (isDelisted(a, { ticked, inIndex: !!it, indexReady })) {
     const out = await delistedOutcome(lang, a, {
       firstUnit: (pid) => unitsOfProject(pid)[0] || null, projectPath, sitemapPath: sitemapProjectPath, root: ROOT[lang],
-      projectExists: async (l, pid) => { const pr = await getProject(l, pid); if (pr === undefined) return undefined; const pd = pr?.projectDetail; return !!pd?.projectId && Number(pd.projectResiType) !== 3; },
+      projectExists: async (l, pid) => { const pr = await getProject(l, pid, true); if (pr === undefined) return undefined; const pd = pr?.projectDetail; return !!pd?.projectId && Number(pd.projectResiType) !== 3; },
     });
     return out.redirect ? { redirect: out.redirect } : { status: out.status };
   }
@@ -130,7 +130,7 @@ export function warmProjectRobots(list) {
   const worker = async () => {
     for (let x = q.shift(); x; x = q.shift()) {
       try {
-        const d = await getProject(x.lang, x.pid);
+        const d = await getProject(x.lang, x.pid, true);
         if (d === undefined) continue; // API loi: de dot sau
         const pd = d?.projectDetail;
         if (!pd?.projectId || Number(pd.projectResiType) === 3) { noteProjectRobots(x.lang, x.pid, true); continue; }
@@ -203,22 +203,13 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
 }
 
 /* ------------------------------------------------------------------ Trang khu vuc (Reference) */
-/**
- * Alias dung cua Admin khi dia chi dang mo chi khac o chu hoa / chu thuong hoac khoang trang thua; khac hon the (hoac Admin de trong) -> nguyen alias vao.
- * 23/12/2026: Admin khong phan biet hoa thuong nen /en/.../japanese-area va /en/.../Japanese-area deu 200 va tu canonical = hai trang trung nhau.
- * Alias trong Admin co the co dau cach cuoi ("Japanese-area ") -> cat hai dau; ben trong giu nguyen van (alias tieng Nhat co dau cach toan kho U+3000).
- */
-export function adminAlias(lang, ds, alias) {
-  const flat = (x) => x.replace(/\s+/g, ' ').trim().toLowerCase();
-  const want = String((lang === 'vi' ? ds?.aliasVi : lang === 'en' ? ds?.aliasEn : ds?.aliasJa) || '').trim();
-  return want && flat(want) === flat(String(alias)) ? want : alias;
-}
+export { adminAlias };
 /**
  * province ("ha-noi") + alias (quan / vung / so phong ngu / du an) -> du lieu trang + pham vi loc.
  * Alias tieng Viet duoi /en|/ja -> 301 sang alias cua ngon ngu do (nhu theme). loai 8 (biet thu) -> 410.
  */
-export async function landingModel(lang, province, alias) {
-  const r = await getReference(lang, province, alias || '');
+export async function landingModel(lang, province, alias, wait = false) {
+  const r = await getReference(lang, province, alias || '', wait);
   if (!alias && !adminProvince(r?.dataSelected)) { // Admin khong co ban ghi trang tinh -> ban du phong di theo goi web (ca ban ghi, khong tron)
     const ds = provinceFallback(province, lang);
     if (ds) return { status: 200, ds, filter: r?.filter || null, alias: '', fallback: true };
@@ -227,7 +218,7 @@ export async function landingModel(lang, province, alias) {
   let ds = r?.dataSelected;
   if (!ds && alias && lang !== 'vi') {
     // Alias VI dung nham duoi /en|/ja -> tim ban ghi bang ban VI roi chuyen sang alias dung ngon ngu.
-    const vi = await getReference('vi', province, alias);
+    const vi = await getReference('vi', province, alias, true);
     if (vi === undefined) return { status: 503 }; // Admin loi: chua biet alias nay co ton tai khong -> khong 404 (23/12/2026)
     const want = lang === 'en' ? vi?.dataSelected?.aliasEn : vi?.dataSelected?.aliasJa;
     if (want && want !== alias) return { redirect: `/${lang}/${ROOT[lang]}/${province}/${encodeURIComponent(want).replace(/%2F/gi, '/')}` };
@@ -259,7 +250,7 @@ let landWarm = null;
 export function warmLandingCanon(list) {
   if (landWarm || !list.length || !index()) return landWarm;
   const q = list.slice();
-  const worker = async () => { for (let x = q.shift(); x; x = q.shift()) { try { await landingModel(x.lang, x.province, x.alias); } catch (e) { console.warn('[landing-canon]', x.lang, x.alias, e.message); } } };
+  const worker = async () => { for (let x = q.shift(); x; x = q.shift()) { try { await landingModel(x.lang, x.province, x.alias, true); } catch (e) { console.warn('[landing-canon]', x.lang, x.alias, e.message); } } };
   landWarm = Promise.all([worker(), worker()]).finally(() => { landWarm = null; });
   return landWarm;
 }

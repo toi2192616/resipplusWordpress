@@ -14,7 +14,7 @@ export const WAIT_MS = num(process.env.PP_API_WAIT_MS, 1500);
 export const REST_MS = num(process.env.PP_API_REST_MS, 30000);
 // Chi co ban luu tren dia (disk-copy.mjs; web vua khoi dong lai): cho lau hon han de Admin chi hoi cham thi van lay du lieu moi, roi moi dung ban do.
 export const DISK_MS = num(process.env.PP_API_DISK_MS, 5000);
-const FAIL_LIMIT = 3, BG_MAX = 4;
+const FAIL_LIMIT = 3, BG_MAX = 4, RENEW_MAX = 2;
 
 const inflight = new Map(); // key -> Promise (khong bao gio reject; tu xoa khi xong)
 const failing = new Set();  // cac dia chi khong tra loi, ke tu lan cuoi Admin tra loi
@@ -58,6 +58,9 @@ export async function guarded(key, hit, load, onDisk = false) {
   const probe = down();
   if (probe && (probing || Date.now() < restUntil)) return hit?.v;
   if ((hit ? slow : onDisk && slow >= DISK_MS) && inflight.size >= BG_MAX) return hit?.v;
+  return brief(start(key, hit, load, probe));
+}
+function start(key, hit, load, probe = false) {
   if (probe) probing = true;
   const p = (async () => {
     try { const v = await load(); answered(); return v; } catch (e) {
@@ -67,11 +70,27 @@ export async function guarded(key, hit, load, onDisk = false) {
     } finally { if (probe) probing = false; inflight.delete(key); }
   })();
   inflight.set(key, p);
-  return brief(p);
+  return p;
+}
+
+/** Admin dang tra loi binh thuong (state 'ok' o /healthz). */
+export const healthy = () => !slow && !failing.size && !refused();
+let renewing = 0;
+/**
+ * Khach da nhan ban luu (api-early.mjs), hoi Admin o nen. Toi da RENEW_MAX luot cung luc, thua thi bo: luot xem sau hoi lai.
+ * true = vua goi, null = dia chi nay dang duoc goi san, false = bo. Qua WAIT_MS chua tra loi thi van tinh la Admin cham, nhu luot co khach doi.
+ */
+export function renew(key, hit, load) {
+  if (inflight.has(key)) return null;
+  if (renewing >= RENEW_MAX) return false;
+  renewing++;
+  const p = start(key, hit, load).finally(() => { renewing--; });
+  short(p, null, true);
+  return true;
 }
 
 /** Cho /healthz: ok = tra loi binh thuong, slow = dang cho tra loi, down = dang nghi / tham do, refused = bao "khong ton tai" hang loat (api-gone.mjs). */
 export const apiState = () => {
   const iso = (t) => (t ? new Date(t).toISOString() : null);
-  return { state: down() ? 'down' : refused() ? 'refused' : slow || failing.size ? 'slow' : 'ok', refused: refused(), downSince: iso(downSince), lastOk: iso(lastOk), lastFail: iso(lastFail), lastError: lastError || null, inflight: inflight.size };
+  return { state: healthy() ? 'ok' : down() ? 'down' : refused() ? 'refused' : 'slow', refused: refused(), downSince: iso(downSince), lastOk: iso(lastOk), lastFail: iso(lastFail), lastError: lastError || null, inflight: inflight.size };
 };

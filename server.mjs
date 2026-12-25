@@ -212,6 +212,7 @@ const server = http.createServer(async (req, res) => {
       // 12/12: them cache API (so muc / MB, gioi han), tuoi chi muc can ho, bo nho tien trinh - de theo doi bot quet URL rac.
       // 23/12: api = Admin co tra loi khong (src/api-health.mjs): ok / slow / down + lan tra loi, lan loi gan nhat. Theo luot goi that, khong goi rieng.
       // 23/12: diskCopies = ban luu tren dia (src/disk-copy.mjs); used > 0 = tu luc khoi dong da phai dung vi Admin loi.
+      // 25/12: early = luot tra ban luu ngay, hoi Admin o nen (src/api-early.mjs).
       // 23/12: provinceTitle.default = ngon ngu ma Admin KHONG tra ban ghi trang tinh; fallback = trong so do, trang dang hien ban du phong di theo goi web
       //        (trang dep nhung Admin van hong); unseen = chua ai mo tu luc khoi dong.
       let built = ix ? ix.built : 0;
@@ -220,7 +221,7 @@ const server = http.createServer(async (req, res) => {
       const body = {
         ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
         indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
-        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), early: (await import('./src/api-early.mjs')).earlyStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
       };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }

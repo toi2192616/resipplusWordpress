@@ -2,7 +2,7 @@
 // ra tieu de mac dinh, khong bai viet, du ban tot vua co vai phut truoc.
 //  - Luu: trang chu, menu, chan trang, bang chuyen huong, trang tinh, trang quan / loai can, chi tiet toa nha, bai blog, trang dau danh sach blog;
 //    du ba ngon ngu. KHONG luu: chi tiet can (hay ngung dang), danh sach loc, moi luot POST. Truong "user" (menu) bi bo truoc khi ghi.
-//  - CHI dung khi Admin loi ma bo nho khong co ban luu (api.mjs call). Admin khoe thi khong bao gio doc.
+//  - Dung khi bo nho khong co ban luu (api.mjs call): Admin loi, hoac Admin khoe ma ban tren dia con moi (api-early.mjs, 25/12/2026).
 //  - Trang bi go -> xoa ban tren dia (api.mjs, sau khi api-gone.mjs xac nhan khong phai loi hang loat).
 //  - Ghi gop o nen, tung tep mot; loi doc / ghi khong bao gio lam hong trang. Tep hong = coi nhu khong co.
 // data/api-copy/<sha1>.gz: thu muc server tu ghi, nam trong .gitignore, khong vao goi publish. Xoa ca thu muc luc nao cung duoc.
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const gzip = promisify(zlib.gzip), gunzip = promisify(zlib.gunzip);
 const DIR = process.env.PP_COPY_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'api-copy');
 const MAX = (process.env.PP_COPY_MB ? Math.max(0, Number(process.env.PP_COPY_MB) || 0) : 60) * 1048576;
-const AGE_MS = 14 * 24 * 3600_000, SAME_MS = 24 * 3600_000; // SAME_MS: noi dung khong doi thi moi ngay ghi lai 1 lan de khong bi coi la cu
+const AGE_MS = 14 * 24 * 3600_000, SAME_MS = 24 * 3600_000, TOUCH_MS = 3600_000; // noi dung khong doi: qua TOUCH_MS chi sua gio cua tep (tuoi = lan cuoi Admin tra dung ban nay), qua SAME_MS ghi lai
 const GROUP_MS = Number(process.env.PP_COPY_WAIT_MS || 2000), QUEUE_MAX = 200;
 // node --test dung du lieu gia: khong duoc ghi / xoa trong data/ that, tru khi phep thu tu chi thu muc rieng.
 const OFF = !MAX || (!!process.env.NODE_TEST_CONTEXT && !process.env.PP_COPY_DIR);
@@ -113,7 +113,10 @@ export function keepCopy(url, v, text) {
   if (!s.good(v?.result, v)) { if (!s.always) dropCopy(url); return; }
   const body = v.result.user ? JSON.stringify({ ...v, result: { ...v.result, user: null } }) : text;
   const old = load().get(s.name);
-  if (old && !queue.has(s.name) && Date.now() - old.t < SAME_MS && old.h === hash(body) && fs.existsSync(file(s.name))) return; // existsSync: co nguoi xoa thu muc luc web dang chay
+  if (old && !queue.has(s.name) && Date.now() - old.t < SAME_MS && old.h === hash(body) && fs.existsSync(file(s.name))) { // existsSync: co nguoi xoa thu muc luc web dang chay
+    if (Date.now() - old.t > TOUCH_MS) { old.t = Date.now(); fs.promises.utimes(file(s.name), old.t / 1000, old.t / 1000).catch(() => {}); }
+    return;
+  }
   push(s.name, body);
 }
 /** Trang da bi go: xoa ban tren dia (menu, trang chu, trang tinh... khong the bi go -> giu). */
@@ -125,17 +128,22 @@ export function hasCopy(url) {
   const s = OFF ? null : slot(url), x = s && load().get(s.name);
   return !!s && (typeof queue.get(s.name) === 'string' || (!!x && Date.now() - x.t <= AGE_MS));
 }
+/** Luc ghi ban luu (ms), 0 = khong co. */
+export function copyTime(url) {
+  const s = OFF ? null : slot(url);
+  return !s || !hasCopy(url) ? 0 : typeof queue.get(s.name) === 'string' ? Date.now() : load().get(s.name).t;
+}
 /** Hai dia chi dung chung mot ban luu? */
 export const sameCopy = (a, b) => { const x = slot(a); return !!x && x.name === slot(b)?.name; };
-/** Chi goi khi Admin loi. { v, n } hoac undefined (khong co, qua cu, hong). */
-export async function readCopy(url) {
+/** { v, n } hoac undefined (khong co, qua cu, hong). early = Admin khoe, tra som: khong tinh vao used. */
+export async function readCopy(url, early = false) {
   if (!hasCopy(url)) return undefined;
   const s = slot(url), wait = queue.get(s.name);
   try {
     const text = typeof wait === 'string' ? wait : (await gunzip(await fs.promises.readFile(file(s.name)), { maxOutputLength: 64 * 1048576 })).toString('utf8');
     const v = JSON.parse(text);
     if (!s.good(v?.result, v)) throw new SyntaxError('khong co ban ghi');
-    used++; lastUsed = Date.now();
+    if (!early) { used++; lastUsed = Date.now(); }
     return { v, n: text.length };
   } catch (e) {
     fail(e);
@@ -143,7 +151,7 @@ export async function readCopy(url) {
     return undefined;
   }
 }
-/** Cho /healthz: used = so lan phai lay ban tren dia ra dung tu luc khoi dong; pending = dang cho ghi / xoa. */
+/** Cho /healthz: used = so lan phai lay ban tren dia ra dung vi Admin loi, tu luc khoi dong (tra som khi Admin khoe: xem early); pending = dang cho ghi / xoa. */
 export function copyStats() {
   if (OFF) return null;
   let n = 0; for (const x of load().values()) n += x.n;

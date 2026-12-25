@@ -122,3 +122,13 @@ export function apartment(o, lang, fix = null) {
     path: href ? `/${lang}/${href}` : '',
   };
 }
+/**
+ * Alias dung cua Admin khi dia chi dang mo chi khac o chu hoa / chu thuong hoac khoang trang thua; khac hon the (hoac Admin de trong) -> nguyen alias vao.
+ * 23/12/2026: Admin khong phan biet hoa thuong nen /en/.../japanese-area va /en/.../Japanese-area deu 200 va tu canonical = hai trang trung nhau.
+ * Alias trong Admin co the co dau cach cuoi ("Japanese-area ") -> cat hai dau; ben trong giu nguyen van (alias tieng Nhat co dau cach toan kho U+3000).
+ */
+export function adminAlias(lang, ds, alias) {
+  const flat = (x) => x.replace(/\s+/g, ' ').trim().toLowerCase();
+  const want = String((lang === 'vi' ? ds?.aliasVi : lang === 'en' ? ds?.aliasEn : ds?.aliasJa) || '').trim();
+  return want && flat(want) === flat(String(alias)) ? want : alias;
+}

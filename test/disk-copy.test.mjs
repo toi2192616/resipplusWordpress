@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'resi-copy-'));
 Object.assign(process.env, { PP_COPY_DIR: DIR, PP_COPY_WAIT_MS: '0', PP_API_WAIT_MS: '40', PP_API_REST_MS: '200', PP_API_DISK_MS: '150' });
+process.env.PP_EARLY_HOURS = '0'; process.env.PP_EARLY_UNIT_HOURS = '0'; // luat doi Admin (nhu ban f067ece); tra ban luu ngay: api-early.test.mjs
 const { copyStats, hasCopy } = await import('../src/disk-copy.mjs');
 const { apiState } = await import('../src/api-health.mjs');
 after(() => fs.rmSync(DIR, { recursive: true, force: true }));

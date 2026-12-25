@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { ADMIN, img, imgSmall, districtShort, priceTop } from './util.mjs';
 import { WIDE_BOX } from './api.mjs';
 import { setListed } from './api-gone.mjs';
+import { setUnitOf } from './api-early.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const FILE = path.join(DATA, 'apt-index.json');
@@ -274,6 +275,7 @@ export const unitById = (id) => lookups()?.byId.get(Number(id)) || null;
 /** Cac can cua 1 du an (mang rong neu khong co). */
 export const unitsOfProject = (pid) => lookups()?.byPid.get(Number(pid)) || [];
 
+setUnitOf(unitById); // cho api-early.mjs: ban luu cua can con dung gia khong
 // Cho api.mjs phan biet "Admin tra rong" voi ma rac (24/12/2026). Toa chua co can: theo sitemap Admin.
 setListed((unit, id) => {
   const l = lookups();

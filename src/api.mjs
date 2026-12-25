@@ -1,11 +1,12 @@
 // Client goi cung API .NET voi theme WordPress Resi (inc/api-client.php). Cache TTL trong bo nho, gop request trung nhau,
 // tra ban cu (stale) khi API loi. Ban ghi KHONG ton tai -> null: backend hien tra 302 -> trang dang nhap, ban sau se tra 404 (hieu ca hai).
 // Hang loat dia chi cung bao "khong ton tai" = Admin loi, khong phai bi go -> src/api-gone.mjs.
-// Admin cham / treo: cho ngan roi tra ban cu, nghi goi, tham do -> src/api-health.mjs.
+// Admin cham / treo: cho ngan roi tra ban cu, nghi goi, tham do -> src/api-health.mjs. Admin khoe ma ban luu vua het han: tra ngay -> src/api-early.mjs.
 import { ADMIN, junkAlias } from './util.mjs';
-import { guarded, checkStatus } from './api-health.mjs';
+import { guarded, renew, healthy, checkStatus } from './api-health.mjs';
 import { missing, works, doubted, hollow, listed } from './api-gone.mjs';
-import { keepCopy, dropCopy, hasCopy, readCopy, sameCopy } from './disk-copy.mjs';
+import { keepCopy, dropCopy, hasCopy, readCopy, sameCopy, copyTime } from './disk-copy.mjs';
+import { earlyRule, noteEarly } from './api-early.mjs';
 import { forgetNoindex } from './project-robots.mjs';
 
 // Cache LRU (12/12/2026): truoc day Map khong gioi han - moi URL/bo loc la 1 muc, khong bao gio xoa -> bot quet dia chi rac lam
@@ -69,15 +70,17 @@ const RECORD = [
 ];
 const isEmpty = (url, v) => { const k = RECORD.find(([re]) => re.test(url)); return !!k && !k[1](v?.result); };
 
-async function call(url, init, ttl, timeout = 15000) {
+/** wait = khong tra som: noi goi khong co khach doi (sitemap, lam nong) hoac sap ket luan 301 / 410 tu cau tra loi. */
+async function call(url, init, ttl, timeout = 15000, wait = false) {
   const key = url + (init?.body || '');
   let hit = cacheGet(key);
   const now = Date.now();
   if (hit && now - hit.t < ttl * 1000) return hit.v;
+  const rule = wait || init?.body || (hit && !hit.v) || !healthy() ? null : earlyRule(url); // ban luu "khong ton tai" khong bao gio tra som
   if (hit && !hit.v && listed(url)) hit = undefined; // "khong ton tai" da het han, nay chi muc lai co: Admin loi thi 503, dung dung lai cau tra loi 404 cu
   let onDisk = !hit && !init?.body && hasCopy(url);
   const refuse = (undo, why) => { undoMissing(undo); throw Object.assign(new Error(why), { answered: true }); };
-  const ask = () => guarded(key, hit, async () => {
+  const load = async () => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeout); // tinh ca luc doc noi dung: Admin treo giua chung cung bi cat
     try {
@@ -102,7 +105,26 @@ async function call(url, init, ttl, timeout = 15000) {
       cachePut(key, now, v, key.length + text.length);
       return v;
     } finally { clearTimeout(timer); }
-  }, onDisk);
+  };
+  if (rule) {
+    let c = hit, from = 'memory';
+    if (!c && rule.disk && now - copyTime(url) < rule.disk && !doubted().some((k) => sameCopy(k, url))) {
+      const t = copyTime(url), d = await readCopy(url, true);
+      c = cache.get(key); // luot khac vua lay xong trong luc doc dia
+      if (c && now - c.t < ttl * 1000) return c.v;
+      if (!c && d) c = { t, v: d.v, n: key.length + d.n };
+      from = 'disk';
+    }
+    if (c && now - c.t < rule[from] && rule.ok(c.v)) {
+      if (from === 'disk') cachePut(key, c.t, c.v, c.n);
+      hit = c;
+      const asked = renew(key, hit, () => load().catch((e) => { noteEarly('failed'); throw e; }));
+      noteEarly(from);
+      if (asked !== null) noteEarly(asked ? 'asked' : 'skipped');
+      return c.v;
+    }
+  }
+  const ask = () => guarded(key, hit, load, onDisk);
   // undefined = loi tam thoi (khac null = khong ton tai)
   const v = await ask();
   if (v !== undefined || !onDisk) return v;
@@ -113,9 +135,9 @@ async function call(url, init, ttl, timeout = 15000) {
   return c.v;
 }
 
-export const apiGet = (path, query = {}, ttl = 600, timeout) => {
+export const apiGet = (path, query = {}, ttl = 600, timeout, wait) => {
   const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
-  return call(`${ADMIN}/${path.replace(/^\/+/, '')}${qs ? '?' + qs : ''}`, { method: 'GET' }, ttl, timeout);
+  return call(`${ADMIN}/${path.replace(/^\/+/, '')}${qs ? '?' + qs : ''}`, { method: 'GET' }, ttl, timeout, wait);
 };
 export const apiPost = (path, payload, ttl = 300, timeout) =>
   call(`${ADMIN}/${path.replace(/^\/+/, '')}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(payload) }, ttl, timeout);
@@ -134,8 +156,8 @@ export const getAllDistrict = async (lang) => res(await apiGet(`${lang}/Apartmen
 export const getAbout = async (lang) => res(await apiGet(`${lang}/About/GetIndex`, {}, 1800));
 export const getAboutSub = async (lang, id, alias) => res(await apiGet(`${lang}/About/TinTucHoatDong`, { id, alias }, 1800));
 export const getBlogs = async (lang, catalogid = '', page = 1) => res(await apiGet(`${lang}/Blogs/GetIndex`, { catalogid, page }, 600));
-export const getBlog = async (lang, id, alias) => {
-  const r = await apiGet(`${lang}/Blogs/GetDetail`, { id, alias }, 900, 25000);
+export const getBlog = async (lang, id, alias, wait) => {
+  const r = await apiGet(`${lang}/Blogs/GetDetail`, { id, alias }, 900, 25000, wait);
   return r === undefined ? undefined : r; // giu ca isRedirect/redirectUrl o cap ngoai
 };
 export const getAuthor = async (lang, alias) => res(await apiGet(`${lang}/Blogs/GetDetailTacGia`, { alias }, 1800));
@@ -145,12 +167,12 @@ export const getEasyLiving = async (lang, id) => res(await apiGet(`${lang}/EasyL
 export const getApartment = async (lang, id, province, district, project) =>
   res(await apiGet(`${lang}/Apartment/_GetDetail`, { id, province, district, project }, 900, 20000));
 /** Chi tiet du an (toa nha). Ban EN ~2MB -> timeout dai. */
-export const getProject = async (lang, id) => res(await apiGet(`${lang}/Project/Detail`, { id }, 900, 25000));
+export const getProject = async (lang, id, wait) => res(await apiGet(`${lang}/Project/Detail`, { id }, 900, 25000, wait));
 /** Dia chi du an theo ngon ngu (nhe). */
 export const getProjectLite = async (lang, id) => res(await apiGet(`${lang}/Project/_Project`, { id }, 43200, 8000));
 /** Trang khu vuc: tinh (alias rong) hoac quan / vung / so phong ngu. */
-export const getReference = async (lang, province, alias) => alias
-  ? res(await apiGet(`${lang}/Reference/GetIndex`, { province, alias }, 1800))
+export const getReference = async (lang, province, alias, wait) => alias
+  ? res(await apiGet(`${lang}/Reference/GetIndex`, { province, alias }, 1800, undefined, wait))
   : res(await apiGet(`${lang}/Reference/GetIndexProvince`, { alias: province }, 1800));
 
 /** Khoa bang chuyen huong: giai ma %XX, chuan hoa Unicode NFC, chu thuong, bo "/" cuoi (giong pplus_legacy_redirect_key cua theme).

@@ -48,7 +48,7 @@ const writeIndex = () => {
 // tat web khi moi thu da ghi xong
 const flush = async () => { do await new Promise((r) => setTimeout(r, 30)); while ((await site.health()).diskCopies.pending); };
 
-before(async () => { site = await testSite(admin, { PP_COPY_WAIT_MS: '20', PP_API_DISK_MS: '700' }); writeIndex(); await site.start(); });
+before(async () => { site = await testSite(admin, { PP_COPY_WAIT_MS: '20', PP_API_DISK_MS: '700', PP_EARLY_HOURS: '0', PP_EARLY_UNIT_HOURS: '0' }); writeIndex(); await site.start(); });
 after(() => site?.close());
 
 test('Admin tot: mo trang ba ngon ngu -> ghi ban luu, khong dung ban luu, khong co thong tin nguoi dung', async () => {

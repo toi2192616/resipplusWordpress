@@ -77,7 +77,7 @@ async function withExtra(xml) {
   // lastmod trang khu vuc = ngay sua trong Admin (qua 3 giay chua co thi bo, khong bat Google cho)
   const mod = new Map(), late = new Promise((done) => { setTimeout(done, 3000).unref(); });
   await Promise.race([late, Promise.all(add.filter((p) => p.startsWith(LANDING_VI)).map(async (p) => {
-    const d = ldLatest((await getReference('vi', 'ha-noi', p.slice(LANDING_VI.length)).catch(() => null))?.dataSelected?.dateUpdate);
+    const d = ldLatest((await getReference('vi', 'ha-noi', p.slice(LANDING_VI.length), true).catch(() => null))?.dataSelected?.dateUpdate);
     if (d) mod.set(p, d);
   }))]);
   const rows = add.map((p) => `<url><loc>${MAIN}${p}</loc>${mod.has(p) ? `<lastmod>${mod.get(p)}</lastmod>` : ''}</url>`).join('');

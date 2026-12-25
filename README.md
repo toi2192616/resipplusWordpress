@@ -33,6 +33,7 @@ Redirect: bang LogUrlSite cua Admin + `data/legacy-redirects.json` (1 buoc 301),
 - `PP_NOINDEX=1`: dung cho server TEST - moi trang noindex (meta + header X-Robots-Tag), robots.txt `Disallow: /`. Huong dan dua len server: `HUONG-DAN-TRIEN-KHAI.md`.
 - `PP_GTM_ID` (mac dinh `GTM-WRVHCF8Q`), `PP_GTM_DELAY=0` (nap GTM ngay, mac dinh nap tre), `PP_GSC_VERIFY` (ma the xac minh Search Console, mac dinh co san; rong = bo): xem `src/tracking.mjs`. GTM CHI bat khi `NODE_ENV=production` va KHONG co `PP_NOINDEX`; the xac minh Search Console luon co. Form gui THAT thanh cong (PP_LIVE_FORMS=1, khong dryRun) -> iframe an `/Apartment/IssueLeaseApartmentSuccses` (trigger chuyen doi GTM cu, `src/pages/form-success.mjs`).
 - `PP_CACHE_MAX` (3000 muc) / `PP_CACHE_MB` (128): gioi han bo nho dem API (LRU). `/healthz`: uptime, cache, tuoi chi muc can, bo nho.
+- `PP_EARLY_HOURS` (24) / `PP_EARLY_UNIT_HOURS` (6): ban luu qua TTL nhung chua qua so gio nay thi tra khach ngay, hoi Admin o nen (toa nha, quan, bai viet / tung can). `0` = tat, khach doi Admin nhu truoc. So luot: `/healthz` muc `early`. Xem `src/api-early.mjs`.
 - `PP_INDEX=0`: tat chi muc can ho. Mac dinh server dung 1 chi muc moi can dang cho thue (~2.160 can / 565 toa, `data/apt-index.json`), lam moi moi `PP_INDEX_TTL` phut (60), vi API danh sach chi tra 12 can/lan.
 
 ## Ky thuat

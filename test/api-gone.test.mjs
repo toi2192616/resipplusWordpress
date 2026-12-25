@@ -2,6 +2,7 @@
 // Chay: node --test   (khong goi mang: fetch gia lap theo tung dia chi)
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+process.env.PP_EARLY_HOURS = '0'; process.env.PP_EARLY_UNIT_HOURS = '0'; // luat doi Admin (nhu ban f067ece); tra ban luu ngay: api-early.test.mjs
 const { getReference, getProject, getBlog, getApartment, getHeader, getFooter, getRedirectMap, redirectsUnknown } = await import('../src/api.mjs');
 const { apiState } = await import('../src/api-health.mjs');
 const { noteHubTitle, hubTitles } = await import('../src/hub-title.mjs');

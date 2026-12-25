@@ -48,7 +48,7 @@ export default async function blog({ lang, params, url }) {
   const d = r.data;
   if (!d?.id || !d.title) return notFound();
   // 22/12/2026: id tren URL la DONG BAN DICH cua bai khac (idParent > 0) -> 301 mot buoc ve bai goc o ngon ngu cua dong do (src/blog-rows.mjs).
-  const tr = await translationTarget(d, id, async (l, pid) => { const x = await getBlog(l, pid, String(d.alias || alias || '')); return x === undefined ? undefined : x?.result?.data || null; });
+  const tr = await translationTarget(d, id, async (l, pid) => { const x = await getBlog(l, pid, String(d.alias || alias || ''), true); return x === undefined ? undefined : x?.result?.data || null; });
   if (tr?.redirect) return { redirect: tr.redirect + url.search };
   if (tr?.unavailable) return { status: 503, html: await layout({ lang, title: 'Property Plus', robots: ROBOTS_NOINDEX, body: unavailableBody(lang) }) };
   if (tr?.notFound) return notFound();
