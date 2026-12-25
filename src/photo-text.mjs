@@ -15,8 +15,8 @@ import { latinName } from './seo-auto.mjs';
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const flat = (s) => String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
 
-/** Khoa cua anh: ten tep bo thu muc, bo duoi, bo "_800x600". */
-export const photoKey = (p) => String(p?.name || p?.url || p || '').split(/[\\/]/).pop().replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_800x600$/, '');
+/** Khoa cua anh: ten tep bo thu muc, bo duoi, bo "_800x600", chu thuong. */
+export const photoKey = (p) => String(p?.name || p?.url || p || '').split(/[\\/]/).pop().normalize('NFC').toLowerCase().replace(/\.[a-z0-9]{2,5}$/, '').replace(/_800x600$/, '');
 /** 4 ky tu (24 bit) thay cho ca cau tieng Anh: du de biet cau da doi, khoi luu them mot thu tieng. */
 export const checkOf = (alt) => crypto.createHash('sha1').update(flat(alt)).digest('base64url').slice(0, 4);
 /** Nhom (dong) chua anh: toa -> ma du an; can -> ma can cuoi ten tep. '' = ten kieu cu, bot khong co chu. */
