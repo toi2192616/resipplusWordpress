@@ -16,6 +16,14 @@ const copy = (from, to) => {
   for (const f of fs.readdirSync(from)) copy(path.join(from, f), path.join(to, f));
 };
 const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
+// Cong cho web: 20000 - 44999, khac nhau theo tien trinh, nam ngoai vung he dieu hanh tu cap (49152+). Truoc 25/12/2026 xin cong tu cap roi tra lai:
+// Admin gia cua tep thu khac chay song song co the nhan dung cong do (web nghe "::", Admin gia nghe 127.0.0.1 nen khong bao loi) -> bai thu luc dat luc hong.
+let turn = 0;
+const canListen = (port, host) => new Promise((r) => { const x = http.createServer(); x.once('error', () => r(false)); x.listen(port, host, () => x.close(() => r(true))); });
+async function freePort() {
+  for (let i = 0; i < 500; i++) { const p = 20000 + ((process.pid * 7 + turn++) % 25000); if (await canListen(p, '127.0.0.1') && await canListen(p)) return p; }
+  throw new Error('khong con cong trong');
+}
 
 /** admin(req, res): Admin gia. env: bien moi truong them cho web. */
 export async function testSite(admin, env = {}) {
@@ -27,7 +35,7 @@ export async function testSite(admin, env = {}) {
   const clock = path.join(dir, 'clock.mjs');
   fs.writeFileSync(clock, "const n = Date.now.bind(Date); let o = 0; Date.now = () => n() + o; process.on('message', (m) => { o += m.jump; process.send('ok'); }); process.channel?.unref?.();");
   const api = http.createServer(admin), apiPort = await listen(api);
-  const free = http.createServer(), port = await listen(free); await new Promise((r) => free.close(r));
+  const port = await freePort();
   let kid = null;
   const site = {
     dir, data, api,
