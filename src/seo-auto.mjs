@@ -161,7 +161,10 @@ export function projectTitle(pd, lang) {
     // cung kieu tieu de Admin da dat cho 9 toa 15/12). Cu: "Can Ho Cho Thue Tai {ten} - Quan X, Ha Noi".
     const t = Number(pd.projectResiType);
     const kind = /^(chung cư|căn hộ|cc\b)/iu.test(name) ? '' : t === 2 ? 'Chung Cư ' : t === 1 ? 'Dịch Vụ ' : '';
-    lead = (o) => `${o.short ? 'Thuê' : 'Cho Thuê'} Căn Hộ ${o.noKind ? '' : kind}${name}`;
+    // 25/12/2026 (viec 45): rong hon 60 thi chung cu giu "Chung Cư", bo "Căn Hộ" (Search Console 01/10 - 25/12: cau tim co "chung cư" 4.268 luot hien,
+    // chi co "căn hộ" 3.213). Loai khac van bo chu chi loai, giu "Căn Hộ".
+    const brief = t === 2 && kind ? kind : 'Căn Hộ ';
+    lead = (o) => `${o.short ? 'Thuê' : 'Cho Thuê'} ${o.noKind ? brief : `Căn Hộ ${kind}`}${name}`;
     const d = dist.replace(/^(quận|huyện|thị xã)\s+/iu, '');
     const street = viStreet(pd.address, name);
     locs = [street && d ? [street, d] : [], [street], [d, prov], [d]];

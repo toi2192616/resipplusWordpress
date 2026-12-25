@@ -12,11 +12,24 @@ test('vi: <= 60 giu nguyen (loai du an + so nha duong + quan)', () => {
     'Cho Thuê Căn Hộ Chung Cư Sun Plaza - 69B Thụy Khuê, Tây Hồ');
 });
 
-test('vi: > 60 -> bo "Dịch Vụ" / "Chung Cư"', () => {
+test('vi: > 60 -> can ho dich vu bo "Dịch Vụ", chung cu bo "Căn Hộ"', () => {
   assert.equal(projectTitle(pd({ projectName: 'Rad Apartment & Hotel', projectResiType: 1, address: 'Số 141 Yên Phụ, Tây Hồ, Hà Nội' }), 'vi'),
     'Cho Thuê Căn Hộ Rad Apartment & Hotel - 141 Yên Phụ, Tây Hồ');
   assert.equal(projectTitle(pd({ projectName: 'Sun Grand City', projectResiType: 2, address: 'Số 69B Thụy Khuê, Tây Hồ, Hà Nội' }), 'vi'),
-    'Cho Thuê Căn Hộ Sun Grand City - 69B Thụy Khuê, Tây Hồ');
+    'Cho Thuê Chung Cư Sun Grand City - 69B Thụy Khuê, Tây Hồ');
+});
+
+// 25/12/2026 (viec 45): khach tim "chung cư" nhieu hon "căn hộ" -> chung cu ten dai giu "Chung Cư"
+test('vi, chung cu: rut gon giu "Chung Cư", roi "Thuê"; ten co san "Chung cư" / "Căn hộ" / "CC" va loai khac nhu cu', () => {
+  const at = (projectName, address, districtName, projectResiType = 2) => projectTitle(pd({ projectName, address, districtName, projectResiType }), 'vi');
+  assert.equal(at('Mipec Riverside Long Biên', 'Số 2 Long Biên, Long Biên, Hà Nội', 'Quận Long Biên'), 'Cho Thuê Chung Cư Mipec Riverside Long Biên - 2 Long Biên');
+  assert.equal(at('D El Dorado II', 'Số 298 Võ Chí Công, Tây Hồ, Hà Nội', 'Quận Tây Hồ'), 'Cho Thuê Chung Cư D El Dorado II - 298 Võ Chí Công, Tây Hồ');
+  assert.equal(at('Vinhomes Metropolis', 'Số 29 Liễu Giai, Ba Đình, Hà Nội', 'Quận Ba Đình'), 'Thuê Chung Cư Vinhomes Metropolis - 29 Liễu Giai, Ba Đình');
+  assert.equal(at('Vinhomes Metropolis Tower', 'Số 129 Liễu Giai, Ba Đình, Hà Nội', 'Quận Ba Đình'), 'Cho Thuê Chung Cư Vinhomes Metropolis Tower - 129 Liễu Giai');
+  for (const name of ['Chung cư Mipec Riverside Long Biên', 'Căn hộ Mipec Riverside Long Biên', 'CC Mipec Riverside Long Biên 2 Tower']) assert.equal(at(name, 'Số 2 Long Biên, Long Biên, Hà Nội', 'Quận Long Biên'), `Thuê Căn Hộ ${name} - 2 Long Biên`);
+  assert.equal(at('D El Dorado II Residence', 'Số 298 Võ Chí Công, Tây Hồ, Hà Nội', 'Quận Tây Hồ', 0), 'Thuê Căn Hộ D El Dorado II Residence - 298 Võ Chí Công');
+  const same = { projectName: 'Sun Grand City Ancora Residence', address: 'Số 3 Lương Yên', projectResiType: 2 };
+  assert.equal(projectTitle(pd(same), 'en'), 'Sun Grand City Ancora Residence for Rent - Tay Ho District'); assert.equal(projectTitle(ja(same), 'ja'), 'Sun Grand City Ancora Residence 賃貸アパート - タイホー区');
 });
 
 test('vi: van > 60 -> "Cho Thuê" thanh "Thuê", roi moi bo ten quan (giu so nha + pho)', () => {
@@ -67,7 +80,7 @@ test('ten toa khong bao gio bi cat, ke ca khi van > 60', () => {
     const p = pd({ projectName: name, projectResiType: 2, address: 'Số 2 Long Biên, Long Biên, Hà Nội' });
     const t = projectTitle(p, 'vi');
     assert.ok(t.includes(name), t);
-    assert.ok(titleWidth(t) <= 60 || t.startsWith('Thuê Căn Hộ '), t); // van > 60 thi da rut het cac phan khac
+    assert.ok(titleWidth(t) <= 60 || t.startsWith('Thuê Chung Cư '), t); // van > 60 thi da rut het cac phan khac
     assert.match(apartmentTitle({ ...p, apartmentId: 99, bedRoomQty: 2, price: 1000 }, 'vi'), new RegExp(`${name}.*\\(ID 99\\)$`));
   }
 });
