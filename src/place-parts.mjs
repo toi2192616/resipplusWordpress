@@ -96,7 +96,8 @@ export function relatedPlaces(d, list, lang, max = 8) {
 }
 
 // ---------- Toa nha co can trong gan dia diem ----------
-/** items: chi muc can. href(u) -> duong dan trang toa ('' = bo qua). -> [{ pid, project, km, n, min, max, photo, href }] gan nhat truoc.
+/** items: chi muc can. href(u) -> duong dan trang toa ('' = bo qua). -> [{ pid, project, km, n, min, max, photo, beds, dslug, dname, href }] gan nhat truoc.
+ *  beds: so phong ngu cua can co anh do (alt).
  *  Khoang cach = duong chim bay toi can gan nhat cua toa (khu lon nhu Ciputra trai rong hon 1 km). */
 export function buildingsNear(items, lat, lng, href, { km = 1.5, max = 6 } = {}) {
   if (!inHanoi(lat, lng)) return [];
@@ -104,5 +105,5 @@ export function buildingsNear(items, lat, lng, href, { km = 1.5, max = 6 } = {})
     const at = g.units.filter((u) => u.lat && u.lng).map((u) => haversine(lat, lng, u.lat, u.lng));
     return { pid: g.pid, project: g.project, km: at.length ? Math.min(...at) : Infinity, n: g.units.length, min: g.min, max: g.max, photo: g.photoSmall || g.photo, unit: g.units[0] };
   }).filter((b) => b.pid && b.project && b.km <= km).sort((a, b) => a.km - b.km || b.n - a.n)
-    .map(({ unit, ...b }) => ({ ...b, href: href(unit) })).filter((b) => b.href).slice(0, max);
+    .map(({ unit, ...b }) => ({ ...b, beds: unit.beds, dslug: unit.dslug, dname: unit.dname, href: href(unit) })).filter((b) => b.href).slice(0, max);
 }

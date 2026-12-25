@@ -9,9 +9,10 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml, ORIGIN } from '
 import { apiGet } from '../api.mjs';
 import { cleanHtml } from '../html-clean.mjs';
 import { unavailableBody, num } from '../page-parts.mjs';
-import { index, projectPath } from '../apt-index.mjs';
+import { index, projectPath, districtName } from '../apt-index.mjs';
 import { projectNoindex } from '../project-robots.mjs';
 import { latinName } from '../seo-auto.mjs';
+import { unitAlt } from '../image-alt.mjs';
 import { placeType, placeHours, placeTitle, relatedPlaces, buildingsNear, inHanoi } from '../place-parts.mjs';
 import { placeSite } from '../place-site.mjs';
 import { placePostHtml } from '../place-post.mjs';
@@ -30,7 +31,7 @@ function nearHtml(lang, name, list) {
       <ul class="el__list">${list.map((b) => {
         const from = b.max > b.min, p = b.min ? `${from && lang !== 'ja' ? t('từ ', 'from ', '') : ''}${usd(b.min)}${from && lang === 'ja' ? '〜' : ''}${t('/tháng', '/month', '/月')}` : t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせください');
         return `<li><a href="${esc(b.href)}">
-        ${b.photo ? `<img src="${esc(b.photo)}" alt="" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
+        ${b.photo ? `<img src="${esc(b.photo)}" alt="${esc(unitAlt(lang, { beds: b.beds, project: b.project, district: districtName(b.dslug, lang, b.dname) }))}" aria-hidden="true" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
         <span class="el__lx"><span class="el__lt">${esc(latinName(b.project, lang))}</span>
         <span class="el__ls num">${fmtDist(Math.max(b.km, 0.01), lang)} · ${t(`${num(b.n, lang)} căn trống`, `${num(b.n, lang)} ${b.n === 1 ? 'home' : 'homes'} available`, `空室${num(b.n, lang)}件`)}</span>
         <span class="el__lp num">${p}</span></span></a></li>`;
@@ -111,7 +112,7 @@ export default async function easyLiving({ lang, params }) {
       <ul class="el__list">${others.map((x) => {
         const ph = (x.photoList || []).find((u) => typeof u === 'string' && u.trim());
         return `<li><a href="${esc(p.easyLiving(x.id))}">
-        ${ph ? `<img src="${esc(img(ph))}" alt="" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
+        ${ph ? `<img src="${esc(img(ph))}" alt="${esc(latinName(x.name, lang))}" aria-hidden="true" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
         <span class="el__lx"><span class="el__lt">${esc(latinName(x.name, lang))}</span>
         <span class="el__ls">${esc([placeType(x, lang), latinName(x.address, lang)].filter(Boolean).join(' · '))}</span></span></a></li>`;
       }).join('')}</ul>

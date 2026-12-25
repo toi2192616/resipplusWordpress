@@ -117,7 +117,7 @@ const DET = {
 const admin = (q, s) => {
   const u = new URL(q.url, 'http://x'), J = (o) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
   const d = /EasyLiving\/_Detail/.test(u.pathname) && DET[u.searchParams.get('id')];
-  if (d) return J({ result: { detail: d, anotherLocationList: [pl(85, 'MIKUNI', 21.0325, 105.8126, { type: 7, typeDisp: '7.Nha khoa', address: '54 Lieu Giai' }), pl(86, ' Giặt Sấy Việt ', 21.05, 105.82, { type: 7, typeDisp: '7.Nha khoa' })], detailMarker: { title: 'Dentistry' } } });
+  if (d) return J({ result: { detail: d, anotherLocationList: [pl(85, 'MIKUNI', 21.0325, 105.8126, { type: 7, typeDisp: '7.Nha khoa', address: '54 Lieu Giai' }), pl(86, ' Giặt Sấy Việt ', 21.05, 105.82, { type: 7, typeDisp: '7.Nha khoa', photoList: ['https://x/g.jpg'] })], detailMarker: { title: 'Dentistry' } } });
   return J({ result: /GetLogUrlSite/.test(u.pathname) ? [] : {} });
 };
 let site;
@@ -150,6 +150,15 @@ test('trang Viet / Nhat: tieu de khoi, so can, gia', async () => {
   const vi = near((await site.get('/vi/easy-living/83')).body), ja = near((await site.get('/ja/easy-living/83')).body);
   assert.match(vi, /Căn hộ cho thuê gần Hanoi Dental Center<\/h2>/); assert.match(vi, /Ngõ Yết Kiêu Apt[\s\S]*?100 m · 1 căn trống[\s\S]*?\$900\/tháng/);
   assert.match(ja, /近くの賃貸アパート<\/h2>/); assert.match(ja, /100 m · 空室1件/);
+});
+
+test('alt anh toa gan dia diem va dia diem khac: dung ngon ngu, an voi trinh doc man hinh vi ten da co trong link (viec 47)', async () => {
+  const want = { vi: ['Căn hộ 1 phòng ngủ tại Ngõ Yết Kiêu Apt, Quận Ba Đình', 'Giặt Sấy Việt'], en: ['1-bedroom apartment at Ngo Yet Kieu Apt, Ba Dinh', 'Giat Say Viet'], ja: ['Ngo Yet Kieu Apt 1ベッドルームのお部屋（バーディン区）', 'Giat Say Viet'] };
+  for (const l of ['vi', 'en', 'ja']) {
+    const { body } = await site.get(`/${l}/easy-living/83`), more = body.slice(body.indexOf('id="el-more"')), alts = (h) => [...h.replace(/<noscript>.*?<\/noscript>/g, '').matchAll(/<img [^>]*alt="([^"]*)" aria-hidden="true"/g)].map((m) => m[1]);
+    assert.equal(alts(near(body)).length, 6); assert.equal(alts(near(body))[0], want[l][0]);
+    assert.deepEqual(alts(more.slice(0, more.indexOf('</section>'))), [want[l][1]]);
+  }
 });
 
 test('khong co toa nao trong 1,5 km, hoac toa do ngoai Ha Noi: an khoi; toa do sai thi khong ve ban do, chi duong theo dia chi', async () => {
