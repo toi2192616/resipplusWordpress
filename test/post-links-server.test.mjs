@@ -118,7 +118,7 @@ test('/buildings: bai bi tat trong Admin -> mat dong dan sau khi danh sach duoc 
   assert.ok(more((await site.get('/vi/buildings')).body));
 });
 
-const rel = (h) => [...(/<section class="art__rel"[\s\S]*?<\/section>/.exec(h)?.[0] || '').matchAll(/<a href="([^"]+)"><span class="bcard__ph"><img [^>]*data-pp-src="([^"]+)"[^>]*loading="lazy"[^>]*>.*?<\/span><span class="bcard__t">([^<]*)/g)].map((m) => ({ id: Number(/-(\d+)$/.exec(m[1])[1]), href: m[1], img: m[2], title: m[3] }));
+const rel = (h) => [...(/<section class="art__rel"[\s\S]*?<\/section>/.exec(h)?.[0] || '').matchAll(/<a href="([^"]+)"><span class="bcard__ph" aria-hidden="true"><img [^>]*data-pp-src="([^"]+)"[^>]*loading="lazy"[^>]*>.*?<\/span><span class="bcard__t">([^<]*)/g)].map((m) => ({ id: Number(/-(\d+)$/.exec(m[1])[1]), href: m[1], img: m[2], title: m[3] }));
 const relOf = async (p) => { const r = await site.get(p); assert.equal(r.status, 200, p); return rel(r.body); };
 
 test('bai lien quan: dung thu tu trong bang, tai lai van the; tieu de, anh, dia chi dung ngon ngu; bai da chuyen huong thi lay bai ke tiep', async () => {

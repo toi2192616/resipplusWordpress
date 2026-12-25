@@ -11,6 +11,7 @@ import { ldLatest } from './seo.mjs';
 import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
+import { unitAlts, buildingAlts } from './image-alt.mjs';
 import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
 
 // Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
@@ -47,9 +48,11 @@ export function nearby(list, lat, lng, lang) {
 
 const services = (list) => (list || []).map((s) => ({ id: Number(s.serviceId) || 0, name: String(s.serviceName || '').trim(), value: String(s.value || '').trim(), unit: String(s.unit || '').trim() })).filter((s) => s.name); // id + unit: servicesHtml (unit = cot "Don vi" o Admin > Dich vu cua Du an, vd. han muc dien nuoc "USD / thang")
 // alt, chu thich anh nhap trong Admin ban EN / JA con ten toa co dau ("Facade of 27/50 Đặng Thai Mai Apt") -> latinName (viec 46, 25/12/2026)
-const photosOf = (big, small, fallbackAlt, lang) => (big || []).map((p, i) => ({
+// 25/12/2026 (viec 47): alt theo ngon ngu trang, ghep o src/image-alt.mjs (alts[i]). Hop xem anh hien caption, thieu thi hien alt -> giu nguyen chu dang
+// HIEN: khong co caption thi dien san cau cu (alt Admin, hoac "ten - so"), alt moi chi cho may doc.
+const photosOf = (big, small, name, lang, alts) => (big || []).map((p, i) => ({
   big: img(p), small: img(small?.[i]) || imgSmall(img(p)),
-  alt: latinName(p?.alt, lang) || `${fallbackAlt} – ${i + 1}`, caption: latinName(p?.caption, lang),
+  alt: alts[i], caption: latinName(p?.caption, lang) || latinName(p?.alt, lang) || `${name} – ${i + 1}`,
 })).filter((p) => p.big);
 /** Doan cua duong dan theo ngon ngu khac co the "rac" (JA) -> khong dung lam hreflang. */
 const okPath = (p) => p && !p.split('/').some((s, i) => i > 2 && junkAlias(s) && s !== '');
@@ -86,6 +89,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', pid).catch(() => null);
   const address = addressFor(lang, String(a.address || ''), String(lite?.address || ''));
   const name = latinName(a.projectName, lang); // 23/12/2026: EN / JA viet ten tieng Viet khong dau (H1, breadcrumb, JSON-LD, title, mo ta)
+  const dname = it ? districtName(it.dslug, lang, a.districtName) : String(a.districtName || '').trim();
   // Can da tich: "can khac" + link toa nha = che do Du an cua chung toi (?pp=1) cua du an
   const ours = ticked ? ourProjectUnits(pid, lang) : null;
   const pool = ours ? ours.units : unitsOfProject(pid).map((x) => unitView(x, lang));
@@ -94,13 +98,13 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   return {
     status: 200, canonical, alts,
     id, pid, name, h1: latinName(a.apartmentNameDisp || a.title || name, lang), building: latinName(a.buildingName, lang), floor: String(a.floorNo || '').trim(),
-    district: it ? districtName(it.dslug, lang, a.districtName) : String(a.districtName || '').trim(), dslug: it?.dslug || '',
+    district: dname, dslug: it?.dslug || '',
     address, lat, lng,
     // Gia den: API chi tiet truoc, chua co thi lay tu chi muc (API danh sach).
     price: Number(a.price) || 0, priceTo: priceTop(a.priceTo ?? a.offerPriceTo ?? it?.priceTo, a.price),
     area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
     bathtub: !!a.hasBathtub, type: Number(a.apartmentType) || 0, furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
-    photos: photosOf(a.photoList, a.photoList2, name, lang),
+    photos: photosOf(a.photoList, a.photoList2, name, lang, unitAlts(lang, { beds: Number(a.bedRoomQty) || 0, project: name, district: dname }, a.photoList)),
     included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
     near: nearby(a.specialLocationList, lat, lng, lang),
     // description cua can chi cong khai khi biet chac can dang dang web (voi can khac do la ghi chu noi bo) - publicDescription, src/unit-listing.mjs
@@ -168,6 +172,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const lite = lang === 'vi' ? null : await getProjectLite(lang === 'ja' ? 'en' : 'ja', id).catch(() => null);
   const address = addressFor(lang, String(pd.address || ''), String(lite?.address || ''));
   const name = latinName(pd.projectName, lang);
+  const dname = u0 ? districtName(u0.dslug, lang, pd.districtName) : String(pd.districtName || '').trim();
   const sorted = units.slice().sort((p, q) => p.beds - q.beds || p.price - q.price);
   const prices = units.map((x) => x.price).filter(Boolean);
   const tops = units.filter((x) => x.price).map((x) => x.priceTo || x.price); // muc cao nhat tinh ca "gia den" cua tung can
@@ -180,13 +185,13 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
   return {
     status: 200, canonical, alts, id, name, address, lat, lng,
-    district: u0 ? districtName(u0.dslug, lang, pd.districtName) : String(pd.districtName || '').trim(), dslug: u0?.dslug || enSlugOf(district),
+    district: dname, dslug: u0?.dslug || enSlugOf(district),
     facts: {
       areas: trimValue(pd.areas), beds: bedsList(pd.beedRoom, lang) || trimValue(pd.beedRoom), power: trimValue(pd.powerBackup), water: trimValue(pd.hotWater),
       parking: pd.carParking === true, year: pd.releaseDate ? new Date(pd.releaseDate).getFullYear() || '' : '', standard: trimValue(pd.ownership),
       size: trimValue(pd.projectSize), priceInfo: String(pd.priceInfo || '').trim(), owner: String(pd.ownerInfo || '').trim(),
     },
-    photos: photosOf(pd.photoList, null, name, lang),
+    photos: photosOf(pd.photoList, null, name, lang, buildingAlts(lang, { name, district: dname }, pd.photoList)),
     included: services(pd.serviceIncludedList), excluded: services(pd.serviceNotIncludedList), amenities: services(pd.utilityList),
     near: nearby(pd.specialLocationList, lat, lng, lang),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),

@@ -33,7 +33,7 @@ export default async function blogs({ lang, query }) {
   const list = (r.listBlog || []).filter((x) => x.id && x.alias && x.title && !isTranslationRow(x)).map((x) => ({ ...x, title: cleanTitle(x.title), subTitle: cleanTitle(x.subTitle) === cleanTitle(x.title) ? '' : String(x.subTitle || '').trim() }));
   const feature = page === 1 && !catalogid && list.length ? list.shift() : null;
   const card = (x, i) => `<li class="bcard"><a href="${esc(p.blog(x.alias, x.id))}">
-    <span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy"${i < 4 ? ' data-keep' : ''} decoding="async">` : ''}</span>
+    <span class="bcard__ph" aria-hidden="true">${x.img ? `<img src="${esc(img(x.img))}" alt="${esc(x.title)}" width="480" height="320" loading="lazy"${i < 4 ? ' data-keep' : ''} decoding="async">` : ''}</span>
     <h2 class="bcard__t">${esc(x.title)}</h2>
     ${x.subTitle ? `<span class="bcard__s">${esc(x.subTitle)}</span>` : ''}
   </a></li>`;
@@ -48,7 +48,7 @@ export default async function blogs({ lang, query }) {
     </header>
     ${cats.length ? `<nav class="chips" aria-label="${t('Chuyên mục', 'Topics', 'カテゴリー')}"><a href="${esc(p.blogs)}"${!catalogid ? ' aria-current="page"' : ''}>${t('Tất cả', 'All', 'すべて')}</a>${cats.map((c) => `<a href="${esc(qs(1, String(c.id)))}"${String(c.id) === catalogid ? ' aria-current="page"' : ''}>${esc(c.nameCatalog)}</a>`).join('')}</nav>` : ''}
     ${feature ? `<article class="bfeat"><a href="${esc(p.blog(feature.alias, feature.id))}">
-      <span class="bfeat__ph">${feature.img ? `<img src="${esc(img(feature.img))}" alt="" width="960" height="600" fetchpriority="high" decoding="async">` : ''}</span>
+      <span class="bfeat__ph" aria-hidden="true">${feature.img ? `<img src="${esc(img(feature.img))}" alt="${esc(feature.title)}" width="960" height="600" fetchpriority="high" decoding="async">` : ''}</span>
       <span class="bfeat__b"><h2 class="bfeat__t">${esc(feature.title)}</h2>${feature.subTitle ? `<span class="bfeat__s">${esc(feature.subTitle)}</span>` : ''}<span class="link">${t('Đọc bài', 'Read the article', '記事を読む')} ${icon.arrow}</span></span>
     </a></article>` : ''}
     ${list.length ? `<ul class="bgrid">${list.map(card).join('')}</ul>` : feature ? '' : `<p class="empty">${t('Chưa có bài viết nào.', 'No articles yet.', '記事はまだございません。')}</p>`}

@@ -95,7 +95,7 @@ export default async function blog({ lang, params, url }) {
       ${sub ? `<p class="art__lead">${esc(sub)}</p>` : ''}
       <p class="art__meta">${author ? `<span>${esc(author.title)}</span>` : ''}${dates}</p>
     </header>
-    ${d.img ? `<figure class="art__hero"><img src="${esc(img(d.img))}" alt="" width="1200" height="675" fetchpriority="high" decoding="async"></figure>` : ''}
+    ${d.img ? `<figure class="art__hero"><img src="${esc(img(d.img))}" alt="${esc(title)}" width="1200" height="675" fetchpriority="high" decoding="async"></figure>` : ''}
     <div class="art__cols">
       <div class="prose art__body">${st.toc}${content}</div>
       <aside class="art__aside" aria-label="${t('Tìm căn hộ', 'Find a home', 'お部屋探し')}">
@@ -112,7 +112,7 @@ export default async function blog({ lang, params, url }) {
     </div>
     ${areasHtml}
     ${related.length ? `<section class="art__rel" aria-labelledby="rel-h"><h2 id="rel-h" class="dsec__h">${t('Bài liên quan', 'Related articles', '関連記事')}</h2>
-      <ul class="bgrid bgrid--4">${related.map((x) => `<li class="bcard"><a href="${esc(x.href)}"><span class="bcard__ph">${x.img ? `<img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy" decoding="async">` : ''}</span><span class="bcard__t">${esc(x.title)}</span></a></li>`).join('')}</ul></section>` : ''}
+      <ul class="bgrid bgrid--4">${related.map((x) => `<li class="bcard"><a href="${esc(x.href)}"><span class="bcard__ph" aria-hidden="true">${x.img ? `<img src="${esc(img(x.img))}" alt="${esc(x.title)}" width="480" height="320" loading="lazy" decoding="async">` : ''}</span><span class="bcard__t">${esc(x.title)}</span></a></li>`).join('')}</ul></section>` : ''}
   </article>
 </div>`;
 

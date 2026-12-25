@@ -8,6 +8,7 @@ import { viSlugOf, districtCore } from './apt-index.mjs';
 import { getFooter } from './api.mjs';
 import { teamHtml } from './concierge.mjs';
 import { vndHtml } from './fx.mjs';
+import { unitAlt } from './image-alt.mjs';
 
 /**
  * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
@@ -102,7 +103,7 @@ export function gallery(lang, photos, video = '', videoMobile = '', isUnit = fal
   // Dien thoai: ban 400x300 (~15 KB, cung file voi o anh nho dau tien, ngang anh bia YouTube hqdefault) -> LCP khong cham hon truoc.
   const base = vid ? photos[0] : null;
   const mSource = vidM !== vid ? `<source media="(max-width: 1024px)" srcset="${yt(vidM, 'hqdefault')}">` : '';
-  const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v${base ? ' has-base' : ''}" data-yt="${esc(vid)}" data-yt-m="${esc(vidM)}" data-title="${esc(vLabel)}"><span class="sr">${esc(vLabel)}: </span>${base ? `<picture class="gal__vbase"><source media="(max-width: 1024px)" srcset="${esc(base.small)}"><img src="${esc(base.big)}" alt="" width="800" height="600" fetchpriority="high" decoding="async"></picture>` : ''}<picture>${mSource}<img class="gal__vyt" src="${yt(vid, 'maxresdefault')}" data-fallback="${yt(vid, 'hqdefault')}" alt="" width="800" height="450" fetchpriority="${base ? 'low' : 'high'}" decoding="async"></picture><span class="gal__play">${icon.play}</span><span class="gal__vtag">${vTag}</span></button></li>` : '';
+  const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v${base ? ' has-base' : ''}" data-yt="${esc(vid)}" data-yt-m="${esc(vidM)}" data-title="${esc(vLabel)}"><span class="sr">${esc(vLabel)}: </span>${base ? `<picture class="gal__vbase" aria-hidden="true"><source media="(max-width: 1024px)" srcset="${esc(base.small)}"><img src="${esc(base.big)}" alt="${esc(base.alt)}" width="800" height="600" fetchpriority="high" decoding="async"></picture>` : ''}<picture>${mSource}<img class="gal__vyt" src="${yt(vid, 'maxresdefault')}" data-fallback="${yt(vid, 'hqdefault')}" alt="" width="800" height="450" fetchpriority="${base ? 'low' : 'high'}" decoding="async"></picture><span class="gal__play">${icon.play}</span><span class="gal__vtag">${vTag}</span></button></li>` : '';
   const big = (i) => i === 0 && !vid;
   return `<section class="gal" aria-label="${t('Ảnh', 'Photos', '写真')}" data-gallery>
   <ul class="gal__grid gal__grid--${tiles}">${videoTile}${shown.map((p, i) => `<li class="gal__i"><a class="gal__a" href="${esc(p.big)}" data-i="${i}" aria-label="${esc(t(`Mở ảnh ${i + 1}`, `Open photo ${i + 1}`, `写真${i + 1}を開く`))}"><img src="${esc(big(i) ? p.big : p.small)}" alt="${esc(p.alt)}" width="${big(i) ? 800 : 400}" height="${big(i) ? 600 : 300}"${big(i) ? ' fetchpriority="high"' : ' loading="lazy" data-keep'} decoding="async"></a></li>`).join('')}</ul>
@@ -290,7 +291,7 @@ export function viewingBlock(lang, { subject, source, consultants = [] }) {
 export function unitRows(lang, units, { showBuilding = false } = {}) {
   const t = tFor(lang);
   return `<ul class="urows">${units.map((u) => `<li><a class="urow" href="${esc(u.path)}">
-    ${u.photoSmall || u.photo ? `<span class="urow__ph"><img src="${esc(u.photoSmall || u.photo)}" alt="" width="120" height="90" loading="lazy" decoding="async"></span>` : '<span class="urow__ph"></span>'}
+    ${u.photoSmall || u.photo ? `<span class="urow__ph" aria-hidden="true"><img src="${esc(u.photoSmall || u.photo)}" alt="${esc(unitAlt(lang, u))}" width="120" height="90" loading="lazy" decoding="async"></span>` : '<span class="urow__ph"></span>'}
     <span class="urow__b">
       <span class="urow__t">${u.pp ? '<span class="u__pp">PP</span>' : ''}${u.beds ? t(`${u.beds} phòng ngủ`, `${u.beds} bedroom${u.beds > 1 ? 's' : ''}`, `${u.beds}LDK`) : t('Studio', 'Studio', 'スタジオ')}${u.area ? ` · ${num(u.area, lang)} m²` : ''}</span>
       <span class="urow__m">${[showBuilding ? u.project : '', u.floor ? t(`Tầng ${u.floor}`, `Floor ${u.floor}`, `${u.floor}階`) : '', u.baths ? t(`${u.baths} phòng tắm`, `${u.baths} bath`, `バス${u.baths}`) : ''].filter(Boolean).map(esc).join(' · ')}</span>

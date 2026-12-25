@@ -180,7 +180,7 @@ export function ourData(lang) {
     return {
       pid, whole, name, project: name, n: list.length, pp: mine.length,
       district: first.dslug ? districtName(first.dslug, lang, first.dname) : '', dslug: first.dslug || '',
-      photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', lat: geo?.lat || 0, lng: geo?.lng || 0,
+      photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', photoBeds: first.beds, lat: geo?.lat || 0, lng: geo?.lng || 0,
       // Trang du an che do ?pp=1: thong tin du an + chi cac can cua chung toi (trang du an thuong khong co can da tich)
       path: ourProjectPath(first, lang),
       min: lo.length ? Math.min(...lo) : 0, max: hi.length ? Math.max(...hi) : 0,

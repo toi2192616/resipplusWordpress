@@ -43,7 +43,8 @@ test('EN / JA: the, ghim, JSON-LD, danh sach yeu thich, /buildings, trang chu, D
 test('trang toa va trang can: alt, chu thich anh nhap trong Admin cung khong dau o EN / JA', async () => {
   for (const l of ['vi', 'en', 'ja']) {
     const r = await site.get(`/${l}/${at(l, 2896)}`); assert.equal(r.status, 200, `${l} ${r.h.get('location')}`);
-    assert.equal(has(r.body, `Facade of ${VI} with a balcony`), l === 'vi', l); assert.equal(has(r.body, `Facade of ${LA} with a balcony`), l !== 'vi', l); assert.equal(has(r.body, `${LA}, lobby`), l !== 'vi', l);
+    // viec 47: alt tieng Anh cua Admin chi con o ban EN (ban VI / JA ghep cau rieng, test/image-alt*.test.mjs); chu thich van dung chung ba ban
+    assert.equal(has(r.body, `alt="Facade of ${LA} with a balcony"`), l === 'en', l); assert.equal(has(r.body, `${LA}, lobby`), l !== 'vi', l);
     if (l !== 'vi') assert.ok(!has(r.body, VI), l);
   }
 });

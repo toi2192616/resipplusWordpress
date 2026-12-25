@@ -74,7 +74,7 @@
         var beds = u.beds ? T(u.beds + ' phòng ngủ', u.beds + ' bedroom' + (u.beds > 1 ? 's' : ''), u.beds + 'LDK') : T('Studio', 'Studio', 'スタジオ');
         var pp = u.pp ? '<span class="u__pp">PP</span>' : '';
         return '<li class="fav__i"><a class="urow" href="' + esc(u.path) + '">' +
-          '<span class="urow__ph">' + (u.photo ? '<img src="' + esc(u.photo) + '" alt="" width="120" height="90" loading="lazy">' : '') + '</span>' +
+          '<span class="urow__ph" aria-hidden="true">' + (u.photo ? '<img src="' + esc(u.photo) + '" alt="' + esc(u.alt) + '" width="120" height="90" loading="lazy">' : '') + '</span>' +
           '<span class="urow__b"><span class="urow__t">' + pp + esc(u.project) + '</span><span class="urow__m">' + esc([beds, u.area ? u.area + ' m²' : '', u.floor ? T('Tầng ', 'Floor ', '') + u.floor + (lang === 'ja' ? '階' : '') : '', u.district].filter(Boolean).join(' · ')) + '</span></span>' +
           '<span class="urow__p num">' + (u.price ? usd(u.price) + (u.priceTo > u.price ? ' – ' + usd(u.priceTo) : '') + '<small>' + T('/tháng', '/month', '/月') + '</small>' + (u.vnd ? '<span class="urow__vnd">' + esc(u.vnd) + '</span>' : '') : '') + '</span></a>' +
           (shared ? '' : '<button type="button" class="fav__rm" data-rm="' + u.id + '" aria-label="' + esc(T('Bỏ lưu ', 'Remove ', '削除：') + u.project) + '">' + T('Bỏ', 'Remove', '削除') + '</button>') + '</li>';

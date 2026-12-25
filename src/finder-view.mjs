@@ -7,6 +7,7 @@ import { allDistricts, districtName } from './apt-index.mjs';
 import { icon, num, bedsShort, floorText, perMonth, pagination, typeText } from './page-parts.mjs';
 import { vndHtml } from './fx.mjs';
 import { searchBox } from './search.mjs';
+import { unitAlt } from './image-alt.mjs';
 
 export const budgetLabel = (key, lang) => {
   const t = tFor(lang);
@@ -74,13 +75,14 @@ function roomsHtml(lang, g) {
 
 // o.h: cap tieu de ten toa (trang "Du an cua chung toi" dung h3 duoi mot H2); o.lazy: anh tai cham (the nam duoi man hinh dau).
 // u.pp: can do Property Plus van hanh (dich vu Include du) -> nhan "PP".
+// Anh the = anh cua mot can: can dau tien cua toa, hoac can co so phong ngu g.photoBeds (viec 47).
 export function plate(lang, g, i, o = {}) {
   const h = o.h || 'h2';
   const t = tFor(lang);
   const more = g.n - g.units.length;
   const range = g.min && g.max && g.max !== g.min ? `${usd(g.min)} – ${usd(g.max)}` : usd(g.min || g.max);
   return `<li class="plate" data-pid="${g.pid}" id="b-${g.pid}">
-  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : `loading="lazy"${i < 4 && !o.lazy ? ' data-keep' : ''}`} decoding="async"></a>
+  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="${esc(unitAlt(lang, { beds: g.photoBeds ?? g.units[0]?.beds, project: g.project, district: g.district }))}" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : `loading="lazy"${i < 4 && !o.lazy ? ' data-keep' : ''}`} decoding="async"></a>
   <div class="plate__body">
     <${h} class="plate__name"><a href="${esc(g.path)}">${esc(g.project)}</a></${h}>
     <p class="plate__meta">${esc(g.district)} · <span class="plate__range">${range}<small>${perMonth(lang)}</small></span>${vndHtml(g.min || g.max, g.max, lang, { cls: 'plate__vnd' })}</p>

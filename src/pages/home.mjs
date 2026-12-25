@@ -20,6 +20,7 @@ import { svcHref } from '../svc-data.mjs';
 import { diffItems, vmmItems } from '../brand-copy.mjs';
 import { vndHtml, vndOn, fxNoteText } from '../fx.mjs';
 import { latinName } from '../seo-auto.mjs';
+import { unitAlt } from '../image-alt.mjs';
 
 // Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang).
 // 11/12: anh da cat sat vien trang; [file, ten cong ty (alt), rong, cao hien thi] - kich thuoc chia theo cung "dien tich thi giac"
@@ -79,7 +80,7 @@ function signature(nav, inv, lang) {
     const lead = units.filter((u) => u.photo).sort((a, b) => b.price - a.price)[0] || units[0];
     out.push({
       pid: units[0].pid, name: it.label, href: it.href, n: units.length, min: prices.length ? Math.min(...prices) : 0, max: tops.length ? Math.max(...tops) : 0,
-      district: districtName(lead.dslug, lang, lead.dname), photo: lead.photo, photoSmall: lead.photoSmall,
+      district: districtName(lead.dslug, lang, lead.dname), photo: lead.photo, photoSmall: lead.photoSmall, beds: lead.beds,
     });
   }
   return out.slice(0, 5);
@@ -326,7 +327,7 @@ export default async function home({ lang }) {
     </div>
     <ul class="sig">${sig.map((b, i) => `<li class="sig__i${i === 0 ? ' sig__i--lead' : ''}" data-sig-pid="${b.pid}">
       <a class="sig__a" href="${esc(b.href)}">
-        <span class="sig__ph"><img src="${esc(i === 0 ? b.photo : b.photoSmall || b.photo)}" alt="" width="${i === 0 ? 800 : 400}" height="${i === 0 ? 600 : 300}" loading="lazy" decoding="async"></span>
+        <span class="sig__ph" aria-hidden="true"><img src="${esc(i === 0 ? b.photo : b.photoSmall || b.photo)}" alt="${esc(unitAlt(lang, { beds: b.beds, project: b.name, district: b.district }))}" width="${i === 0 ? 800 : 400}" height="${i === 0 ? 600 : 300}" loading="lazy" decoding="async"></span>
         <span class="sig__b">
           <span class="sig__n">${esc(b.name)}</span>
           <span class="sig__m">${esc(b.district)} · ${num(b.n, lang)} ${t('căn', b.n === 1 ? 'home' : 'homes', '件')}</span>
@@ -399,7 +400,7 @@ export default async function home({ lang }) {
       <a class="hsec__all" href="${esc(p.blogs)}">${t('Tất cả bài viết', 'All articles', 'すべての記事')} ${icon.arrow}</a>
     </div>
     <ul class="posts">${posts.map((x, i) => `<li class="posts__i${i < 3 ? ' has-ph' : ''}"><a href="${esc(p.blog(x.alias, x.id))}">
-      ${i < 3 ? `<span class="posts__ph"><img src="${esc(img(x.img))}" alt="" width="480" height="320" loading="lazy" decoding="async"></span>` : ''}
+      ${i < 3 ? `<span class="posts__ph" aria-hidden="true"><img src="${esc(img(x.img))}" alt="${esc(x.title)}" width="480" height="320" loading="lazy" decoding="async"></span>` : ''}
       <span class="posts__t">${esc(x.title)}</span>
       ${i < 3 && x.subTitle ? `<span class="posts__s">${esc(x.subTitle)}</span>` : ''}
     </a></li>`).join('')}</ul>

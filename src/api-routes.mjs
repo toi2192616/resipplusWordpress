@@ -6,6 +6,7 @@ import { ourUnit, ourProjectPath } from './our-projects.mjs';
 import { vndText, vndOn } from './fx.mjs';
 import { suggest } from './search.mjs';
 import { latinName } from './seo-auto.mjs';
+import { unitAlt } from './image-alt.mjs';
 
 /** Pham vi an cua trang khu vuc (?scope=alias), de loc tiep tren trang do khong lam rong pham vi. undefined = Admin khong tra loi. */
 async function scopeOf(lang, url) {
@@ -40,7 +41,7 @@ async function units({ url, lang }) {
     const pp = !by.has(x.id);
     return {
       id: x.id, pid: x.pid, project: latinName(x.project, lang), floor: x.floor, price: x.price, priceTo: x.priceTo || 0, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
-      photo: x.photoSmall || x.photo, district: districtName(x.dslug, lang, x.dname), path: aptPath(x, lang), projectPath: pp ? ourProjectPath(x, lang) : projectPath(x, lang), pp,
+      photo: x.photoSmall || x.photo, alt: unitAlt(lang, { ...x, district: districtName(x.dslug, lang, x.dname) }), district: districtName(x.dslug, lang, x.dname), path: aptPath(x, lang), projectPath: pp ? ourProjectPath(x, lang) : projectPath(x, lang), pp,
       vnd: vndOn(lang) ? vndText(x.price, x.priceTo, lang, { short: true }) : '', // quy doi tham khao, chi ban VI (src/fx.mjs)
     };
   });
