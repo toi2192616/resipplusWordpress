@@ -46,9 +46,10 @@ export function nearby(list, lat, lng, lang) {
 }
 
 const services = (list) => (list || []).map((s) => ({ id: Number(s.serviceId) || 0, name: String(s.serviceName || '').trim(), value: String(s.value || '').trim(), unit: String(s.unit || '').trim() })).filter((s) => s.name); // id + unit: servicesHtml (unit = cot "Don vi" o Admin > Dich vu cua Du an, vd. han muc dien nuoc "USD / thang")
-const photosOf = (big, small, fallbackAlt) => (big || []).map((p, i) => ({
+// alt, chu thich anh nhap trong Admin ban EN / JA con ten toa co dau ("Facade of 27/50 Đặng Thai Mai Apt") -> latinName (viec 46, 25/12/2026)
+const photosOf = (big, small, fallbackAlt, lang) => (big || []).map((p, i) => ({
   big: img(p), small: img(small?.[i]) || imgSmall(img(p)),
-  alt: String(p?.alt || '').trim() || `${fallbackAlt} – ${i + 1}`, caption: String(p?.caption || '').trim(),
+  alt: latinName(p?.alt, lang) || `${fallbackAlt} – ${i + 1}`, caption: latinName(p?.caption, lang),
 })).filter((p) => p.big);
 /** Doan cua duong dan theo ngon ngu khac co the "rac" (JA) -> khong dung lam hreflang. */
 const okPath = (p) => p && !p.split('/').some((s, i) => i > 2 && junkAlias(s) && s !== '');
@@ -99,7 +100,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     price: Number(a.price) || 0, priceTo: priceTop(a.priceTo ?? a.offerPriceTo ?? it?.priceTo, a.price),
     area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
     bathtub: !!a.hasBathtub, type: Number(a.apartmentType) || 0, furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
-    photos: photosOf(a.photoList, a.photoList2, name),
+    photos: photosOf(a.photoList, a.photoList2, name, lang),
     included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
     near: nearby(a.specialLocationList, lat, lng, lang),
     // description cua can chi cong khai khi biet chac can dang dang web (voi can khac do la ghi chu noi bo) - publicDescription, src/unit-listing.mjs
@@ -185,7 +186,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
       parking: pd.carParking === true, year: pd.releaseDate ? new Date(pd.releaseDate).getFullYear() || '' : '', standard: trimValue(pd.ownership),
       size: trimValue(pd.projectSize), priceInfo: String(pd.priceInfo || '').trim(), owner: String(pd.ownerInfo || '').trim(),
     },
-    photos: photosOf(pd.photoList, null, name),
+    photos: photosOf(pd.photoList, null, name, lang),
     included: services(pd.serviceIncludedList), excluded: services(pd.serviceNotIncludedList), amenities: services(pd.utilityList),
     near: nearby(pd.specialLocationList, lat, lng, lang),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),

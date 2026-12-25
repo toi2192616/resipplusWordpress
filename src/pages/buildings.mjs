@@ -9,6 +9,7 @@ import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, crumbsHtml } from '../seo.mjs';
 import { index, districtName, projectPath } from '../apt-index.mjs';
 import { icon, num } from '../page-parts.mjs';
+import { latinName } from '../seo-auto.mjs';
 import { postsReady, postById } from '../post-list.mjs';
 import { searchBox, cleanQuery, findBuildings, findAreas, rowHtml, areaHtml, noneHtml, matchText } from '../search.mjs';
 
@@ -19,7 +20,7 @@ const directory = () => { if (!dirCache) { try { dirCache = JSON.parse(fs.readFi
 // 22/12/2026 (site-audit G001/G002: /en|ja/buildings con ~130 ky tu tieng Viet): chi muc can luu ten toa tieng Viet ("11A /88 Từ Hoa Apt").
 // Quy tac ten rieng (Loi 22/12): trang EN/JA viet ten Viet KHONG DAU ("Tu Hoa"), giong title trang toa EN va H1 trang JA. O tim kiem
 // (pages.js) bo dau khi so nen go co dau hay khong dau deu tim duoc.
-const plainName = (s, lang) => (lang === 'vi' ? s : String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'));
+// 25/12/2026 (viec 46): dung chung latinName - ham rieng truoc day tach dau cua chu Nhat (ガ -> カ + dau) khi chua co chi muc.
 
 function groups(lang) {
   const s = index();
@@ -28,7 +29,7 @@ function groups(lang) {
     for (const x of s.items) {
       if (!x.dslug) continue;
       let b = by.get(x.pid);
-      if (!b) by.set(x.pid, (b = { name: plainName(x.project, lang), dslug: x.dslug, dname: x.dname, n: 0, min: 0, path: projectPath(x, lang) }));
+      if (!b) by.set(x.pid, (b = { name: latinName(x.project, lang), dslug: x.dslug, dname: x.dname, n: 0, min: 0, path: projectPath(x, lang) }));
       b.n++; if (x.price && (!b.min || x.price < b.min)) b.min = x.price;
     }
     const d = new Map();
@@ -37,7 +38,7 @@ function groups(lang) {
   }
   const rows = directory()[lang] || [];
   const d = new Map();
-  for (const [, name, dist, p] of rows) { if (!d.has(dist)) d.set(dist, { name: dist, slug: dist, list: [] }); d.get(dist).list.push({ name: plainName(name, lang), n: 0, min: 0, path: `/${lang}/${String(p).replace(/^\/+/, '')}` }); }
+  for (const [, name, dist, p] of rows) { if (!d.has(dist)) d.set(dist, { name: dist, slug: dist, list: [] }); d.get(dist).list.push({ name: latinName(name, lang), n: 0, min: 0, path: `/${lang}/${String(p).replace(/^\/+/, '')}` }); }
   return [...d.values()].sort((a, b) => b.list.length - a.list.length);
 }
 

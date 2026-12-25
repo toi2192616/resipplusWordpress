@@ -14,6 +14,7 @@ import { ADMIN, rangeArea } from './util.mjs';
 import { index, compact, projectPath, districtName } from './apt-index.mjs';
 import { setListed } from './api-gone.mjs';
 import { unitView } from './finder-query.mjs';
+import { latinName } from './seo-auto.mjs';
 
 /** Thu tu uu tien khi hien (Loi, 8/12/2026) + ten VI/JA cho cau gioi thieu. Du an khac xep sau theo so can.
  *  Danh sach nay KHONG quyet dinh du an nao len trang - nut tich o Admin quyet dinh. */
@@ -175,8 +176,9 @@ export function ourData(lang) {
     const geo = list.find((x) => x.lat && x.lng);
     const lo = list.map((x) => x.price).filter(Boolean), hi = list.map((x) => x.priceTo || x.price).filter(Boolean);
     const shownUnits = [...mine, ...samples(rest, 3 - mine.length)];
+    const name = latinName(first.project, lang); // EN / JA khong dau (viec 46)
     return {
-      pid, whole, name: first.project, project: first.project, n: list.length, pp: mine.length,
+      pid, whole, name, project: name, n: list.length, pp: mine.length,
       district: first.dslug ? districtName(first.dslug, lang, first.dname) : '', dslug: first.dslug || '',
       photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', lat: geo?.lat || 0, lng: geo?.lng || 0,
       // Trang du an che do ?pp=1: thong tin du an + chi cac can cua chung toi (trang du an thuong khong co can da tich)

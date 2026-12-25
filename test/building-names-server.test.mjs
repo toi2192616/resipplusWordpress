@@ -1,0 +1,49 @@
+// Ten toa co dau tren trang danh sach (viec 46, 25/12/2026): EN / JA khong dau o the, ghim, alt anh, JSON-LD, JSON; VI giu dau; duong dan khong doi.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { testSite } from '../tools/test-site.mjs';
+
+const VI = '6 Quảng Khánh Đẹp Apt', LA = '6 Quang Khanh Dep Apt', JA = 'ガーデニア ハノイ'; // JA: ten chu Nhat, co dau dakuten
+const at = (l, pid) => `${l === 'vi' ? 'cho-thue-can-ho' : 'rental-apartment'}/ha-noi/${l === 'vi' ? 'quan-tay-ho' : 'tay-ho-district'}/toa-${pid}`;
+const items = [[2896, VI], [11, JA]].flatMap(([pid, project], k) => [0, 1, 2, 3].map((i) => ({ id: 5000 + k * 10 + i, pid, order: 90 - k * 10 - i, project, building: i ? 'Tòa Đông' : '', floor: '3', dslug: 'tay-ho-district', dname: 'Tây Hồ District',
+  price: 1100 + i * 100, priceTo: 0, area: 80, beds: 2, baths: 1, type: 1, lat: 21.06, lng: 105.82, photo: '/x.webp', photoSmall: '/x-s.webp', href: `rental-apartment/ha-noi/tay-ho-district/toa/${5000 + k * 10 + i}`, addr: 'Số 6 Quảng Khánh, Tây Hồ, Hà Nội', ourP: pid === 2896 })));
+const admin = (q, s) => {
+  const l = /[?&]lang(?:uage)?=(\w\w)/i.exec(q.url)?.[1] || 'en';
+  const detail = /Project\/Detail/i.test(q.url) ? { projectDetail: { projectId: 2896, projectName: VI, projectResiType: 1, address: 'Số 6 Quảng Khánh, Tây Hồ, Hà Nội', districtName: 'Tay Ho District', districtNameEn: 'Tay Ho District', provinceName: 'Hanoi', lat: 21.06, lng: 105.82, urlHerf: at(l, 2896),
+    photoList: [{ url: '/a.webp', alt: `Facade of ${VI} with a balcony`, caption: `${VI}, lobby` }, { url: '/b.webp' }] }, dataSelected: {} } : null;
+  s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify({ result: /GetLogUrlSite/.test(q.url) ? [] : detail || {} }));
+};
+
+let site;
+before(async () => {
+  site = await testSite(admin, { PP_INDEX: '' });
+  const viFallback = Object.fromEntries([2896, 11].map((p) => [p, `${at('vi', p)}/x`]));
+  fs.writeFileSync(path.join(site.data, 'building-directory.json'), JSON.stringify({ vi: [[2896, VI, 'Quận Tây Hồ', at('vi', 2896)]], en: [[2896, VI, 'Tay Ho District', at('en', 2896)]], ja: [[11, JA, 'タイホー区', at('ja', 11)], [2896, VI, 'タイホー区', at('ja', 2896)]] }));
+  fs.writeFileSync(path.join(site.data, 'apt-index.json'), JSON.stringify({ built: Date.now(), total: items.length, items, viFallback, jaPath: {}, smPath: { vi: {}, en: {}, ja: {} } }));
+  await site.start();
+});
+after(() => site?.close());
+
+const has = (body, name) => body.normalize('NFC').includes(name);
+const pages = (l) => [l === 'en' ? '/' : `/${l}`, `/${l}/${l === 'vi' ? 'cho-thue-can-ho' : 'rental-apartment'}/ha-noi`, `/${l}/buildings`, `/${l}/${l === 'vi' ? 'du-an-cua-chung-toi' : 'our-residences'}`,
+  `/api/pins?lang=${l}`, `/api/units?lang=${l}&ids=5000,5001,5010`, `/api/finder?lang=${l}`];
+
+test('EN / JA: the, ghim, JSON-LD, danh sach yeu thich, /buildings, trang chu, Du an cua chung toi khong con ten co dau; VI giu dau', async () => {
+  for (const l of ['vi', 'en', 'ja']) for (const p of pages(l)) {
+    const r = await site.get(p); assert.equal(r.status, 200, p);
+    assert.equal(has(r.body, VI), l === 'vi', `${p}: ten co dau`); assert.equal(has(r.body, LA), l !== 'vi', `${p}: ten khong dau`);
+    assert.doesNotMatch(r.body, /[\u3040-\u30ff][\u3099\u309a]/, `${p}: chu Nhat bi tach dau`);
+  }
+  const list = await site.get('/ja/rental-apartment/ha-noi'); assert.ok(list.body.includes(JA)); // ten chu Nhat giu nguyen
+  assert.match(list.body, new RegExp(`"name":"${LA}"[^}]*`)); assert.ok(list.body.includes(`/ja/${at('ja', 2896)}`)); // JSON-LD / ghim; duong dan cu
+});
+
+test('trang toa va trang can: alt, chu thich anh nhap trong Admin cung khong dau o EN / JA', async () => {
+  for (const l of ['vi', 'en', 'ja']) {
+    const r = await site.get(`/${l}/${at(l, 2896)}`); assert.equal(r.status, 200, `${l} ${r.h.get('location')}`);
+    assert.equal(has(r.body, `Facade of ${VI} with a balcony`), l === 'vi', l); assert.equal(has(r.body, `Facade of ${LA} with a balcony`), l !== 'vi', l); assert.equal(has(r.body, `${LA}, lobby`), l !== 'vi', l);
+    if (l !== 'vi') assert.ok(!has(r.body, VI), l);
+  }
+});

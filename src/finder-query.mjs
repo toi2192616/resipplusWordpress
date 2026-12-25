@@ -4,6 +4,7 @@
 import { index, filterItems, inScope, sortItems, groupByBuilding, aptPath, projectPath, districtName, enSlugOf, matchDistricts } from './apt-index.mjs';
 import { getApartmentsRaw, zoneBounds } from './api.mjs';
 import { img, imgSmall, rangeArea } from './util.mjs';
+import { latinName } from './seo-auto.mjs';
 
 export const PER_PAGE = 24; // 4/12: 1 trang = 24 toa, gia cao -> thap (yeu cau cua chu web)
 /** Anh nho cua ghim: bo tien to chung (JS ghep lai = PHOTO_BASE) de goi ghim nhe hon. */
@@ -104,10 +105,11 @@ export function districtCounts(f) {
   return m;
 }
 
-/** Ban ghi hien thi cua 1 can (theo ngon ngu). */
+/** Ban ghi hien thi cua 1 can (theo ngon ngu). 25/12/2026 (viec 46): chi muc luu ten toa tieng Viet co dau -> moi ban ghi HIEN THI (can, the toa, ghim)
+ *  di qua latinName: trang EN / JA khong dau, trang VI giu nguyen. Chi muc va duong dan khong doi. */
 export function unitView(x, lang) {
   return {
-    id: x.id, pid: x.pid, project: x.project, building: x.building, floor: x.floor,
+    id: x.id, pid: x.pid, project: latinName(x.project, lang), building: latinName(x.building, lang), floor: x.floor,
     price: x.price, priceTo: x.priceTo || 0, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
     lat: x.lat, lng: x.lng, photo: x.photo, photoSmall: x.photoSmall,
     district: districtName(x.dslug, lang, x.dname), dslug: x.dslug,
@@ -134,11 +136,11 @@ export async function runFinder(lang, f, scope = {}) {
     const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
     const page = Math.min(f.page, pages);
     const slice = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-    const pinOf = (g) => ({ id: g.pid, lat: g.lat, lng: g.lng, p: g.min, max: g.max, n: g.units.length, name: g.project, url: projectPath(g.units[0], lang), ph: shortPhoto(g.photoSmall), ...ranges(g.units) });
+    const pinOf = (g) => ({ id: g.pid, lat: g.lat, lng: g.lng, p: g.min, max: g.max, n: g.units.length, name: latinName(g.project, lang), url: projectPath(g.units[0], lang), ph: shortPhoto(g.photoSmall), ...ranges(g.units) });
     const view = (g) => {
       const u0 = g.units[0];
       return {
-        pid: g.pid, project: g.project, district: districtName(g.dslug, lang, g.dname), dslug: g.dslug,
+        pid: g.pid, project: latinName(g.project, lang), district: districtName(g.dslug, lang, g.dname), dslug: g.dslug,
         path: projectPath(u0, lang), lat: g.lat, lng: g.lng, min: g.min, max: g.max, n: g.units.length,
         photo: g.photo, photoSmall: g.photoSmall, rooms: roomsOf(g.units), type: typeOf(g.units),
         units: g.units.slice(0, 3).map((x) => unitView(x, lang)),
@@ -191,7 +193,7 @@ async function runFallback(lang, f, scope) {
     g.units.push(x); g.min = Math.min(g.min, x.price); g.max = Math.max(g.max, x.price);
   }
   const groups = [...map.values()].map((g) => ({
-    pid: g.pid, project: g.project, district: districtName(g.dslug, lang, g.dname), dslug: g.dslug, path: projectPath(g.units[0], lang),
+    pid: g.pid, project: latinName(g.project, lang), district: districtName(g.dslug, lang, g.dname), dslug: g.dslug, path: projectPath(g.units[0], lang),
     lat: g.lat, lng: g.lng, min: g.min, max: g.max, n: g.units.length, photo: g.photo, photoSmall: g.photoSmall, rooms: roomsOf(g.units), type: typeOf(g.units), units: g.units.slice(0, 3).map((x) => unitView(x, lang)),
   }));
   return { ok: true, source: 'api', total, buildings: groups.length, page: f.page, pages: Math.max(1, Math.ceil(total / 24)), groups, pins: groups.map((g) => ({ id: g.pid, lat: g.lat, lng: g.lng, p: g.min, max: g.max, n: g.n, name: g.project, url: g.path, ph: shortPhoto(g.photoSmall) })), get pagePins() { return this.pins; } };

@@ -19,6 +19,7 @@ import { LIGHT } from '../theme.mjs';
 import { svcHref } from '../svc-data.mjs';
 import { diffItems, vmmItems } from '../brand-copy.mjs';
 import { vndHtml, vndOn, fxNoteText } from '../fx.mjs';
+import { latinName } from '../seo-auto.mjs';
 
 // Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang).
 // 11/12: anh da cat sat vien trang; [file, ten cong ty (alt), rong, cao hien thi] - kich thuoc chia theo cung "dien tich thi giac"
@@ -61,7 +62,7 @@ function inventory(lang) {
 function signature(nav, inv, lang) {
   if (!inv) return [];
   const names = new Map();
-  for (const x of inv.items) { const k = x.project.toLowerCase(); if (!names.has(k)) names.set(k, x.pid); }
+  for (const x of inv.items) { const k = latinName(x.project, lang).toLowerCase(); if (!names.has(k)) names.set(k, x.pid); }
   const pidOf = (it) => {
     if (it.pid) return it.pid;
     const l = it.label.toLowerCase();

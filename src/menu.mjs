@@ -11,6 +11,7 @@ import { MERGED, finalItems, finalHref } from './redirects.mjs';
 import { unitsOfProject, projectPath, sitemapProjectPath } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
 import { junkAlias } from './util.mjs';
+import { latinName } from './seo-auto.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 let fallback = null;
@@ -47,7 +48,7 @@ export async function getNav(lang) {
   const p = paths(lang);
   const item = (x, labelKey = 'subTitle') => {
     const alias = String(x?.alias || '').trim();
-    const label = String((labelKey === 'project' ? x?.project?.projectName || x?.subTitle : x?.[labelKey]) || '').trim();
+    const label = labelKey === 'project' ? latinName(x?.project?.projectName || x?.subTitle, lang) : String(x?.[labelKey] || '').trim(); // ten toa: EN / JA khong dau
     if (!alias || !label) return null;
     const href = labelKey === 'project' && projectHref(lang, x) || merged(p.landing('ha-noi', alias));
     return { label, alias, href, img: x.img || '', title: String(x.title || '').trim(), pid: Number(x.externalID) || 0 };

@@ -9,6 +9,7 @@ import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
 import { unitsOfProject, projectPath, sitemapProjectPath } from './apt-index.mjs';
 import { projectNoindex } from './project-robots.mjs';
+import { latinName } from './seo-auto.mjs'; // trang EN/JA viet ten tieng Viet khong dau (quy tac 22/12)
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'priority-buildings.json');
 
@@ -29,16 +30,13 @@ export function priorityList() {
   return cache;
 }
 
-/** Ten rieng tieng Viet tren trang EN/JA viet khong dau (quy tac 22/12, giong /buildings). */
-const plainName = (s, lang) => (lang === 'vi' ? s : String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'));
-
 /** Thong tin 1 toa tu chi muc can (co can dang trong) hoac sitemap Admin (chua co can). null = khong biet toa nay. */
 function lookup(b, lang) {
   const units = unitsOfProject(b.id), u0 = units[0];
   const href = u0 ? projectPath(u0, lang) : sitemapProjectPath(b.id, lang);
   // Quan: slug EN ("tay-ho-district") - tu can dau tien, khong co thi tu doan quan trong URL EN cua sitemap.
   const dslug = u0 ? u0.dslug : (sitemapProjectPath(b.id, 'en').split('/')[4] || '');
-  return { id: b.id, name: plainName(u0?.project || b.name, lang), dslug, href, n: units.length, noindex: projectNoindex(lang, b.id) === true };
+  return { id: b.id, name: latinName(u0?.project || b.name, lang), dslug, href, n: units.length, noindex: projectNoindex(lang, b.id) === true };
 }
 
 /** Ham THUAN (test duoc): chon cac toa uu tien thuoc quan `dslug`, giu thu tu file. look(b) -> { name, dslug, href, n, noindex } | null. */
