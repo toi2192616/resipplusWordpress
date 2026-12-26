@@ -111,6 +111,34 @@ test('tham do ma khong co ban luu: cho ngan, tra loi kip thi dung luon; van loi 
   assert.equal(apiState().state, 'ok');
 });
 
+// 26/12/2026: luc khoi dong, 3 luot goi dau het gio lech nhau 3 - 17 ms (lenh fetch dau tien phai nap thu vien). Khach vao dung khe do phai cho them
+// mot luot day du (15 giay) vi moi dem duoc 1 dia chi.
+test('3 luot goi het gio lech nhau it ms: khach vao ngay sau luot dau tien duoc tra ngay, khong goi them', async () => {
+  reply = hang; const first = apiGet(key(), {}, 600, 150); await sleep(40);
+  const rest = [apiGet(key(), {}, 600, 150), apiGet(key(), {}, 600, 150)];
+  assert.equal(await first, undefined); calls = [];
+  const [v, ms] = await timed(() => apiGet(key(), {}, 600, 1500));
+  assert.equal(v, undefined); assert.ok(ms < 30, `${ms} ms`); assert.equal(calls.length, 0); assert.equal(apiState().state, 'down');
+  assert.deepEqual(await Promise.all(rest), [undefined, undefined]); assert.equal(apiState().state, 'down');
+  skew += 400; reply = json({ v: 9 }); assert.deepEqual(await apiGet(key()), { v: 9 }); assert.equal(apiState().state, 'ok'); // het nghi, song lai nhu cu
+});
+
+test('luot goi con lau moi het gio thi chua tinh la khong tra loi; luot sap het gio ma tra loi kip thi Admin van khoe', async () => {
+  reply = hang; const long = [apiGet(key(), {}, 600, 5000), apiGet(key(), {}, 600, 5000)];
+  assert.equal(await apiGet(key(), {}, 600, 60), undefined);
+  assert.notEqual(apiState().state, 'down'); // toa nha duoc cho 25 giay, dia chi nhe 8 giay: luot nhe het gio khong keo theo luot dang cho hop le
+  calls = []; const k = key(), asked = apiGet(k, {}, 600, 5000); assert.deepEqual(calls, [k]);
+  for (const r of held) r(new Response('{"v":4}')); assert.deepEqual(await Promise.all([...long, asked]), [{ v: 4 }, { v: 4 }, { v: 4 }]);
+  held = []; const near = [apiGet(key(), {}, 600, 400), apiGet(key(), {}, 600, 400)];
+  await apiGet(key(), {}, 600, 60); assert.equal(apiState().state, 'down');
+  held[0](new Response('{"v":5}')); assert.deepEqual(await near[0], { v: 5 }); assert.equal(apiState().state, 'ok');
+  held[1](new Response('{"v":6}')); assert.deepEqual(await near[1], { v: 6 });
+  held = []; reply = hang; const wait = [apiGet(key(), {}, 600, 5000), apiGet(key(), {}, 600, 5000)];
+  skew += 260_000; await apiGet(key(), {}, 600, 60); // dong ho may chu bi chinh nhay: luot dang cho hop le khong bi tinh oan
+  assert.notEqual(apiState().state, 'down');
+  for (const r of held) r(new Response('{"v":7}')); await Promise.all(wait);
+});
+
 test('mot URL hong (goi lai nhieu lan) hoac HTTP 500 khong lam ca site ngung goi API', async () => {
   const bad = key(); reply = dead(); for (let i = 0; i < 6; i++) await apiGet(bad);
   assert.notEqual(apiState().state, 'down');

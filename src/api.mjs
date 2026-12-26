@@ -118,13 +118,13 @@ async function call(url, init, ttl, timeout = 15000, wait = false) {
     if (c && now - c.t < rule[from] && rule.ok(c.v)) {
       if (from === 'disk') cachePut(key, c.t, c.v, c.n);
       hit = c;
-      const asked = renew(key, hit, () => load().catch((e) => { noteEarly('failed'); throw e; }));
+      const asked = renew(key, hit, () => load().catch((e) => { noteEarly('failed'); throw e; }), timeout);
       noteEarly(from);
       if (asked !== null) noteEarly(asked ? 'asked' : 'skipped');
       return c.v;
     }
   }
-  const ask = () => guarded(key, hit, load, onDisk);
+  const ask = () => guarded(key, hit, load, onDisk, timeout);
   // undefined = loi tam thoi (khac null = khong ton tai)
   const v = await ask();
   if (v !== undefined || !onDisk) return v;

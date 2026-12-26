@@ -16,7 +16,7 @@ import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models
 import { isChildPost } from './blog-rows.mjs';
 
 const NAMES = new Set(['products', 'posts', 'pages', 'quan', 'type', 'villa']);
-const FRESH = 30 * 60 * 1000, STALE = 7 * 24 * 3600 * 1000;
+const FRESH = 30 * 60 * 1000, STALE = 7 * 24 * 3600 * 1000, LIMIT = 25000;
 const MAIN = 'https://propertyplus.com.vn';
 const store = new Map(); // name -> { at, body }
 
@@ -44,13 +44,13 @@ async function raw(name) {
   if (hit && Date.now() - hit.at < FRESH) return hit.body;
   const url = `${ADMIN}${name === 'index' ? '/sitemap.xml' : `/sitemaps/sitemap_${name}.xml`}`;
   return guarded(url, hit && Date.now() - hit.at < STALE ? { v: hit.body } : undefined, async () => {
-    const r = await fetch(url, { headers: { Accept: 'application/xml, text/xml' }, redirect: 'manual', signal: AbortSignal.timeout(25000) });
+    const r = await fetch(url, { headers: { Accept: 'application/xml, text/xml' }, redirect: 'manual', signal: AbortSignal.timeout(LIMIT) });
     if (r.status >= 400) checkStatus(r);
     const xml = r.status === 200 ? (await r.text()).replace(/^[﻿\s]+/, '') : '';
     if (!/<(urlset|sitemapindex)\b/.test(xml.slice(0, 2000))) throw Object.assign(new Error(`HTTP ${r.status}, khong phai sitemap`), { answered: true });
     store.set(name, { at: Date.now(), body: xml });
     return xml;
-  });
+  }, false, LIMIT);
 }
 
 // Trang chi co tren ban thiet ke moi, Admin chua liet ke: them vao cuoi sitemap_pages neu chua co (8/12/2026).
