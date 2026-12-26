@@ -56,6 +56,11 @@ function link(lang, x) {
   if (href !== own && allDistricts().some((d) => districtCore(d.slug) === districtCore(href.split('/').pop()))) return null;
   return { href, label };
 }
+/** Trang khu vuc theo id cho khoi can trong trong bai blog (src/blog-homes.mjs): { href, label, scope }, hoac null neu khong nen dan toi. */
+export function areaPage(lang, id) {
+  const x = areaPages().find((y) => y.id === Number(id)), l = x && link(lang, x);
+  return l ? { ...l, scope: x.scope } : null;
+}
 /** Khu vuc (khong tinh trang so phong ngu, loai hinh) cho o tim (src/search.mjs): ten ngan, link, so can trong; names = ten o ca ba ngon ngu de khop. */
 const shortLabel = (s) => String(s || '').replace(/^Căn hộ khu /, 'Khu ').replace(/^Căn hộ gần /, 'Gần ').replace(/^Căn hộ /, '').replace(/^Apartments (in|around) /, '').replace(/^Apartments near /, 'Near ').replace(/の賃貸$/, '');
 // Trang gom theo danh sach toa cua Admin (khong co khung ban do) nen khong nam trong data/area-pages.json; chi dung cho o tim, khong ghi so can vi khong dem duoc

@@ -18,6 +18,7 @@ import { relatedPosts } from '../related-posts.mjs';
 import { getNav } from '../menu.mjs';
 import { districtHref } from '../detail-parts.mjs';
 import { index, districtName } from '../apt-index.mjs';
+import { blockPlace, blogHomesHtml, sectionEnd } from '../blog-homes.mjs';
 
 /** Doan <p> dau tien du dai lam mo ta (bo muc luc), cat o cuoi cau. */
 function excerpt(html, lang) {
@@ -36,7 +37,7 @@ function excerpt(html, lang) {
   return '';
 }
 
-export default async function blog({ lang, params, url }) {
+export default async function blog({ lang, params, url, req }) {
   const t = tFor(lang), p = paths(lang);
   const { alias, id } = parseAliasId(params.seg);
   const notFound = async () => (await import('./notfound.mjs')).default({ lang });
@@ -61,8 +62,8 @@ export default async function blog({ lang, params, url }) {
 
   // 23/12/2026: bai co tu 4 tieu de cap cao nhat -> muc luc gon dau bai (toi da 6 muc mo san, nhieu hon thi thu lai 1 dong). Chi gan id cho
   // tieu de + sinh muc luc, khong doi trinh bay bai (base: null, tidy: false).
-  const st = structureArticle(await fixLinks(cleanArticle(d.content), lang), { lang, base: null, tidy: false, tocMin: 4, tocDepth: 1, fold: 6, reserve: ['rel-h', 'areas-h'] });
-  const content = st.html;
+  const st = structureArticle(await fixLinks(cleanArticle(d.content), lang), { lang, base: null, tidy: false, tocMin: 4, tocDepth: 1, fold: 6, reserve: ['rel-h', 'areas-h', 'bh-h', 'bh-line', 'bh-contact', 'bh-tel'] });
+  let content = st.html;
   const title = cleanTitle(d.title);
   const sub = cleanTitle(d.subTitle) === title ? '' : String(d.subTitle || '').trim();
   // 22/12/2026 (site-audit J007): ngay chi hien khi Admin co du lieu (42/64 bai VI khong co ngay - khong bia). Truoc day luon ghi
@@ -79,6 +80,12 @@ export default async function blog({ lang, params, url }) {
   // 23/12/2026: cuoi moi bai co link sang 4 trang quan cung ngon ngu (src/blog-rows.mjs) - so can lay tu chi muc, chua co chi muc thi khong ghi so.
   const units = index()?.items || [];
   const areasHtml = blogAreasHtml(lang, BLOG_AREAS.map((slug) => ({ name: districtName(slug, lang), href: districtHref(lang, nav, slug), n: units.filter((x) => x.dslug === slug).length })));
+
+  // 26/12/2026 (viec 49): 3 can dang trong o khu cua bai. Cach A chen trong bai, khong co cho hop thi ve cuoi bai nhu cach B.
+  const desc = String(d.metaDescription || '').trim() || sub || excerpt(content, lang); // lay tu bai goc, truoc khi chen khoi
+  const place = blockPlace(req, url), at = place === 'a' ? sectionEnd(content) : -1;
+  const homes = place ? blogHomesHtml(lang, { id, content, nav, phone, end: at < 0 }) : '';
+  if (homes && at >= 0) content = content.slice(0, at) + homes + content.slice(at);
 
   const crumbs = [
     { name: t('Trang chủ', 'Home', 'ホーム'), url: p.home },
@@ -110,13 +117,13 @@ export default async function blog({ lang, params, url }) {
         </div>
       </aside>
     </div>
+    ${homes && at < 0 ? homes : ''}
     ${areasHtml}
     ${related.length ? `<section class="art__rel" aria-labelledby="rel-h"><h2 id="rel-h" class="dsec__h">${t('Bài liên quan', 'Related articles', '関連記事')}</h2>
       <ul class="bgrid bgrid--4">${related.map((x) => `<li class="bcard"><a href="${esc(x.href)}"><span class="bcard__ph" aria-hidden="true">${x.img ? `<img src="${esc(img(x.img))}" alt="${esc(x.title)}" width="480" height="320" loading="lazy" decoding="async">` : ''}</span><span class="bcard__t">${esc(x.title)}</span></a></li>`).join('')}</ul></section>` : ''}
   </article>
 </div>`;
 
-  const desc = String(d.metaDescription || '').trim() || sub || excerpt(content, lang);
   const ld = {
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: title.slice(0, 110), description: desc || undefined,
     mainEntityOfPage: abs(canonical), url: abs(canonical), image: d.img ? [img(d.img)] : undefined,
@@ -128,6 +135,7 @@ export default async function blog({ lang, params, url }) {
   const html = await layout({
     lang, title: String(d.metaTitle || '').trim() || title, desc, canonical, alts,
     robots: d.isIndex === false ? 'noindex, nofollow' : undefined, image: d.img ? img(d.img) : '', ogType: 'article',
+    photoBody: homes ? body.replace(homes, () => '') : undefined, // anh can trong khoi khong duoc thanh anh chia se cua bai
     nav: 'blogs', body, css: ['detail.css', 'pages.css'], bodyClass: 'pg-blog', jsonld: [ldBreadcrumb(crumbs), ld],
   });
   return { html };

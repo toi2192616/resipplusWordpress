@@ -1,0 +1,17 @@
+{
+  "about": "Khoi 'can dang trong o khu nay' trong bai blog (viec 49, src/blog-homes.mjs). posts: ma bai -> khu (area = id trong area-pages.json, hoac district = slug quan ban EN), dung chung ba ngon ngu; bai khong co o day khong hien khoi. rest: toa tam khong lay can (dang do SEO, khong them link) toi het ngay until; qua ngay do tu het tac dung, xoa muc nay la xong.",
+  "posts": {
+    "109": { "area": 1198 },
+    "229": { "area": 1198 },
+    "301": { "area": 1198 },
+    "304": { "area": 1198 },
+    "131": { "area": 1191 },
+    "130": { "district": "ba-dinh-district" },
+    "218": { "district": "ba-dinh-district" },
+    "292": { "district": "ba-dinh-district" },
+    "139": { "district": "tay-ho-district" },
+    "106": { "district": "nam-tu-liem-district" },
+    "230": { "district": "nam-tu-liem-district" }
+  },
+  "rest": { "until": "2027-01-20", "pids": [1, 3, 32, 35, 80, 280, 283, 742, 927] }
+}
