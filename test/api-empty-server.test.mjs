@@ -56,6 +56,7 @@ after(() => site?.close());
 const OPENED = LANGS.flatMap((l) => [toa(l, 11), toa(l, 12), toa(l, 20), can(l, 1101), can(l, 1202)]); // khach da mo luc Admin tot
 const NEW = LANGS.flatMap((l) => [toa(l, 13), can(l, 1301), can(l, 1403)]);                          // chua ai mo
 const code = async (p) => (await site.get(p)).status;
+const quiet = async () => { for (let i = 0; i < 200 && (await site.health()).api.inflight; i++) await new Promise((r) => setTimeout(r, 20)); }; // luot hoi Admin o nen da xong (viec 44: luot dau ra ban luu ngay)
 const robots = async () => { await new Promise((r) => setTimeout(r, 5200)); try { return JSON.parse(fs.readFileSync(path.join(site.data, 'project-robots.json'), 'utf8')); } catch { return {}; } };
 const flush = async () => { do await new Promise((r) => setTimeout(r, 30)); while ((await site.health()).diskCopies.pending); };
 
@@ -95,7 +96,7 @@ test('den han dung lai chi muc ma Admin van rong: giu chi muc cu, trang van khon
 
 test('Admin tot lai: noi dung moi NGAY, khong doi het 15 phut; khong toa nao bi ghi nham la 404 trong bo nho sitemap', async () => {
   mode = 'ok'; gen = 2;
-  for (const p of [...OPENED, ...NEW]) { await site.get(p); const r = await site.get(p); assert.equal(r.status, 200, p); assert.match(r.body, /doi 2/, p); }
+  for (const p of [...OPENED, ...NEW]) { await site.get(p); await quiet(); const r = await site.get(p); assert.equal(r.status, 200, p); assert.match(r.body, /doi 2/, p); }
   assert.equal((await site.health()).api.state, 'ok');
   assert.deepEqual(Object.entries(await robots()).filter(([, v]) => v.n === 1), []);
 });
@@ -115,7 +116,7 @@ test('can dang co trong chi muc ma Admin tra /Error: 503 hoac ban luu, khong 404
 
 test('toa co ma ma thieu ten o mot ngon ngu (chua dich): du lieu that, van 200, khong bat co loi hang loat', async () => {
   nameless = new Set([11, 12, 13, 14, 15]); gen = 3; await site.jump(16 * MIN); // toa 15 ban Nhat chua ai mo; cac toa kia da co ban luu doi truoc
-  for (const i of nameless) { await site.get(toa('ja', i)); const r = await site.get(toa('ja', i)); assert.equal(r.status, 200, `toa ${i}`); assert.match(r.body, /doi 3/, `toa ${i}: phai la noi dung moi, khong phai ban luu`); }
+  for (const i of nameless) { await site.get(toa('ja', i)); await quiet(); const r = await site.get(toa('ja', i)); assert.equal(r.status, 200, `toa ${i}`); assert.match(r.body, /doi 3/, `toa ${i}: phai la noi dung moi, khong phai ban luu`); }
   assert.equal((await site.health()).api.state, 'ok');
   nameless = null;
 });

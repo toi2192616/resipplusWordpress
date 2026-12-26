@@ -23,6 +23,7 @@ const admin = (q, s) => {
   return J({ result: {} });
 };
 const get = (p) => site.get(p), jump = (ms) => site.jump(ms);
+const quiet = async () => { for (let i = 0; i < 200 && JSON.parse((await get('/healthz')).body).api.inflight; i++) await new Promise((r) => setTimeout(r, 20)); }; // khong con luot goi Admin nao dang cho
 const HOME = '/vi', TOA = '/vi/cho-thue-can-ho/ha-noi/quan-ba-dinh/toa-11', BLOG = '/vi/blog/bai-5', MAP = '/sitemaps/sitemap_posts.xml';
 
 before(async () => { site = await testSite(admin, { PP_INDEX: '0', PP_COPY_MB: '0' }); await site.start(); }); // ban luu tren dia: xem disk-copy-server.test.mjs
@@ -58,10 +59,10 @@ test('Admin treo, ban luu da het han: moi trang duoi 2 giay, van 200 voi noi dun
 
 test('Admin song lai -> luot sau ra noi dung moi', async () => {
   site.api.closeAllConnections(); mode = 'ok';
-  for (let i = 0; i < 100 && JSON.parse((await get('/healthz')).body).api.inflight; i++) await new Promise((r) => setTimeout(r, 20)); // web ghi nhan cac luot bi dut
+  await quiet(); // web ghi nhan cac luot bi dut
   await jump(31_000); // qua 30 giay nghi
-  await get(TOA); // luot dau co the con la ban luu, dong thoi lay ban moi
-  for (const p of [TOA, BLOG, MAP]) { let r; for (let i = 0; i < 2; i++) r = await get(p); assert.match(r.body, /doi[ -]2/, p); }
+  await get(TOA); await quiet(); // het nghi: luot dau chi tham do, trang con la ban luu
+  for (const p of [TOA, BLOG, MAP]) { await get(p); await quiet(); assert.match((await get(p)).body, /doi[ -]2/, p); } // luot dau ra ban luu ngay va hoi Admin o nen (viec 44)
   assert.equal(JSON.parse((await get('/healthz')).body).api.state, 'ok');
   assert.equal(site.kid.exitCode, null);
 });
