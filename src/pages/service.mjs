@@ -85,16 +85,16 @@ function body1(L) {
     <h2 id="svc-flow" class="svc__h2">${esc(sc(L('QUY TRÌNH CHĂM SÓC KHÁCH HÀNG')))}</h2>
     ${steps([
       ['clock', L('Sẵn sàng 24/7'), L('Hệ thống hotline Anh - Nhật - Việt sẵn sàng 24/07')],
-      ['phone', L('Ứng dụng công nghệ'), L('Sử dụng App Property Plus (Android và iOS) để nhanh chóng chuyển giao thông tin và theo dõi quá trình')],
+      ['phone', L('Dùng được ở mọi tòa nhà'), L('Khách đang ở tòa nhà không do Property Plus vận hành cũng dùng được dịch vụ quản lý.')],
       ['people', L('Điều phối'), L('Linh hoạt giữa các bộ phận chuyên môn để xử lý vấn đề của khách hàng')],
-      ['chat', L('Phản hồi'), L('Đưa giải pháp và phương án xử lý chỉ trong 02 tiếng')],
+      ['chat', L('Phản hồi'), L('Đưa giải pháp và phương án xử lý trong 2 giờ, tính trong giờ làm việc')],
       ['star', L('Nhận đánh giá'), L('Thường xuyên xin đánh giá để liên tục cải thiện dịch vụ')],
     ], ' steps--line')}
   </section>`;
 }
 
 function body2(lang, L) {
-  return `<section class="svc__sec">${steps([
+  return `<section class="svc__sec"><p class="svc__lead">${esc(L('Bạn có thể đặt riêng dịch vụ dọn phòng, không cần dùng kèm dịch vụ khác.'))}</p>${steps([
     ['laundry', L('Giặt là'), L('Kiểm tra, phân loại chất liệu trước khi giặt là quần áo (sử dụng máy giặt)')],
     ['bin', L('Dọn rác'), L('Xử lý rác và các vật dụng không sử dụng trong căn hộ')],
     ['bed', L('Dọn dẹp phòng ngủ'), L('Dọn dẹp, thay ga trải giường')],
@@ -128,8 +128,8 @@ function body3(L) {
     <section class="svc__sec" aria-labelledby="svc-p2">
       <h2 id="svc-p2" class="svc__h3"><span class="num">02</span>${esc(L('Quy trình xử lý sự cố phát sinh'))}</h2>
       ${steps([
-        ['phone', L('Tiếp nhận thông tin'), L('Tiếp nhận các vấn đề phát sinh tại căn hộ qua ứng dụng mobile app của Property Plus.')],
-        ['clock', L('Kiểm tra và đưa phương án xử lý'), L('Nhân viên kỹ thuật đến căn hộ kiểm tra và đưa ra các phương án xử lý trong vòng hai giờ (ngoại trừ trường hợp đặc biệt).')],
+        ['phone', L('Tiếp nhận thông tin'), L('Tiếp nhận các vấn đề phát sinh tại căn hộ qua hotline.')],
+        ['clock', L('Kiểm tra và đưa phương án xử lý'), L('Nhân viên kỹ thuật đến căn hộ kiểm tra và đưa ra phương án xử lý trong vòng 2 giờ, tính trong giờ làm việc (trừ trường hợp đặc biệt).')],
       ], ' steps--stack')}
     </section>
   </div>
@@ -146,7 +146,7 @@ function contactFields(lang, L, pre, termsHref) {
   const t = tFor(lang);
   return `<fieldset class="sform__set">
       <legend class="sform__lg">${esc(L('Nhập thông tin liên hệ của bạn'))}</legend>
-      <p class="sform__hint">${esc(L('Chuyên viên sẽ liên hệ ngay với bạn khi nhận thông tin'))}</p>
+      <p class="sform__hint">${esc(L('Trong giờ làm việc, chuyên viên thường gọi lại trong vòng 2 giờ.'))}</p>
       <div class="sform__grid">
         ${fld(`${pre}-name`, 'OwnerName', L('Họ và tên'), 'type="text" maxlength="100" autocomplete="name"')}
         ${fld(`${pre}-email`, 'OwnerEmail', L('Địa chỉ email') + ' *', 'type="email" maxlength="100" autocomplete="email" required')}
