@@ -48,6 +48,8 @@ const seed = (notes = {}) => {
 const inMap = async () => { const r = await site.get('/sitemaps/sitemap_products.xml'); assert.equal(r.status, 200); return [...r.body.matchAll(/<loc>[^<]*\/(vi|en|ja)\/[^<]*-(\d+)<\/loc>/g)].map((m) => `${m[1]}:${m[2]}`).sort(); };
 const all = (pids) => LANGS.flatMap((l) => pids.map((p) => `${l}:${p}`)).sort();
 const settle = async (want) => { let got; for (let i = 0; i < 80; i++) { got = await inMap(); if (got.length === want.length) break; await new Promise((r) => setTimeout(r, 50)); } return got; };
+// sitemap sach xong thi may chu van con dang hoi not cac toa khong tat: doi du so cau hoi roi them 150 ms xem co hoi thua khong
+const askedAll = async (n) => { for (let i = 0; i < 100 && asked.length < n; i++) await new Promise((r) => setTimeout(r, 50)); await new Promise((r) => setTimeout(r, 150)); return asked.slice().sort(); };
 const robots = async (l, pid) => { const r = await site.get(`${toa(l, pid)}-${pid}`); assert.equal(r.status, 200, `${l} ${pid} ${r.h.get('location')}`); return /name="robots" content="([^",]*)/.exec(r.body)[1]; };
 before(async () => { site = await testSite(admin, { PP_INDEX: '', PP_COPY_MB: '0' }); });
 after(() => site?.close());
@@ -57,6 +59,7 @@ test('sitemap_products: toa tat Index roi khoi tep ca ba ngon ngu du chua ai mo 
   assert.deepEqual(await inMap(), all(Object.keys(TOA).map(Number)), 'lan dau chua biet gi: giu nguyen');
   assert.deepEqual(await settle(all(ON)), all(ON));
   // toa dang co can: chi hoi ban vi, moi toa mot lan; toa chua co can: hoi tung ngon ngu nhu truoc
+  await askedAll(Object.values(TOA).reduce((t, [, n]) => t + (n ? 1 : 3), 0));
   for (const [p, [, n]] of Object.entries(TOA)) assert.deepEqual(asked.filter((x) => x.endsWith(`:${p}`)).sort(), n ? [`vi:${p}`] : all([p]), p);
   const n = asked.length; await inMap(); await new Promise((r) => setTimeout(r, 200)); assert.equal(asked.length, n, 'da biet het: khong hoi lai');
 });
@@ -76,7 +79,7 @@ test('ghi chu cu (truoc viec 60) noi toa dang index: van hoi lai o Index, khong 
   await site.start();
   assert.deepEqual(await inMap(), all([...ON, ...OFF]));
   assert.deepEqual(await settle(all(ON)), all(ON));
-  assert.deepEqual(asked.slice().sort(), [...ON, ...OFF].map((p) => `vi:${p}`).sort()); // toa vo da bi loai san: khong ton luot hoi
+  assert.deepEqual(await askedAll(ON.length + OFF.length), [...ON, ...OFF].map((p) => `vi:${p}`).sort()); // toa vo da bi loai san: khong ton luot hoi
 });
 
 test('khach mo trang la ghi nho ngay: bat Index lai trong Admin thi toa vao lai tep o ca ba ngon ngu, tat thi roi ra', async () => {
