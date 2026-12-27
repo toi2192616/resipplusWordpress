@@ -22,6 +22,17 @@ test('ten va dia chi quanh toa nha: ban Anh, Nhat bo dau tieng Viet, bo khoang t
   assert.equal(nearby(list, 21.03, 105.812, 'en').find((x) => /ELITE/.test(x.name)).address, '54A Nguyen Chi Thanh, Dong Da');
 });
 
+test('mot ma dia diem chi hien mot lan: ban Anh, Nhat lay dong ten khong dau tieng Viet, bang nhau lay dong dau; ma khac, dong khong co ma giu nguyen', () => {
+  const row = (id, name, address = '') => ({ id, type: 3, name, address, lat: 21.03, lng: 105.81 });
+  const VN = row(439, 'Nhà hàng Nhật Bản Washoku IKEDA', 'dong Viet'), EN = row(439, 'Washoku IKEDA Japanese restaurant', 'dong Anh'), other = row(440, 'Pho Thin');
+  const of = (l, ...list) => nearby(list, 21.03, 105.812, l).map((x) => x.name);
+  for (const l of ['en', 'ja']) for (const list of [[VN, other, EN], [EN, other, VN]]) assert.deepEqual(of(l, ...list), [EN.name, other.name], l);
+  assert.equal(nearby([VN, EN], 21.03, 105.812, 'en')[0].address, 'dong Anh'); // lay ca dong, khong tron hai dong
+  assert.deepEqual(of('vi', VN, EN), [VN.name]); assert.deepEqual(of('ja', row(439, '和食 池田'), row(439, '和食 池田')), ['和食 池田']);
+  assert.deepEqual(of('en', VN, row(439, 'Quán Nhật IKEDA')), ['Nha hang Nhat Ban Washoku IKEDA']); assert.deepEqual(of('vi', row(439, ' '), VN), [VN.name]);
+  assert.equal(of('en', row(0, 'A'), row(undefined, 'A')).length, 2);
+});
+
 const LANGS = ['vi', 'en', 'ja'], WORD = ['Trường học', 'School', '学校'];
 const ME = { lat: 21.0322, lng: 105.8142 }; // Lieu Giai, Ba Dinh
 const spot = (id, type, name, d = 0.001) => ({ id, type, name, address: 'Số 1 Vạn Phúc', locationLat: ME.lat + d, locationLng: ME.lng });

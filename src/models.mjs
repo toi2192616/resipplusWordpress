@@ -26,18 +26,25 @@ const ORDER = [12, 1, 2, 7, 16, 3, 6, 8, 4, 14, 15, 19, 11, 9, 13, 5, 10];
 /** Tien ich quanh nha: khoang cach chim bay tu toa, nhom theo loai, sap xep theo uu tien + khoang cach. Bo loai noi bo (50, 51). */
 export function nearby(list, lat, lng, lang) {
   const out = [], tidy = (v) => latinName(v, lang).replace(/[\s\u3000]+/g, ' '); // viec 54: Admin de ten EN / JA con dau tieng Viet, thua khoang trang
+  // 27/12/2026: dia diem co hai dong dich trong back4resi thi Admin tra ve hai lan (439 o toa 1) -> moi ma giu mot dong: dong co ten khong
+  // mang dau tieng Viet (ban EN / JA), bang nhau thi dong dau.
+  const seen = new Map(), clean = (v) => !!String(v ?? '').trim() && latinName(v, lang) === String(v).trim();
   for (const s of list || []) {
     const type = Number(s.type);
     if (!FACILITY[type]) continue;
     const la = Number(s.locationLat ?? s.lat), ln = Number(s.locationLng ?? s.lng);
     if (!la || !ln) continue;
     const km = lat && lng ? haversine(lat, lng, la, ln) : 0;
-    out.push({
-      id: Number(s.id) || 0, type, label: FACILITY[type][L[lang]], name: tidy(s.name), address: tidy(s.address),
+    const id = Number(s.id) || 0, had = id ? seen.get(id) : undefined, good = clean(s.name);
+    if (had && (had.good || !good)) continue;
+    const at = had ? had.at : out.length;
+    if (id) seen.set(id, { at, good });
+    out[at] = {
+      id, type, label: FACILITY[type][L[lang]], name: tidy(s.name), address: tidy(s.address),
       desc: String(s.description || '').trim(), web: /^https?:\/\//i.test(String(s.website || '')) ? String(s.website).trim() : '',
       tel: String(s.tel || '').replace(/[^\d+]/g, ''), open: s.openTime && s.closeTime ? `${s.openTime}–${s.closeTime}` : '',
       lat: la, lng: ln, km,
-    });
+    };
   }
   out.sort((a, b) => (ORDER.indexOf(a.type) + 99) % 99 - (ORDER.indexOf(b.type) + 99) % 99 || a.km - b.km);
   return out;
