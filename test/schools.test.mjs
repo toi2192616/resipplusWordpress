@@ -3,6 +3,9 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { testSite } from '../tools/test-site.mjs';
 import { FACILITY, PLACE_TYPES } from '../src/place-types.mjs';
 import { withSchools, SCHOOL_KM, SCHOOL_MAX } from '../src/schools.mjs';
@@ -42,6 +45,26 @@ test('tep du lieu: 29 truong, du ten ba thu tieng, toa do o Ha Noi; ban Nhat kho
     assert.ok(s.lat > 20.9 && s.lat < 21.2 && s.lng > 105.7 && s.lng < 105.99, String(s.id)); assert.equal(s.name.filter(Boolean).length, 3); assert.equal(s.address.length, 3);
     assert.doesNotMatch(s.name[2], /Trường/, String(s.id)); for (const n of s.name) assert.equal(n, n.trim());
   }
+});
+
+test('tools/schools.mjs: ten sua tay de len ban Admin, goi Admin tung luot mot, Admin loi thi dung som va khong ghi', async () => {
+  const run = async (reply) => { // Admin gia; chi che do so sanh, khong ghi tep
+    let n = 0, now = 0, most = 0;
+    const api = http.createServer((q, s) => { n++; most = Math.max(most, ++now); const u = new URL(q.url, 'http://x'), l = LANGS.indexOf(u.pathname.split('/')[1]), x = data.find((y) => y.id === Number(u.searchParams.get('id')));
+      setTimeout(() => { now--; const d = reply(x, l); s.writeHead(d ? 200 : 500, { 'Content-Type': 'application/json' }); s.end(d ? JSON.stringify({ result: { detail: { type: 16, locationLat: x.lat, locationLng: x.lng, ...d } } }) : ''); }, 3); });
+    await new Promise((r) => api.listen(0, '127.0.0.1', r));
+    const kid = spawn(process.execPath, [fileURLToPath(new URL('../tools/schools.mjs', import.meta.url))], { env: { ...process.env, PP_API: `http://127.0.0.1:${api.address().port}` } }); let out = '';
+    kid.stdout.on('data', (d) => (out += d)); await new Promise((r) => kid.on('close', r)); api.close();
+    return { out, n, most };
+  };
+  const old = { 46: ['', '', '英国ベトナム語ハノイインターナショナルスクール'], 55: Array(3).fill('Morning Star International Kingdergarten'), 329: ['Trường quốc tế Việt Nam (ISV)', 'International School of Vietnam (ISV)', ''] }; // ten Admin dang tra
+  let r = await run((x, l) => ({ name: old[x.id]?.[l] || x.name[l], address: x.id === 353 ? x.address[l].replace('Ciputra', 'Ciputral') : x.address[l] }));
+  assert.equal(r.n, 87); assert.equal(r.most, 1);
+  assert.deepEqual(r.out.match(/^(DOI|MOI|MAT|BO|LOI).*$/gm), ['DOI   ' + JSON.stringify({ ...data.find((x) => x.id === 353), address: data.find((x) => x.id === 353).address.map((a, i) => (i === 2 ? a.replace('Ciputra', 'Ciputral') : a)) })]); // chi o khong co trong FIXES moi doi theo Admin
+  r = await run(() => null); assert.match(r.out, /29 truong, truoc 29, loi 29/); assert.doesNotMatch(r.out, /DOI|MAT|da ghi/); assert.ok(r.n < 20, `goi ${r.n} lan`);
+  const by = Object.fromEntries(data.map((x) => [x.id, x]));
+  assert.deepEqual([by[329].name[1], by[354].name[0], by[226].name[2], by[49].address[0]], ['Reigate Grammar School Vietnam (formerly ISV)', 'Trường mầm non quốc tế Sky (trước là Systems Little House)', 'インターナショナルスクール・パークシティ・ハノイ(ISPH)', '275 Âu Cơ, Tây Hồ']);
+  assert.doesNotMatch(JSON.stringify(data), /Ciputral|Kingdergarten|ナルス[ 幼]|Kuala Lumpur/);
 });
 
 test('toi da 4 truong gan nhat, trong 5 km, xep tu gan den xa; khong co truong / khong co toa do thi thoi', () => {
