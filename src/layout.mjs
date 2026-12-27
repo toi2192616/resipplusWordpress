@@ -220,6 +220,9 @@ function firstPhoto(html) {
   return '';
 }
 
+// email_off (27/12/2026, viec 62): Cloudflare thay moi email trong HTML bang "[email protected]" (/cdn-cgi/l/email-protection) roi dung JS dich lai;
+// may doc trang (Google, ChatGPT...) khong thay email that. Boc MOT lan quanh ca phan than nhin thay duoc: gom email chan trang, nut tu van noi,
+// trang lien he va email nam trong bai Admin. cleanHtml xoa moi chu thich trong bai nen bai khong the dong som cap nay.
 export async function layout(o) {
   const { lang = 'en', nav = '', css = [], js = [], map = false, app = false, head = '', bodyClass = '' } = o;
   // 23/12/2026: URL nam trong bang chuyen huong (Admin LogUrlSite) khong con duoc in ra trang: link -> URL cuoi, hreflang -> bo (src/redirects.mjs).
@@ -255,9 +258,9 @@ ${head}
 </head>
 <body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}${LIGHT ? ' theme-light' : ''}" data-lang="${lang}"${vndOn(lang) ? ` data-fx="${fx().rate}"` : ''}${LIGHT ? ' data-map-style="day"' : ''}${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}${GTM_ID ? ` data-conv="${CONVERSION_PATH}"` : '' /* site.js: form gui thanh cong -> iframe trang cam on */}>
 ${gtmBody()}
-<a class="skip" href="#main">${t('Bỏ qua điều hướng', 'Skip to content', '本文へ移動')}</a>
+<!--email_off--><a class="skip" href="#main">${t('Bỏ qua điều hướng', 'Skip to content', '本文へ移動')}</a>
 ${header({ lang, nav, alts: altLinks, menu })}
-${D.html}
+${D.html}<!--/email_off-->
 ${map === true ? `<script src="${asset(LEAFLET_JS)}"></script><script src="${asset('js/map-core.js')}"></script>` : ''}
 <script src="${asset('js/site.js')}" defer></script>
 ${js.map((j) => `<script src="${asset(`js/${j}`)}" defer></script>`).join('\n')}

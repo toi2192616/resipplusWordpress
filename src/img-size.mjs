@@ -2,7 +2,8 @@
 // bai du an - khong co width/height -> trang nhay bo cuc (CLS) khi anh tai xong; CKEditor khong ghi kich thuoc, cleanHtml con bo
 // width/height cu vi hay sai).
 // cleanHtml chay dong bo -> chi gan width/height khi DA BIET kich thuoc; chua biet thi do nen (doc ~64 KB dau file, toi da 3 luot
-// cung luc) va lan hien sau (het cache trang) moi co. Chi do anh tren may Admin, khong goi URL la nam trong noi dung bai.
+// cung luc) va lan hien sau (het cache trang) moi co. Khong goi URL la nam trong noi dung bai: chi do anh tren may Admin va (27/12/2026,
+// viec 62) anh tren https://app.propertyplus.com.vn/back4resi/Photos/ - bai viet tu 23/12 dung anh o do.
 // Nho trong data/img-size.json (khong commit, server tu ghi); do loi thi thu lai sau 1 ngay.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +13,7 @@ import { imageSize } from './inline-img.mjs';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'img-size.json');
 const HOST = (() => { try { return new URL(ADMIN).host.toLowerCase(); } catch { return ''; } })();
+const PHOTO_HOST = 'app.propertyplus.com.vn', PHOTO_PATH = '/back4resi/Photos/';
 const HEAD_BYTES = 65536;
 const RETRY_FAIL = 24 * 3600 * 1000;
 const MAX_ENTRIES = 20000;
@@ -41,11 +43,16 @@ function save() {
   timer.unref?.();
 }
 
-/** "https://admin.../Files/a b.jpg" (thuoc tinh HTML, co the con &amp;) -> URL chuan; khong phai anh Admin -> ''. */
-function adminUrl(src) {
+/**
+ * "https://admin.../Files/a b.jpg" (thuoc tinh HTML, co the con &amp;) -> URL chuan; khong phai anh cua hai noi duoc phep -> ''.
+ * new URL() da gop "..", "%2e%2e" va dau "\"; con "%2f", "%5c" (may chu co the hieu la dau "/") thi bo qua, khong do.
+ */
+function ownUrl(src) {
   try {
     const u = new URL(String(src || '').replace(/&amp;/g, '&'));
-    return u.protocol === 'https:' && u.host.toLowerCase() === HOST ? u.href : '';
+    if (u.protocol !== 'https:' || u.username || u.password) return '';
+    if (u.host === HOST) return u.href;
+    return u.host === PHOTO_HOST && u.pathname.startsWith(PHOTO_PATH) && !/%(2f|5c)/i.test(u.pathname) ? u.href : '';
   } catch { return ''; }
 }
 
@@ -53,7 +60,8 @@ async function probe(url) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 10000);
   try {
-    const r = await fetch(url, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, signal: ctl.signal });
+    // anh back4resi: khong di theo chuyen huong (co the dan sang may khac)
+    const r = await fetch(url, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, signal: ctl.signal, redirect: new URL(url).host === HOST ? 'follow' : 'error' });
     if (!r.ok || !r.body) throw new Error(String(r.status));
     // May chu bo qua Range -> chi doc den HEAD_BYTES roi ngat
     const parts = [];
@@ -78,9 +86,9 @@ function pump() {
   }
 }
 
-/** [rong, cao] neu da biet; chua biet -> null va xep hang do (chi anh Admin). */
+/** [rong, cao] neu da biet; chua biet -> null va xep hang do (chi anh Admin va anh back4resi). */
 export function knownImgSize(src) {
-  const url = adminUrl(src);
+  const url = ownUrl(src);
   if (!url) return null;
   const v = load().get(url);
   if (v && v.s) return v.s;
