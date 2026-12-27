@@ -13,7 +13,9 @@ const admin = (q, s) => {
   const l = /[?&]lang(?:uage)?=(\w\w)/i.exec(q.url)?.[1] || 'en';
   const detail = /Project\/Detail/i.test(q.url) ? { projectDetail: { projectId: 2896, projectName: VI, projectResiType: 1, address: 'Số 6 Quảng Khánh, Tây Hồ, Hà Nội', districtName: 'Tay Ho District', districtNameEn: 'Tay Ho District', provinceName: 'Hanoi', lat: 21.06, lng: 105.82, urlHerf: at(l, 2896),
     photoList: [{ url: '/a.webp', alt: `Facade of ${VI} with a balcony`, caption: `${VI}, lobby` }, { url: '/b.webp' }] }, dataSelected: {} } : null;
-  s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify({ result: /GetLogUrlSite/.test(q.url) ? [] : detail || {} }));
+  const ul = /^\/(vi|en|ja)\//.exec(q.url)?.[1], disp = { vi: 'Tòa Đông - Tầng 3', en: 'Building Tòa Đông - Floor 3', ja: 'Tòa Đông ビル - 3 階'.normalize('NFD') }[ul]; // trang can: Admin ghep san ten (viec 53)
+  const unit = /_GetDetail/.test(q.url) ? { apartmentDetail: { apartmentId: 5001, projectId: 2896, projectName: VI, buildingName: 'Tòa Đông', apartmentNameDisp: `${VI} - ${disp} (ID: 5001)`, floorNo: '3', price: 1200, area: 80, bedRoomQty: 2, bathRoomQty: 1, apartmentType: 1, address: 'Số 6 Quảng Khánh, Tây Hồ, Hà Nội', lat: 21.06, lng: 105.82, photoList: [{ url: '/a.webp' }] } } : null;
+  s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify({ result: /GetLogUrlSite/.test(q.url) ? [] : detail || unit || {} }));
 };
 
 let site;
@@ -46,5 +48,17 @@ test('trang toa va trang can: alt, chu thich anh nhap trong Admin cung khong dau
     // viec 47: alt tieng Anh cua Admin chi con o ban EN (ban VI / JA ghep cau rieng, test/image-alt*.test.mjs); viec 48: chu thich cung vay (test/photo-text*.test.mjs)
     assert.equal(has(r.body, `alt="Facade of ${LA} with a balcony"`), l === 'en', l); assert.equal(has(r.body, `${LA}, lobby`), l === 'en', l); assert.ok(!has(r.body, `${VI}, lobby`), l);
     if (l !== 'vi') assert.ok(!has(r.body, VI), l);
+  }
+});
+
+test('trang can (viec 53): H1 va ten trong JSON-LD ban EN / JA khong con chu "Toa" thua; VI giu nguyen', async () => {
+  const want = { vi: `${VI} - Tòa Đông - Tầng 3 (ID: 5001)`, en: `${LA} - Building Dong - Floor 3 (ID: 5001)`, ja: `${LA} - Dong ビル - 3 階 (ID: 5001)` };
+  for (const l of ['vi', 'en', 'ja']) {
+    const path5001 = `/${l}/${l === 'vi' ? 'cho-thue-can-ho/ha-noi/quan-tay-ho' : 'rental-apartment/ha-noi/tay-ho-district'}/toa/5001`;
+    let r = await site.get(path5001); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname);
+    assert.equal(r.status, 200, `${l} ${r.h.get('location')}`);
+    const body = r.body.normalize('NFC');
+    assert.equal(/<h1[^>]*>([^<]*)<\/h1>/.exec(body)?.[1], want[l], l); assert.ok(body.includes(`"name":"${want[l]}"`), `${l}: JSON-LD`);
+    if (l !== 'vi') assert.doesNotMatch(body, /\bToa Dong\b/, l);
   }
 });

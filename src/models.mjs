@@ -8,7 +8,7 @@ import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias } 
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
-import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading } from './seo-auto.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading, unitHeading } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
@@ -100,7 +100,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const texts = photoTexts(lang, 0, a.photoList);
   return {
     status: 200, canonical, alts,
-    id, pid, name, h1: latinName(a.apartmentNameDisp || a.title || name, lang), building: latinName(a.buildingName, lang), floor: String(a.floorNo || '').trim(),
+    id, pid, name, h1: unitHeading(a.apartmentNameDisp || a.title || name, a.buildingName, lang), building: latinName(a.buildingName, lang), floor: String(a.floorNo || '').trim(),
     district: dname, dslug: it?.dslug || '',
     address, lat, lng,
     // Gia den: API chi tiet truoc, chua co thi lay tu chi muc (API danh sach).

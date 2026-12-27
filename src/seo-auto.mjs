@@ -21,6 +21,23 @@ export const latinName = (s, lang) => {
 export const normTitle = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 export const ownTitle = (title, name) => { const t = String(title || '').trim(); return t && normTitle(t) !== normTitle(name) ? t : ''; };
 
+/** H1 (va ten trong JSON-LD) cua trang can, 27/12/2026 (viec 53). Admin ghep san "Du an - Building {thap} - Floor n" / "Du an - {thap} ビル - n 階"
+ *  tu ten thap tieng Viet, nen trang EN / JA thua chu: "Building Thap Novo", "Toa D2 ビル" -> "Building Novo", "D2 ビル".
+ *  Ten thap chi lap lai ten du an ("D El Dorado II - Building D’. El Dorado II") -> bo han doan do. Trang VI giu nguyen.
+ *  NFC: Admin gui "ビル" o dang tach dau (ヒ + U+3099), khong ghep lai thi khong khop. */
+const TOWER_WORD = /^(?:thap|toa\s+nha|toa(?!\s+nha\b))\s+(?=\S)/i;
+export function unitHeading(disp, building, lang) {
+  if (lang === 'vi') return latinName(disp, lang);
+  const s = latinName(disp, lang).normalize('NFC'), b = latinName(building, lang).normalize('NFC');
+  if (!b) return s;
+  const tower = b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const m = new RegExp(lang === 'ja' ? `^(.*\\S)\\s+-\\s+${tower}\\s*ビル(\\s+-\\s.*)$` : `^(.*\\S)\\s+-\\s+Building\\s+${tower}(\\s+-\\s.*)$`).exec(s);
+  if (!m) return s;
+  const [, project, rest] = m, name = b.replace(TOWER_WORD, '');
+  if ([name, b].some((x) => normTitle(x) === normTitle(project))) return project + rest;
+  return project + (lang === 'ja' ? ` - ${name} ビル` : ` - Building ${name}`) + rest;
+}
+
 /** Mo ta viet tay cua bai toa nha (o Description trong Admin) dung lam meta description - 24/12/2026. Ban Anh / Nhat trong Admin khong co o
  *  MetaDescription nen truoc day trang roi ve cau tu ghep. Tra '' = khong dung duoc: qua ngan, hoac chua dich (ban Nhat khong co chu hiragana;
  *  ban Anh con chu Nhat, hay phan lon tu mang dau tieng Viet - ten rieng co dau le thi van nhan, bo dau). Ban Viet khong dung o nay.
