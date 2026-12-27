@@ -151,7 +151,7 @@
         m.on('click', function () { on(i, false); });
         m.addTo(map); marks.push(m);
       });
-      var pts = list.slice(0, 18).map(function (f) { return [f.lat, f.lng]; }); pts.push([me.lat, me.lng]);
+      var pts = list.filter(function (f) { return !f.far; }).slice(0, 18).map(function (f) { return [f.lat, f.lng]; }); pts.push([me.lat, me.lng]);
       map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16, animate: false });
     });
     function on(i, pan) {

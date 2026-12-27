@@ -1,0 +1,94 @@
+// Viec 54 (27/12/2026): khoi "Quanh toa nha" khong goi shop nho (loai 5) la truong hoc; nhom Truong hoc lay tu data/schools.json, toi da 4 truong trong 5 km.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { testSite } from '../tools/test-site.mjs';
+import { FACILITY, PLACE_TYPES } from '../src/place-types.mjs';
+import { withSchools, SCHOOL_KM, SCHOOL_MAX } from '../src/schools.mjs';
+import { nearby } from '../src/models.mjs';
+import { nearbyHtml } from '../src/detail-parts.mjs';
+import { placeType } from '../src/place-parts.mjs';
+import { haversine } from '../src/util.mjs';
+
+const LANGS = ['vi', 'en', 'ja'], WORD = ['Trường học', 'School', '学校'];
+const ME = { lat: 21.0322, lng: 105.8142 }; // Lieu Giai, Ba Dinh
+const spot = (id, type, name, d = 0.001) => ({ id, type, name, address: 'Số 1 Vạn Phúc', locationLat: ME.lat + d, locationLng: ME.lng });
+const ADMIN = [spot(1, 5, 'Van Phuc Piano Plus'), spot(2, 10, 'Nail Phố'), spot(3, 12, 'Lotte Mart', 0.002), spot(4, 50, 'Khu Ba Đình')];
+const data = JSON.parse(fs.readFileSync(new URL('../data/schools.json', import.meta.url), 'utf8')).schools;
+
+test('bang loai: 5 = shop nho, 10 = tiem mong, 16 = truong hoc; khong loai nao khac mang nhan truong hoc; hai noi dung chung bang', () => {
+  for (const [i, l] of LANGS.entries()) {
+    assert.equal(FACILITY[16][i], WORD[i]); assert.equal(FACILITY[5][i], ['Cửa hàng nhỏ', 'Small shop', '小さなお店'][i]); assert.equal(FACILITY[10][i], ['Tiệm móng', 'Nail salon', 'ネイルサロン'][i]);
+    for (const T of [FACILITY, PLACE_TYPES]) for (const [k, v] of Object.entries(T)) if (k !== '16') assert.ok(!/trường học|school|学校/i.test(v[i]), `${k} ${v[i]}`);
+    if (l !== 'vi') assert.equal(placeType({ type: 5, typeDisp: '5.Shop nhỏ' }, l), FACILITY[5][i]);
+  }
+  // chu dang hien o cac loai khac giu nguyen
+  assert.deepEqual([4, 9, 15, 19].map((k) => FACILITY[k][1] + FACILITY[k][2]), ['Barバー', 'Barber理容室', 'Gymジム', 'Massage & saunaマッサージ＆サウナ']);
+  assert.deepEqual([4, 9, 15, 19].map((k) => placeType({ type: k }, 'en') + placeType({ type: k }, 'ja')), ['Restaurant & barレストラン・バー', 'Hair salonヘアサロン', 'Gymフィットネスジム', 'Massage & saunaマッサージ・サウナ']);
+});
+
+test('tep du lieu: 29 truong, du ten ba thu tieng, toa do o Ha Noi; ban Nhat khong con ten tieng Viet chua dich', () => {
+  assert.equal(data.length, 29); assert.equal(new Set(data.map((s) => s.id)).size, 29);
+  for (const s of data) {
+    assert.ok(s.lat > 20.9 && s.lat < 21.2 && s.lng > 105.7 && s.lng < 105.99, String(s.id)); assert.equal(s.name.filter(Boolean).length, 3); assert.equal(s.address.length, 3);
+    assert.doesNotMatch(s.name[2], /Trường/, String(s.id)); for (const n of s.name) assert.equal(n, n.trim());
+  }
+});
+
+test('toi da 4 truong gan nhat, trong 5 km, xep tu gan den xa; khong co truong / khong co toa do thi thoi', () => {
+  for (const l of LANGS) {
+    const out = nearby(withSchools(ADMIN, ME.lat, ME.lng, l), ME.lat, ME.lng, l), sch = out.filter((x) => x.type === 16);
+    assert.equal(sch.length, SCHOOL_MAX); assert.ok(sch.every((x) => x.km <= SCHOOL_KM && x.label === WORD[LANGS.indexOf(l)]));
+    assert.deepEqual(sch.map((x) => x.km), sch.map((x) => x.km).sort((a, b) => a - b));
+    const nearest = data.map((s) => [haversine(ME.lat, ME.lng, s.lat, s.lng), s.id]).sort((a, b) => a[0] - b[0]).slice(0, 4).map((x) => x[1]);
+    assert.deepEqual(sch.map((x) => x.id), nearest); // dung 4 truong gan nhat trong ca danh sach
+    if (l !== 'vi') assert.ok(sch.every((x) => !/[\u1EA0-\u1EF9ăâđêôơư]/i.test(x.name + x.address)), 'EN / JA khong dau');
+    assert.equal(out.find((x) => x.id === 1).label, FACILITY[5][LANGS.indexOf(l)]);
+  }
+  const at = (km, id) => ({ id, lat: ME.lat + km / 111.2, lng: ME.lng, name: ['A', 'A', 'A'], address: ['', '', ''] });
+  assert.deepEqual(withSchools([], ME.lat, ME.lng, 'en', [at(5.2, 1), at(4.8, 2), at(0.5, 3)]).map((x) => x.id), [3, 2]);
+  assert.deepEqual(withSchools(null, ME.lat, ME.lng, 'en', [at(9, 1)]), []); assert.deepEqual(withSchools(ADMIN, 0, 0, 'en'), ADMIN); assert.deepEqual(withSchools(undefined, undefined, undefined, 'ja'), []);
+  assert.equal(withSchools([spot(326, 16, 'HIS ban trung')], ME.lat, ME.lng, 'en', []).length, 0); // Admin tra truong thi khong hien trung
+});
+
+test('khoi Quanh toa nha: nhom, mau, chu giai; truong xa ghi km va khong keo ban do thu nho', () => {
+  const far = [{ id: 9, lat: ME.lat + 0.036, lng: ME.lng, name: ['Trường Xa', 'Far School', '遠い学校'], address: ['', '', ''] }, { id: 8, lat: ME.lat + 0.003, lng: ME.lng, name: ['Trường Gần', 'Near School', '近い学校'], address: ['', '', ''] }];
+  for (const [i, l] of LANGS.entries()) {
+    const html = nearbyHtml(l, nearby(withSchools(ADMIN, ME.lat, ME.lng, l, far), ME.lat, ME.lng, l), { ...ME, name: 'Toa' });
+    const group = (label) => new RegExp(`<h3><span class="near__dot near__dot--(\\w+)"></span>${label}</h3><ul>(.*?)</ul>`).exec(html);
+    const g = group(WORD[i]); assert.equal(g[1], 'edu'); assert.ok(!g[2].includes('Piano')); assert.match(g[2], /4(,0|\.0)? km/); assert.match(g[2], /4 phút đi bộ|4 min walk|徒歩4分|5 phút đi bộ|5 min walk|徒歩5分/);
+    assert.equal(group(FACILITY[5][i])[1], 'svc'); assert.equal(group(FACILITY[10][i])[1], 'svc'); assert.ok(html.includes(['Dịch vụ khác', 'Other services', 'その他のサービス'][i]));
+    const near = JSON.parse(/id="near-data">(.*?)<\/script>/.exec(html)[1]).near; assert.deepEqual(near.filter((x) => x.far).map((x) => x.n), [far[0].name[i]]);
+    const none = nearbyHtml(l, nearby(withSchools(ADMIN, ME.lat, ME.lng, l, []), ME.lat, ME.lng, l), { ...ME, name: 'Toa' }); assert.ok(!none.includes('dot--edu'));
+  }
+});
+
+// Web that + Admin gia: API dia diem loi 500 thi trang van ra du, va khong trang nao goi toi no.
+let site; const asked = [];
+const at = (l) => `${l === 'vi' ? 'cho-thue-can-ho/ha-noi/quan-ba-dinh' : 'rental-apartment/ha-noi/ba-dinh-district'}/toa-1022`;
+const admin = (q, s) => {
+  if (/EasyLiving/i.test(q.url)) { asked.push(q.url); s.writeHead(500); return s.end('loi'); }
+  const l = /^\/(vi|en|ja)\//.exec(q.url)?.[1] || 'en', base = { projectId: 1022, projectName: 'Hannari Apartment', address: 'Vạn Phúc, Ba Đình, Hà Nội', districtName: 'Ba Dinh District', districtNameEn: 'Ba Dinh District', provinceName: 'Hanoi', ...ME };
+  const r = /GetLogUrlSite/.test(q.url) ? [] : /Project\/Detail/i.test(q.url) ? { projectDetail: { ...base, projectResiType: 1, urlHerf: at(l), specialLocationList: ADMIN, photoList: [{ url: '/a.webp' }] }, specialLocationList: ADMIN, dataSelected: {} }
+    : /_GetDetail/.test(q.url) ? { apartmentDetail: { ...base, apartmentId: 5001, apartmentType: 1, price: 1200, area: 80, bedRoomQty: 2, bathRoomQty: 1, specialLocationList: ADMIN, photoList: [{ url: '/a.webp' }] } } : {};
+  s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify({ result: r }));
+};
+before(async () => {
+  site = await testSite(admin, { PP_INDEX: '' });
+  const item = { id: 5001, pid: 1022, order: 1, project: 'Hannari Apartment', building: '', floor: '3', dslug: 'ba-dinh-district', dname: 'Ba Dinh District', price: 1200, priceTo: 0, area: 80, beds: 2, baths: 1, type: 1, ...ME, photo: '/x.webp', photoSmall: '/x-s.webp', href: 'rental-apartment/ha-noi/ba-dinh-district/toa/5001', addr: 'Ba Đình', ourP: false };
+  fs.writeFileSync(path.join(site.data, 'apt-index.json'), JSON.stringify({ built: Date.now(), total: 1, items: [item], viFallback: { 1022: `${at('vi')}/x` }, jaPath: {}, smPath: { vi: {}, en: {}, ja: {} } }));
+  await site.start();
+});
+after(() => site?.close());
+
+test('trang toa va trang can: nhom Truong hoc la truong that, khong goi API dia diem, API loi van ra trang', async () => {
+  for (const [i, l] of LANGS.entries()) for (const p of [`/${l}/${at(l)}`, `/${l}/${at(l).replace('toa-1022', 'toa')}/5001`]) {
+    let r = await site.get(p); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname);
+    assert.equal(r.status, 200, `${p} ${r.h.get('location')}`);
+    const g = new RegExp(`near__dot--edu"></span>${WORD[i]}</h3><ul>(.*?)</ul>`).exec(r.body);
+    assert.ok(g, p); assert.equal(g[1].match(/<li>/g).length, 4); assert.ok(!g[1].includes('Piano')); assert.match(g[1], /Singapore|シンガポール/);
+    assert.ok(r.body.includes(`</span>${FACILITY[5][i]}</h3>`), p);
+  }
+  assert.deepEqual(asked, []);
+});

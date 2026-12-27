@@ -10,7 +10,7 @@
 import { esc, usd, rangeArea } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
-import { FACILITY } from './models.mjs';
+import { FACILITY } from './place-types.mjs';
 import { serviceItems, svcFlag } from './detail-parts.mjs';
 import { vndText } from './fx.mjs';
 

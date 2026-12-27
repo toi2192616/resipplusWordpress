@@ -3,22 +3,16 @@
 import { haversine } from './util.mjs';
 import { groupByBuilding } from './apt-index.mjs';
 import { latinName, normTitle } from './seo-auto.mjs';
+import { PLACE_TYPES } from './place-types.mjs';
 
 // Loai dia diem: API tra typeDisp TIENG VIET ("7.Nha khoa") o ca 3 ngon ngu -> dich theo so. Du 21 loai cua backend (SpecialLocationType).
-// 13/12: so loai Easy living KHAC bang FACILITY cua "Quanh toa nha" (5 = Shop nho, khong phai truong hoc) -> khong dung FACILITY.
-const TYPES = {
-  1: ['Hospital', '病院'], 2: ['Clinic', 'クリニック'], 3: ['Restaurant', 'レストラン'], 4: ['Restaurant & bar', 'レストラン・バー'], 5: ['Small shop', '小さなお店'],
-  6: ['Noodle shop', '麺料理店'], 7: ['Dental clinic', '歯科クリニック'], 8: ['Café', 'カフェ'], 9: ['Hair salon', 'ヘアサロン'], 10: ['Nail salon', 'ネイルサロン'],
-  11: ['Laundry', 'ランドリー'], 12: ['Supermarket', 'スーパーマーケット'], 13: ['Market', '市場'], 14: ['Hotel', 'ホテル'], 15: ['Gym', 'フィットネスジム'],
-  16: ['School', '学校'], 17: ['Office lunch', 'ランチ・定食'], 18: ['Karaoke', 'カラオケ'], 19: ['Massage & sauna', 'マッサージ・サウナ'],
-  50: ['Popular area', '人気エリア'], 51: ['Suggested area', 'おすすめエリア'],
-};
+// Bang loai dung chung voi khoi "Quanh toa nha": src/place-types.mjs.
 /** Nhan loai hinh theo ngon ngu. Loai la tren trang EN / JA -> '' (khong de lot tieng Viet). */
 export function placeType(d, lang) {
   const raw = String(d?.typeDisp || '').trim();
   if (lang === 'vi') return raw.replace(/^\d+\s*[.\-):]\s*/, '');
-  const tr = TYPES[Number(d?.type) || Number(/^\d+/.exec(raw)?.[0])];
-  return tr ? tr[lang === 'en' ? 0 : 1] : '';
+  const tr = PLACE_TYPES[Number(d?.type) || Number(/^\d+/.exec(raw)?.[0])];
+  return tr ? tr[lang === 'en' ? 1 : 2] : '';
 }
 
 /** Gio mo cua: "08:00 – 19:00". Admin nhap lan "18:00:00", "cả ngày"; trong ca hai -> ''. */

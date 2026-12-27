@@ -187,13 +187,13 @@ export function servicesHtml(lang, { included: inc = [], excluded: exc = [], ame
  * khong chu giai). Moi loai mot mau (NEAR_CAT) + chu giai duoi ban do + cham mau o tung dong danh sach; toa nha la ghim noi bat nhat.
  */
 const NEAR_PER = 6;
-const NEAR_CAT = [ // [khoa mau, loai FACILITY (src/models.mjs), nhan chu giai]
+const NEAR_CAT = [ // [khoa mau, loai FACILITY (src/place-types.mjs), nhan chu giai]
   ['shop', [12, 13], ['Siêu thị, chợ', 'Supermarkets & markets', 'スーパー・市場']],
   ['med', [1, 2, 7], ['Y tế', 'Medical', '医療機関']],
   ['food', [3, 4, 6, 8], ['Ăn uống', 'Food & drink', '飲食店']],
-  ['edu', [5], ['Trường học', 'Schools', '学校']],
+  ['edu', [16], ['Trường học', 'Schools', '学校']],
   ['stay', [14, 15, 19], ['Khách sạn, thể thao', 'Hotels & fitness', 'ホテル・フィットネス']],
-  ['svc', [9, 10, 11], ['Dịch vụ khác', 'Other services', 'その他のサービス']],
+  ['svc', [5, 9, 10, 11], ['Dịch vụ khác', 'Other services', 'その他のサービス']],
 ];
 const catOf = (type) => (NEAR_CAT.find(([, types]) => types.includes(type)) || NEAR_CAT[5])[0];
 export function nearbyHtml(lang, nearAll, me) {
@@ -212,7 +212,7 @@ export function nearbyHtml(lang, nearAll, me) {
   near.forEach((n, i) => { if (!groups.has(n.label)) groups.set(n.label, []); groups.get(n.label).push({ ...n, i }); });
   const used = new Set(near.map((n) => catOf(n.type)));
   const legend = NEAR_CAT.filter(([c]) => used.has(c)).map(([c, , lab]) => `<li><span class="near__dot near__dot--${c}"></span>${esc(lab[lang === 'vi' ? 0 : lang === 'ja' ? 2 : 1])}</li>`).join('');
-  const data = { me: { lat: me.lat, lng: me.lng, name: me.name }, near: near.map((n) => ({ n: n.name, l: n.label, c: catOf(n.type), w: walkText(n.km, lang), a: n.address, lat: n.lat, lng: n.lng })) };
+  const data = { me: { lat: me.lat, lng: me.lng, name: me.name }, near: near.map((n) => ({ n: n.name, l: n.label, c: catOf(n.type), w: walkText(n.km, lang), a: n.address, lat: n.lat, lng: n.lng, ...(n.type === 16 && n.km > 1.6 ? { far: 1 } : {}) })) }; // far: truong xa qua di bo, ban do khong thu nho lai vi no (detail.js)
   return `<div class="near">
   ${keys.length ? `<ul class="near__keys">${keys.map(([n, label]) => `<li><span class="near__k">${esc(label)}</span><button type="button" class="near__kn" data-near="${near.indexOf(n)}">${esc(n.name)}</button><span class="near__w">${icon.walk}${esc(walkText(n.km, lang))}</span></li>`).join('')}</ul>` : ''}
   <div class="near__body">

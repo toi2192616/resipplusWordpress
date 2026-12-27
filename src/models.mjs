@@ -14,18 +14,14 @@ import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
 import { photoTexts } from './photo-text.mjs';
 import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
+import { FACILITY } from './place-types.mjs';
+import { withSchools } from './schools.mjs';
 
 // Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
-export const FACILITY = {
-  1: ['Bệnh viện', 'Hospital', '病院'], 2: ['Phòng khám', 'Clinic', 'クリニック'], 3: ['Nhà hàng', 'Restaurant', 'レストラン'],
-  4: ['Nhà hàng & bar', 'Bar', 'バー'], 5: ['Trường học', 'School', '学校'], 6: ['Quán mì', 'Noodle shop', '麺料理店'],
-  7: ['Nha khoa', 'Dental clinic', '歯科クリニック'], 8: ['Cà phê', 'Café', 'カフェ'], 9: ['Cắt tóc', 'Barber', '理容室'],
-  10: ['Ngân hàng', 'Bank', '銀行'], 11: ['Giặt là', 'Laundry', 'ランドリー'], 12: ['Siêu thị', 'Supermarket', 'スーパーマーケット'],
-  13: ['Chợ', 'Market', '市場'], 14: ['Khách sạn', 'Hotel', 'ホテル'], 15: ['Phòng gym', 'Gym', 'ジム'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ＆サウナ'],
-};
+export { FACILITY }; // bang chung: src/place-types.mjs
 const L = { vi: 0, en: 1, ja: 2 };
 // Thu tu nhom uu tien cho nguoi nuoc ngoai: y te, sieu thi, an uong, khach san, the thao...
-const ORDER = [12, 1, 2, 7, 5, 3, 6, 8, 4, 14, 15, 19, 11, 9, 13, 10];
+const ORDER = [12, 1, 2, 7, 16, 3, 6, 8, 4, 14, 15, 19, 11, 9, 13, 5, 10];
 
 /** Tien ich quanh nha: khoang cach chim bay tu toa, nhom theo loai, sap xep theo uu tien + khoang cach. Bo loai noi bo (50, 51). */
 export function nearby(list, lat, lng, lang) {
@@ -109,7 +105,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     bathtub: !!a.hasBathtub, type: Number(a.apartmentType) || 0, furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
     photos: photosOf(a.photoList, a.photoList2, name, lang, unitAlts(lang, { beds: Number(a.bedRoomQty) || 0, project: name, district: dname }, a.photoList, texts), texts),
     included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
-    near: nearby(a.specialLocationList, lat, lng, lang),
+    near: nearby(withSchools(a.specialLocationList, lat, lng, lang), lat, lng, lang),
     // description cua can chi cong khai khi biet chac can dang dang web (voi can khac do la ghi chu noi bo) - publicDescription, src/unit-listing.mjs
     about: cleanHtml(a.projectDesc || publicDescription(a, { ticked, inIndex: !!it }) || ''),
     video: String(a.videoUrl || '').trim(),
@@ -197,7 +193,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     },
     photos: photosOf(pd.photoList, null, name, lang, buildingAlts(lang, { name, district: dname }, pd.photoList, texts), texts),
     included: services(pd.serviceIncludedList), excluded: services(pd.serviceNotIncludedList), amenities: services(pd.utilityList),
-    near: nearby(pd.specialLocationList, lat, lng, lang),
+    near: nearby(withSchools(pd.specialLocationList, lat, lng, lang), lat, lng, lang),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),
     // heading (H1): Title Admin chi lap lai ten toa (sai dau) -> ten toa da chuan theo ngon ngu (seo-auto.mjs projectHeading, 23/12/2026).
     article, intro: String(ds.description || '').trim(), heading: projectHeading(ds.title, pd.projectName, lang),
