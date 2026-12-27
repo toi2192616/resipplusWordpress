@@ -19,6 +19,14 @@ export const MERGED = new Map([
   ['/en/rental-apartment/ha-noi/overview-of-apartment-for-rent-in-lotte-the-residence-hanoi', '/en/rental-apartment/ha-noi/ba-dinh-district/lotte-the-residence-hanoi-80'],
 ]);
 
+/** Ho so dia diem trung da tat trong back4resi (27/12/2026, viec 55): data/place-merged.json { "ma bi tat": ma giu } -> 301 cung ngon ngu.
+ *  Tat them ho so trung: them dong vao tep do; ma giu khong duoc la mot ma bi tat. */
+try {
+  for (const [a, b] of Object.entries(JSON.parse(fs.readFileSync(new URL('../data/place-merged.json', import.meta.url), 'utf8')))) {
+    for (const l of ['vi', 'en', 'ja']) MERGED.set(`/${l}/easy-living/${a}`, `/${l}/easy-living/${b}`);
+  }
+} catch (e) { console.warn('[place-merged]', e.message); }
+
 let legacy = null;
 /** Anh chup bang cua theme WP (data/legacy-redirects.json), khoa redirectKey. */
 export function legacyMap() {
