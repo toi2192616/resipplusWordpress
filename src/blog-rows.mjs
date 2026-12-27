@@ -38,14 +38,15 @@ export async function translationTarget(d, id, getParent) {
 // Chi link toi trang quan that (URL chinh tac trong menu); link roi ve trang loc "?district=" (noindex) thi bo.
 export const BLOG_AREAS = ['ba-dinh-district', 'tay-ho-district', 'cau-giay-district', 'nam-tu-liem-district'];
 const escHtml = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-/** areas: [{ name, href, n (so can dang cho thue, 0 = khong ghi) }] -> HTML; khong con muc nao hop le -> ''. */
+// 27/12/2026 (viec 51): dau hang co them nut ca Ha Noi (all: true, vien vang dong). Khong con quan nao hop le thi khong co khoi, du con nut nay.
+/** areas: [{ name, href, n (so can dang cho thue, 0 = khong ghi), all }] -> HTML; khong con quan nao hop le -> ''. */
 export function blogAreasHtml(lang, areas) {
   const list = (areas || []).filter((a) => a && a.name && /^\/(vi|en|ja)\/[^?#]+$/.test(a.href || ''));
-  if (!list.length) return '';
+  if (!list.some((a) => !a.all)) return '';
   const t = (vi, en, ja) => (lang === 'vi' ? vi : lang === 'ja' ? ja : en);
   const count = (n) => (n > 0 ? `<small>${t(`${n.toLocaleString('vi-VN')} căn`, `${n.toLocaleString('en-US')} ${n === 1 ? 'home' : 'homes'}`, `${n.toLocaleString('en-US')}件`)}</small>` : '');
   return `<section class="art__areas" aria-labelledby="areas-h">
       <h2 id="areas-h" class="art__areas-h">${t('Căn hộ cho thuê theo khu', 'Apartments for rent by district', 'エリア別の賃貸アパート')}</h2>
-      <ul class="art__areas-l">${list.map((a) => `<li><a href="${escHtml(a.href)}">${escHtml(a.name)}${count(Number(a.n) || 0)}</a></li>`).join('')}</ul>
+      <ul class="art__areas-l">${list.map((a) => `<li${a.all ? ' class="is-all"' : ''}><a href="${escHtml(a.href)}">${escHtml(a.name)}${count(Number(a.n) || 0)}</a></li>`).join('')}</ul>
     </section>`;
 }

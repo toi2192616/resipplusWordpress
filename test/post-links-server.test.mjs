@@ -1,5 +1,5 @@
 // Ba cho dan khach sang bai viet, lay tu danh sach bai trong bo nho (src/post-list.mjs, 24/12/2026): dong dan o /buildings (viec 34),
-// khoi "Bai lien quan" (viec 30), dong "Xem them" o trang dia diem (viec 38).
+// khoi "Bai lien quan" (viec 30), the "Bai viet cung chu de" o trang dia diem (viec 38, 51).
 // Phan cuoi chay web that ben canh Admin gia. Chay: node --test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -139,14 +139,16 @@ test('bai lien quan: bang khong du bon bai -> bu bang bai Admin tra ve, khong tr
 const desc = (h) => /<div class="prose el__desc">([\s\S]*?)<\/div>/.exec(h)?.[1];
 const descOf = async (p) => { const r = await site.get(p); assert.equal(r.status, 200, p); return desc(r.body); };
 
-test('trang dia diem: dong "Xem them" cuoi mo ta, tieu de cua bai o dung ngon ngu; mo ta chi co dau cau thi an', async () => {
-  assert.equal(await descOf('/vi/easy-living/66'), '<p>Phòng khám đa khoa.</p><p>Xem thêm: <a href="/vi/blog/bai-283-vi-283">Bai 283 vi</a></p>');
-  assert.match(await descOf('/en/easy-living/66'), /<p>See also: <a href="\/en\/blog\/bai-283-en-283">Bai 283 en<\/a><\/p>$/);
-  assert.match(await descOf('/ja/easy-living/66'), /<p>関連記事：<a href="\/ja\/blog\/bai-283-ja-283">歯科医とクリニック<\/a><\/p>$/); // bo phan sau "｜"
-  for (const id of [454, 460]) assert.equal(await descOf(`/vi/easy-living/${id}`), '<p>Xem thêm: <a href="/vi/blog/bai-304-vi-304">Bai 304 vi</a></p>');
-  assert.match(await descOf('/vi/easy-living/51'), /Mầm non\.<\/p><p>Xem thêm: <a href="\/vi\/blog\/bai-298-vi-298">/);
-  assert.equal(await descOf('/vi/easy-living/700'), '<p>Phở bò.</p>'); // nha hang Viet: khong co dong
-  assert.equal(await descOf('/vi/easy-living/701'), ''); // khong mo ta, khong dong dan: khoi rong, CSS an
+const card = (label, href, title) => `<p class="el__read"><small>${label}</small> <a href="${href}">${title}</a><svg`; // chu cua link chi la ten bai, nhan nam ngoai
+test('trang dia diem: the "Bai viet cung chu de" cuoi mo ta, tieu de cua bai o dung ngon ngu; mo ta chi co dau cau thi an', async () => {
+  const has = async (p, start, html) => { const h = await descOf(p); assert.ok(h.startsWith(start + html), `${p}: ${h}`); assert.match(h.slice(start.length), /^<p class="el__read">(?:(?!<\/?p\b).)*<\/svg><\/p>$/s, p); };
+  await has('/vi/easy-living/66', '<p>Phòng khám đa khoa.</p>', card('Bài viết cùng chủ đề', '/vi/blog/bai-283-vi-283', 'Bai 283 vi'));
+  await has('/en/easy-living/66', '<p>Phòng khám đa khoa.</p>', card('Related guide', '/en/blog/bai-283-en-283', 'Bai 283 en'));
+  await has('/ja/easy-living/66', '<p>Phòng khám đa khoa.</p>', card('関連記事', '/ja/blog/bai-283-ja-283', '歯科医とクリニック')); // bo phan sau "｜"
+  for (const id of [454, 460]) await has(`/vi/easy-living/${id}`, '', card('Bài viết cùng chủ đề', '/vi/blog/bai-304-vi-304', 'Bai 304 vi'));
+  await has('/vi/easy-living/51', '<p>Mầm non.</p>', card('Bài viết cùng chủ đề', '/vi/blog/bai-298-vi-298', 'Bai 298 vi'));
+  assert.equal(await descOf('/vi/easy-living/700'), '<p>Phở bò.</p>'); // nha hang Viet: khong co the
+  assert.equal(await descOf('/vi/easy-living/701'), ''); // khong mo ta, khong co the: khoi rong, CSS an
 });
 
 test('vua khoi dong ma Admin loi hoac treo: trang van 200, khong co dong dan, khong bi cham', async () => {

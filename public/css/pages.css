@@ -57,12 +57,14 @@
 .art__aside { position: sticky; top: calc(var(--hdr) + 24px); }
 .dcard__h { font: 400 1.3rem/1.35 var(--f-display); color: #fff; }
 .lang-ja .dcard__h { font-family: var(--f-ja); font-weight: 600; }
-/* 23/12: "Can ho cho thue theo khu" cuoi bai blog - 4 nhan bo tron tro sang trang quan, tu xuong dong */
+/* 23/12: "Can ho cho thue theo khu" cuoi bai blog - nhan bo tron tro sang trang ca Ha Noi (.is-all, viec 51) va 4 trang quan, tu xuong dong */
 .art__areas { margin-top: clamp(40px, 5vw, 64px); padding-top: 28px; border-top: 1px solid var(--line); }
 .art__areas-h { margin: 0 0 14px; font: 600 1rem/1.4 var(--f-ui); color: var(--ink); }
 .art__areas-l { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.paper .art__areas-l a { display: inline-flex; align-items: baseline; gap: 6px; min-height: 40px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font-size: .9375rem; font-weight: 600; line-height: 1.4; text-decoration: none; transition: border-color .2s var(--ease), color .2s var(--ease); }
+.paper .art__areas-l a { display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; padding: 10.5px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font-size: .9375rem; font-weight: 600; line-height: 1.4; text-decoration: none; transition: border-color .2s var(--ease), color .2s var(--ease); }
+.paper .art__areas-l .is-all a { border-color: var(--brass); }
 .paper .art__areas-l a:hover { border-color: var(--brass); color: var(--brass); }
+@media (max-width: 380px) { .paper .art__areas-l a { padding-inline: 12px; } } /* 360 px: nut ca Ha Noi ban Anh vua mot dong */
 .art__areas-l small { font-size: .75rem; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .art__areas + .art__rel { margin-top: clamp(32px, 4vw, 48px); }
 /* 26/12 (viec 49): khoi "can dang trong o khu nay" trong bai blog. --in = trong cot bai, --end = cuoi bai, rong het trang.
@@ -352,6 +354,16 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 .el__photos--3 img:first-child { grid-row: span 2; }
 .el__grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: clamp(28px, 4vw, 56px); align-items: start; }
 .el__desc:empty { display: none; }
+/* The "Bai viet cung chu de" cuoi mo ta (viec 51): bam ca the nho ::after, chu cua link chi la ten bai */
+.el__desc .el__read { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; margin-top: 28px; padding: 16px 18px; border: 1px solid var(--line); border-left: 3px solid var(--brass); border-radius: var(--r); background: var(--white); line-height: 1.45; }
+.el__desc .el__read:first-child { margin-top: 0; }
+.el__read small { font-size: .8125rem; line-height: 1.4; color: var(--ink-2); }
+.el__desc .el__read a { grid-area: 2 / 1; color: var(--ink); font-weight: 600; text-decoration: none; text-wrap: pretty; }
+.el__desc .el__read a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r); }
+.el__desc .el__read a:focus-visible { outline: 0; }
+.el__desc .el__read a:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 2px; }
+.el__read svg { grid-area: 1 / 2 / 3; align-self: center; width: 20px; height: 20px; color: var(--brass); }
+.el__read:hover { border-color: var(--ink-2); border-left-color: var(--brass); }
 .el__info { display: grid; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--white); }
 .el__h2 { font: 400 1.35rem/1.3 var(--f-display); color: var(--ink); }
 .lang-ja .el__h2 { font-family: var(--f-ja); font-weight: 600; }

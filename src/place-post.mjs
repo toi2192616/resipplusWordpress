@@ -1,11 +1,12 @@
-// Dong "Xem them" o trang dia diem, dan sang bai viet cung chu de (phan cuoi viec 38, 24/12/2026).
+// The "Bai viet cung chu de" o trang dia diem, dan sang bai viet (phan cuoi viec 38, 24/12/2026; tu dong chu thanh the: viec 51, 27/12/2026).
 // data/place-posts.json: { "<id bai>": [id dia diem], "none": [id dia diem khong dan] } - thang quy tac theo loai va theo ten.
-// Bai khong mo duoc o ngon ngu dang xem, hoac web chua doc duoc danh sach bai (post-list.mjs) -> khong co dong.
+// Bai khong mo duoc o ngon ngu dang xem, hoac web chua doc duoc danh sach bai (post-list.mjs) -> khong co the.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc } from './util.mjs';
 import { postById } from './post-list.mjs';
+import { icon } from './page-parts.mjs';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'place-posts.json');
 /** Tep -> Map(id dia diem -> id bai, 0 = khong dan); thieu tep hoac hong thi rong, chi con quy tac theo loai va ten. */
@@ -30,9 +31,9 @@ export function placePostId(d, places = PLACES) {
   return jp === kr ? 0 : jp ? 229 : 230;
 }
 
-/** Dong dan (HTML), '' = khong co. Tieu de lay tu bai viet, bo phan sau "｜". Goi sau postsReady(lang). */
+/** The dan (HTML), '' = khong co. Tieu de lay tu bai viet, bo phan sau "｜". Nhan nam ngoai <a>: chu cua link chi la ten bai, CSS cho bam ca the. Goi sau postsReady(lang). */
 export function placePostHtml(lang, d) {
   const x = postById(lang, placePostId(d));
   if (!x) return '';
-  return `<p>${{ vi: 'Xem thêm: ', en: 'See also: ', ja: '関連記事：' }[lang]}<a href="${esc(x.href)}">${esc(x.title.split('｜')[0].trim())}</a></p>`;
+  return `<p class="el__read"><small>${{ vi: 'Bài viết cùng chủ đề', en: 'Related guide', ja: '関連記事' }[lang]}</small> <a href="${esc(x.href)}">${esc(x.title.split('｜')[0].trim())}</a>${icon.arrow}</p>`;
 }

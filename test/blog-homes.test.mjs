@@ -157,6 +157,16 @@ test('8 bai cua viec 50 co khoi o ca ba thu tieng, khong lay 9 toa tam nghi, lin
   }
 });
 
+// Viec 51: khoi quan cuoi moi bai co them nut ca Ha Noi dung dau, so can bang ca chi muc; bai khong co khoi can trong cung co.
+test('khoi quan cuoi bai: nut ca Ha Noi dung dau, dung ngon ngu, dung so can, chi mot nut', async () => {
+  const want = { vi: ['Căn hộ cho thuê Hà Nội', `${items.length} căn`], en: ['Apartments for rent in Hanoi', `${items.length} homes`], ja: ['ハノイの賃貸物件', `${items.length}件`] };
+  for (const l of ['vi', 'en', 'ja']) for (const id of [109, 555]) {
+    const ul = /<ul class="art__areas-l">([\s\S]*?)<\/ul>/.exec(await page(l, id))?.[1] || '';
+    assert.ok(ul.startsWith(`<li class="is-all"><a href="/${l}/${ROOT[l]}/ha-noi">${want[l][0]}<small>${want[l][1]}</small></a></li><li><a href="/${l}/${ROOT[l]}/ha-noi/`), `${l} ${id}: ${ul}`);
+    assert.equal(ul.split('is-all').length, 2, `${l} ${id}`);
+  }
+});
+
 test('production: luon la cach A, ?khoi= khong co tac dung', async () => {
   await site.stop(); await site.start({ NODE_ENV: 'production', PP_NOINDEX: '1' });
   for (const q of ['', '?khoi=b', '?khoi=0']) assert.match(blockOf(await page('ja', 109, q)), /bhome--in/, q);

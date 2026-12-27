@@ -77,9 +77,10 @@ export default async function blog({ lang, params, url, req }) {
   const cat = r.catalog?.id ? r.catalog : null;
   const author = d.dataModel?.title ? d.dataModel : null;
   const [phone, nav] = await Promise.all([contactPhone(lang), getNav(lang)]);
-  // 23/12/2026: cuoi moi bai co link sang 4 trang quan cung ngon ngu (src/blog-rows.mjs) - so can lay tu chi muc, chua co chi muc thi khong ghi so.
+  // 23/12/2026: cuoi moi bai co link sang trang ca Ha Noi (viec 51) va 4 trang quan cung ngon ngu (src/blog-rows.mjs) - so can lay tu chi muc, chua co chi muc thi khong ghi so.
   const units = index()?.items || [];
-  const areasHtml = blogAreasHtml(lang, BLOG_AREAS.map((slug) => ({ name: districtName(slug, lang), href: districtHref(lang, nav, slug), n: units.filter((x) => x.dslug === slug).length })));
+  const areasHtml = blogAreasHtml(lang, [{ name: t('Căn hộ cho thuê Hà Nội', 'Apartments for rent in Hanoi', 'ハノイの賃貸物件'), href: p.province('ha-noi'), n: units.length, all: true },
+    ...BLOG_AREAS.map((slug) => ({ name: districtName(slug, lang), href: districtHref(lang, nav, slug), n: units.filter((x) => x.dslug === slug).length }))]);
 
   // 26/12/2026 (viec 49): 3 can dang trong o khu cua bai. Cach A chen trong bai, khong co cho hop thi ve cuoi bai nhu cach B.
   const desc = String(d.metaDescription || '').trim() || sub || excerpt(content, lang); // lay tu bai goc, truoc khi chen khoi

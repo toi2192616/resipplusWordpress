@@ -82,6 +82,11 @@ test('bai blog: 4 link trang quan cung ngon ngu, co so can; bo link ve trang loc
   assert.match(en, />Tay Ho<small>1 home<\/small><\/a>/);
   assert.match(en, />A &amp; B<\/a>/); // chua co chi muc can -> khong ghi so
   assert.match(blogAreasHtml('ja', [{ name: 'タイホー区', href: '/ja/rental-apartment/ha-noi/tay-ho-district', n: 712 }]), /エリア別の賃貸アパート<\/h2>[\s\S]*タイホー区<small>712件<\/small>/);
+  // viec 51: nut ca Ha Noi dau hang, co lop rieng; con moi nut nay (menu khong co quan) thi khong co khoi
+  const all = { name: 'Căn hộ cho thuê Hà Nội', href: '/vi/cho-thue-can-ho/ha-noi', n: 2214, all: true };
+  assert.match(blogAreasHtml('vi', [all, { name: 'Quận Tây Hồ', href: '/vi/cho-thue-can-ho/ha-noi/quan-tay-ho', n: 712 }]),
+    /<ul class="art__areas-l"><li class="is-all"><a href="\/vi\/cho-thue-can-ho\/ha-noi">Căn hộ cho thuê Hà Nội<small>2\.214 căn<\/small><\/a><\/li><li><a href="[^"]+">Quận Tây Hồ</);
+  assert.equal(blogAreasHtml('vi', [all]), '');
   assert.equal(blogAreasHtml('vi', []), '');
   assert.equal(blogAreasHtml('vi', [{ name: 'X', href: 'https://evil.example/x', n: 1 }, { name: 'Y', href: '//evil.example', n: 1 }]), '');
 });
