@@ -58,7 +58,7 @@ test('trang can (viec 53): H1 va ten trong JSON-LD ban EN / JA khong con chu "To
     let r = await site.get(path5001); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname);
     assert.equal(r.status, 200, `${l} ${r.h.get('location')}`);
     const body = r.body.normalize('NFC');
-    assert.equal(/<h1[^>]*>([^<]*)<\/h1>/.exec(body)?.[1], want[l], l); assert.ok(body.includes(`"name":"${want[l]}"`), `${l}: JSON-LD`);
+    assert.equal(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(body)?.[1].replace(/<\/?span[^>]*>/g, ''), want[l], l); assert.ok(body.includes(`"name":"${want[l]}"`), `${l}: JSON-LD`);
     if (l !== 'vi') assert.doesNotMatch(body, /\bToa Dong\b/, l);
   }
 });

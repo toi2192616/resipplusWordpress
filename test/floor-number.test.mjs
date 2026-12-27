@@ -65,6 +65,7 @@ before(async () => {
 });
 after(() => site?.close());
 
+const h1Of = (body) => /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(body)[1].replace(/<\/?span[^>]*>/g, ''); // chu trong H1, bo the khong xuong dong (viec 65)
 const WANT = { vi: ['Tầng 6', 'Tầng 8-11'], en: ['Floor 6', 'Floor 8-11'], ja: ['6階', '8-11階'] };
 test('trang can, trang toa, danh sach can, danh sach yeu thich: khong noi nao con so 0 dung truoc', async () => {
   const clean = (body, p) => assert.doesNotMatch(body.replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, ''), /(?:floor|tầng)\s*0\d|(?<!\d)0\d(?:-\d+)?\s*階|"floor":"0|\d-PP(?![\w.])|(?:floor|tầng)\s*0(?!\d)|(?<![\d.,])0\s*階/i, p);
@@ -72,10 +73,10 @@ test('trang can, trang toa, danh sach can, danh sach yeu thich: khong noi nao co
     const open = async (p) => { let r = await site.get(p); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname); assert.equal(r.status, 200, p); clean(r.body, p); return r.body; };
     const unit = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5001`);
     assert.ok(unit.includes(WANT[l][0]) && unit.includes(WANT[l][1]), l); // duong dan trang + can khac cung toa
-    const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(unit)[1]; assert.match(h1, { vi: /- Tầng 6 \(/, en: /- Floor 6 \(/, ja: /- 6 階 \(/ }[l]);
+    const h1 = h1Of(unit); assert.match(h1, { vi: /- Tầng 6 \(/, en: /- Floor 6 \(/, ja: /- 6 階 \(/ }[l]);
     assert.ok((await open(`/${l}/${at(l)}`)).includes(WANT[l][1]), l);
-    const pp = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5004`), h2 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(pp)[1]; assert.match(h2, { vi: /- Tầng 20 \(/, en: /- Floor 20 \(/, ja: /- 20 階 \(/ }[l]);
-    const zero = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5005`), h3 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(zero)[1]; assert.match(h3, { vi: /Tòa W3 \(ID/, en: /Building W3 \(ID/, ja: /W3 ビル \(ID/ }[l]);
+    const pp = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5004`), h2 = h1Of(pp); assert.match(h2, { vi: /- Tầng 20 \(/, en: /- Floor 20 \(/, ja: /- 20 階 \(/ }[l]);
+    const zero = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5005`), h3 = h1Of(zero); assert.match(h3, { vi: /Tòa W3 \(ID/, en: /Building W3 \(ID/, ja: /W3 ビル \(ID/ }[l]);
     assert.doesNotMatch(zero, /<dt>(Tầng|Floor|階)<\/dt>/, l); assert.match(zero, /ID 5005/, l);
     assert.ok((await open(`/${l}/${at(l).split('/').slice(0, 2).join('/')}`)).includes(WANT[l][0]), l); // the toa: ba can gia cao nhat = 5001, 5005 (tang 0), 5004 (20-PP)
     const fav = await site.get(`/api/units?ids=5001,5002,5003,5004,5005&lang=${l}`); assert.deepEqual(JSON.parse(fav.body).items.map((x) => x.floor), ['6', '8-11', '12A', '20', '']);

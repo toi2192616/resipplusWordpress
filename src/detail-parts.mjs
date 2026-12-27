@@ -120,6 +120,15 @@ export function gallery(lang, photos, video = '', videoMobile = '', isUnit = fal
 const FACT_WIDE = 48;
 const factWidth = (v) => [...String(v).replace(/<[^>]*>/g, '').replace(/&[a-z#0-9]+;/gi, 'x').trim()]
   .reduce((n, c) => n + (c.codePointAt(0) >= 0x2e80 ? 2 : 1), 0);
+/** H1 trang can: cac doan ngan sau dau " - " va "(ID: n)" nam trong <span> khong xuong dong, de dien thoai khong cat doi "C6 ビル", "12A 階" (viec 65, 28/12/2026).
+ *  Doan rong hon KEEP (chu Nhat tinh 2) van cho xuong dong de khong tran ngang, chi giu chu Nhat o cuoi doan ("... Residence ビル"). Chu trong the y nguyen. */
+const KEEP = 16;
+export const unitH1Html = (h1) => String(h1 ?? '').split(/(\s+-\s+|\s+(?=\(ID:))/).map((s, i) => {
+  if (!i || i % 2 || !s) return esc(s);
+  if (factWidth(s) <= KEEP) return `<span class="keep">${esc(s)}</span>`;
+  const m = /^(.*\s)([\u3040-\u30ff\u4e00-\u9fff]{1,6})$/s.exec(s);
+  return m ? `${esc(m[1])}<span class="keep">${esc(m[2])}</span>` : esc(s);
+}).join('');
 export const factList = (rows, cls = '') => {
   const r = rows.filter((x) => x && x[1]).map(([k, v]) => [k, String(v).trim().replace(/\r\n?/g, '\n').replace(/\n{2,}/g, '\n')]);
   if (!r.length) return '';

@@ -53,6 +53,8 @@ img { height: auto; }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4 { margin: 0; font-weight: 400; text-wrap: balance; }
+/* Tieu de tieng Nhat xuong dong theo cum tu (viec 65). Chrome, Edge hieu; trinh duyet khac bo qua. :where de .phead__h1--cum (trang dich vu) van thang. */
+:where(h1, h2, h3, h4, .bcard__t, .posts__t, .sig__n, .ledger__name, .dcard__h, .bhome__h, .vid__t, .el__lt):lang(ja) { word-break: auto-phrase; }
 p { margin: 0; text-wrap: pretty; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 ::selection { background: var(--lantern); color: var(--ink); }
