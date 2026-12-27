@@ -7,7 +7,7 @@
 //  - Trang theo so phong ngu (da co dinh so phong): chia dong theo QUAN.
 // Dien tich duoi 15 m² (nhap sai) khong tinh vao khoang dien tich (rangeArea, giong FAQ). So tien dong: src/fx.mjs, nam ngay duoi gia USD.
 // Cac ham tinh la ham THUAN -> test/price-table.test.mjs.
-import { esc, usd, rangeArea } from './util.mjs';
+import { esc, usd, rangeArea, roomsUnknown } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
 import { vndText, fxDateText } from './fx.mjs';
@@ -51,9 +51,9 @@ export function groupStats(units, { typical = false } = {}) {
   return out;
 }
 const groupBy = (units, keyOf) => { const m = new Map(); for (const u of units) { const k = keyOf(u); if (!m.has(k)) m.set(k, []); m.get(k).push(u); } return m; };
-/** Dong theo so phong ngu (0 = studio), tu it den nhieu. */
+/** Dong theo so phong ngu (0 = studio), tu it den nhieu. Can chua ro so phong (roomsUnknown) khong co dong rieng; dong tong (groupStats) van tinh. */
 export function bedRows(units, opt = {}) {
-  return [...groupBy(units, (u) => Math.max(0, Number(u.beds) || 0))].sort((a, b) => a[0] - b[0]).map(([beds, list]) => ({ beds, ...groupStats(list, opt) }));
+  return [...groupBy(units.filter((u) => !roomsUnknown(u)), (u) => Math.max(0, Number(u.beds) || 0))].sort((a, b) => a[0] - b[0]).map(([beds, list]) => ({ beds, ...groupStats(list, opt) }));
 }
 /** Dong theo quan (dslug), quan nhieu can truoc. nameOf(dslug, can dau tien) -> ten hien thi; hrefOf(dslug) -> link trang quan (tuy chon). */
 export function districtRows(units, { nameOf, hrefOf = null, ...opt } = {}) {
@@ -112,7 +112,7 @@ function money(lo, hi, lang) {
 
 /**
  * HTML cua bang. o = { id, heading, rows, total (dong tong, tuy chon), by: 'beds' | 'district', typical, updated (ms), bedHref(beds) (tuy chon),
- *                     hClass (lop cua H2), cls (lop them cua <section>), after (HTML chen cuoi khoi, vd dong chu thich ty gia) }
+ *                     count (so can ghi o dong cap nhat khi khong co dong tong), hClass (lop cua H2), cls (lop them cua <section>), after (HTML chen cuoi khoi, vd dong chu thich ty gia) }
  */
 export function priceTableHtml(lang, o) {
   const t = tFor(lang);
@@ -136,7 +136,7 @@ export function priceTableHtml(lang, o) {
     const href = o.bedHref ? o.bedHref(r.beds) : '';
     return href ? `<a href="${esc(href)}">${bedName(r.beds, lang)}</a>` : bedName(r.beds, lang);
   };
-  const totalN = total ? total.n : rows.reduce((s, r) => s + r.n, 0);
+  const totalN = total ? total.n : o.count || rows.reduce((s, r) => s + r.n, 0);
   const when = dayText(lang, o.updated);
   const foot = typical
     ? t(`Giá phổ biến là mức giữa của giá thuê theo tháng. Khoảng giá và diện tích đã bỏ 10% thấp nhất và 10% cao nhất; dòng có dưới ${MIN_TYPICAL} căn ghi đủ từ thấp nhất đến cao nhất. Cập nhật ${when} theo ${num(totalN, lang)} căn đang cho thuê.`,

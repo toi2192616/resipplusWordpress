@@ -7,7 +7,7 @@
 // Mau 16 toa (12/12): 0/16 co questionList Admin -> hau het toa dung cau tu sinh. Cau "truong Nhat gan nhat" da bo theo yeu cau:
 // API khong co loai "truong Nhat" (loai 5 = truong hoc chung, 0/16 toa co truong Nhat).
 // Ham THUAN (khong goi API): nhan du lieu, tra [{ q, a (HTML), topic }] -> test duoc (test/faq.test.mjs). JA viet です・ます.
-import { esc, usd, rangeArea } from './util.mjs';
+import { esc, usd, rangeArea, roomsUnknown } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
 import { FACILITY, nearestShop, nearestCare } from './place-types.mjs';
@@ -31,10 +31,11 @@ function priceRange(lo, hi, lang) {
   return lang === 'ja' ? `${usd(lo)}〜${usd(hi)}` : tFor(lang)(`từ ${usd(lo)} đến ${usd(hi)}`, `from ${usd(lo)} to ${usd(hi)}`, '');
 }
 
-/** Dem can theo so phong ngu (0 = studio, giong nhom can tren trang). */
+/** Dem can theo so phong ngu (0 = studio, giong nhom can tren trang); can chua ro so phong thi khong ke. */
 function bedMix(units) {
   const m = new Map();
   for (const u of units) {
+    if (roomsUnknown(u)) continue;
     const b = Math.max(0, Number(u.beds) || 0);
     const e = m.get(b) || { beds: b, n: 0, min: 0 };
     e.n++;
@@ -99,9 +100,10 @@ export function buildingFaq(lang, { name, units = [], included = [], near = [] }
       `${when}、${name}では${homes(n, lang)}を募集しており、賃料は${same ? 'いずれも' : ''}月額${r}${vp}です。`)));
   }
 
-  // 2) Dien tich + so phong ngu
-  if (units.length) {
-    const areas = units.map((u) => rangeArea(u.area)).filter((a) => a > 0);
+  // 2) Dien tich + so phong ngu: chi cac can ro so phong, de khoang dien tich khop voi cac loai ke ngay sau do
+  const known = units.filter((u) => !roomsUnknown(u));
+  if (known.length) {
+    const areas = known.map((u) => rangeArea(u.area)).filter((a) => a > 0);
     const aLo = areas.length ? Math.min(...areas) : 0, aHi = areas.length ? Math.max(...areas) : 0;
     const area = !aLo ? '' : aHi > aLo ? (lang === 'ja' ? `${aLo}〜${aHi}m²` : t(`từ ${aLo} đến ${aHi} m²`, `${aLo} to ${aHi} m²`, '')) : (lang === 'ja' ? `${aLo}m²` : `${aLo} m²`);
     const mix = bedMix(units);

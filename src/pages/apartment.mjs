@@ -1,7 +1,7 @@
 // Trang 1 can: /{lang}/{goc}/{tinh}/{quan}/{toa-nha-pid}/{id}. Du lieu: Apartment/Detail (models.apartmentModel).
 // Bo cuc: dai anh toi (noi tiep header) -> mat giay: tieu de, thong so, gia gom gi, quanh nha (ban do + phut di bo), ve toa nha,
 // can khac cung toa, dat lich xem. Cot phai: the gia dinh khi cuon.
-import { esc } from '../util.mjs';
+import { esc, isStudio } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
 import { homeLinksHtml } from '../area-links.mjs';
@@ -36,9 +36,9 @@ export default async function apartment({ lang, params, rawPath, url }) {
     { name: m.floor ? t(`Tầng ${m.floor}`, `Floor ${m.floor}`, `${m.floor}階`) : `ID ${m.id}`, url: m.canonical },
   ].filter(Boolean);
 
-  const bedsT = m.beds ? t(`${m.beds} phòng ngủ`, `${m.beds} bedroom${m.beds > 1 ? 's' : ''}`, `${m.beds}LDK`) : t('Studio', 'Studio', 'スタジオ');
+  const bedsT = m.beds ? t(`${m.beds} phòng ngủ`, `${m.beds} bedroom${m.beds > 1 ? 's' : ''}`, `${m.beds}LDK`) : isStudio(m) ? t('Studio', 'Studio', 'スタジオ') : ''; // '' = chua ro so phong -> bo muc nay
   const strip = [
-    [icon.bed, bedsT],
+    bedsT ? [icon.bed, bedsT] : null,
     m.baths ? [icon.bath, t(`${m.baths} phòng tắm`, `${m.baths} bathroom${m.baths > 1 ? 's' : ''}`, `バスルーム${m.baths}`) + (m.bathtub ? t(' · có bồn tắm', ' · bathtub', '・浴槽あり') : '')] : null,
     m.area ? [icon.area, `${num(m.area, lang)} m²`] : null,
   ].filter(Boolean);
@@ -46,7 +46,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
     [t('Loại', 'Type', 'タイプ'), esc(typeText(m.type, lang))],
     [t('Tòa nhà', 'Building', '建物'), m.projectPath ? `<a href="${esc(m.projectPath)}">${esc(m.name)}</a>` : esc(m.name)],
     [t('Tầng', 'Floor', '階'), esc(m.floor)],
-    [t('Phòng ngủ', 'Bedrooms', '寝室'), esc(String(m.beds || t('Studio', 'Studio', 'スタジオ')))],
+    [t('Phòng ngủ', 'Bedrooms', '寝室'), esc(m.beds ? String(m.beds) : bedsT)],
     [t('Phòng tắm', 'Bathrooms', 'バスルーム'), m.baths ? esc(String(m.baths)) : ''],
     [t('Bồn tắm', 'Bathtub', '浴槽'), m.bathtub ? t('Có', 'Yes', 'あり') : ''],
     [t('Diện tích', 'Floor area', '面積'), m.area ? `${num(m.area, lang)} m²` : ''],

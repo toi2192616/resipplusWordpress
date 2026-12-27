@@ -7,7 +7,7 @@ import { testSite } from '../tools/test-site.mjs';
 
 const NAME = '6 Quảng  Khánh Apt', EN_ALT = 'Living room at 6 Quảng Khánh Apt with a sofa'; // hai dau cach nhu trong back4resi
 const dir = (l) => `${l === 'vi' ? 'cho-thue-can-ho' : 'rental-apartment'}/ha-noi/${l === 'vi' ? 'quan-tay-ho' : 'tay-ho-district'}`;
-const items = [2, 0, 3, 1].map((beds, i) => ({ id: 5000 + i, pid: 2896, order: 9 - i, project: NAME, building: 'Tòa Đông', floor: '7', dslug: 'tay-ho-district', dname: 'Tây Hồ District', price: 1900 - i * 100, priceTo: 0, area: 80, beds, baths: 1, type: 1,
+const items = [2, 0, 3, 1].map((beds, i) => ({ id: 5000 + i, pid: 2896, order: 9 - i, project: NAME, building: 'Tòa Đông', floor: '7', dslug: 'tay-ho-district', dname: 'Tây Hồ District', price: 1900 - i * 100, priceTo: 0, area: beds ? 80 : 35, beds, baths: 1, type: 1,
   lat: 21.06, lng: 105.82, photo: `/p201-${i}.webp`, photoSmall: `/p201-${i}-s.webp`, href: `${dir('en')}/toa/${5000 + i}`, addr: 'Số 6 Quảng Khánh' }));
 const base = { projectId: 2896, projectName: NAME, address: 'Số 6 Quảng Khánh, Tây Hồ, Hà Nội', districtName: 'Quận Tây Hồ', provinceName: 'Hà Nội', lat: 21.06, lng: 105.82 };
 const photo = (name, alt = EN_ALT) => ({ name, url: `/x/${name}`, alt, caption: null });

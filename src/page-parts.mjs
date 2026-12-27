@@ -1,5 +1,5 @@
 // Thanh phan dung chung: bieu tuong (SVG ve tay, 1 net 1.6), phan trang, form dat lich xem / tu van, dinh dang so.
-import { esc, usd } from './util.mjs';
+import { esc, usd, isStudio } from './util.mjs';
 import { tFor, NUM_LOCALE } from './i18n.mjs';
 import { phoneOptional } from './contact-fields.mjs';
 
@@ -31,12 +31,13 @@ export const icon = {
 export const num = (n, lang) => Number(n || 0).toLocaleString(NUM_LOCALE[lang] || 'en-US');
 /** "$4,550" + hau to theo thang. */
 export const perMonth = (lang) => tFor(lang)('/tháng', '/month', '/月');
-export const bedsText = (n, lang) => {
+/** Chu so phong ngu; area (m²) de biet can ghi 0 phong co phai studio khong: rong qua thi tra '' (isStudio, src/util.mjs). */
+export const bedsText = (n, lang, area = 0) => {
   const t = tFor(lang);
-  if (!n) return t('Studio', 'Studio', 'スタジオ');
+  if (!n) return isStudio({ beds: n, area }) ? t('Studio', 'Studio', 'スタジオ') : '';
   return t(`${n} phòng ngủ`, `${n} ${n === 1 ? 'bedroom' : 'bedrooms'}`, `${n}ベッドルーム`);
 };
-export const bedsShort = (n, lang) => (n ? tFor(lang)(`${n} PN`, `${n} BR`, `${n}LDK`) : tFor(lang)('Studio', 'Studio', 'スタジオ'));
+export const bedsShort = (n, lang, area = 0) => (n ? tFor(lang)(`${n} PN`, `${n} BR`, `${n}LDK`) : bedsText(0, lang, area));
 export const typeText = (type, lang) => tFor(lang)(...(type === 1 ? ['Căn hộ dịch vụ', 'Serviced apartment', 'サービスアパート'] : ['Chung cư', 'Condominium', 'コンドミニアム']));
 export const floorText = (f, lang) => (f ? tFor(lang)(`Tầng ${f}`, `Floor ${f}`, `${f}階`) : '');
 /** 22/12/2026: nguoi thue khong mat phi moi gioi - dong co dinh trong the gia / thanh nut cua trang toa nha va trang can, de bai viet khoi

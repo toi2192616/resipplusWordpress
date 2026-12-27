@@ -2,18 +2,19 @@
 // dung chung alt tieng Anh cua Admin cho ca ba ban. Admin chi co alt tieng Anh: ban EN dung nguyen, ban VI / JA (va anh EN chua co alt) ghep o day.
 // Chi dung ten toa, quan, so phong ngu, loai anh: KHONG ghi so phong, ma can, ten thap, ten chu nha.
 import { latinName } from './seo-auto.mjs';
+import { isStudio } from './util.mjs';
 
 const tidy = (s, lang) => latinName(String(s ?? '').replace(/\s+/g, ' '), lang);
 const at = (lang, d) => (d ? (lang === 'ja' ? `（${d}）` : `, ${d}`) : '');
 const nth = (lang, n) => (n > 1 ? { vi: `, ảnh ${n}`, en: `, photo ${n}`, ja: ` 写真${n}` }[lang] : '');
 const fileOf = (p) => String(p?.name || p?.url || p || '').split(/[\\/]/).pop();
 
-/** Anh can ho. beds 0 = Studio (nhu moi noi khac tren web). room: [vi, ja] cua ROOMS khi biet anh chup phong nao. */
-export function unitAlt(lang, { beds, project, district }, room = null) {
-  const name = tidy(project, lang), tail = at(lang, tidy(district, lang));
-  if (lang === 'ja') return `${name} ${beds ? `${beds}ベッドルーム` : 'スタジオ'}のお部屋${room ? 'の' + room[1] : ''}${tail}`;
-  if (lang === 'en') return `${beds ? `${beds}-bedroom` : 'Studio'} apartment at ${name}${tail}`;
-  return `${room ? room[0] + ' căn' : 'Căn'} hộ ${beds ? `${beds} phòng ngủ` : 'studio'} tại ${name}${tail}`;
+/** Anh can ho. beds 0 = Studio, tru khi area cho biet can chua ro so phong (isStudio): luc do khong ghi loai can. room: [vi, ja] cua ROOMS khi biet anh chup phong nao. */
+export function unitAlt(lang, { beds, area, project, district }, room = null) {
+  const name = tidy(project, lang), tail = at(lang, tidy(district, lang)), studio = isStudio({ beds, area });
+  if (lang === 'ja') return `${name}${beds ? ` ${beds}ベッドルーム` : studio ? ' スタジオ' : ''}のお部屋${room ? 'の' + room[1] : ''}${tail}`;
+  if (lang === 'en') return `${beds ? `${beds}-bedroom apartment` : studio ? 'Studio apartment' : 'Apartment'} at ${name}${tail}`;
+  return `${room ? room[0] + ' căn' : 'Căn'} hộ ${beds ? `${beds} phòng ngủ ` : studio ? 'studio ' : ''}tại ${name}${tail}`;
 }
 // Anh can dat ten theo mau "01-hibiki-apartment-580bf5-living-room-id7362.webp" (khoang 1/4 so can). Ten tep kieu cu khong theo mau ("... 2 bedroom - 02")
 // noi ve can, khong noi ve tam anh -> khong doc. "entrance-lobby" luc la sanh toa, luc la loi vao can -> khong doan.
@@ -71,7 +72,7 @@ function alts(lang, list, make, texts) {
 }
 /** Khung anh trang toa. b: { name, district }. */
 export const buildingAlts = (lang, b, list, texts) => alts(lang, list, (p) => { const k = kindOf(p); return [buildingAlt(lang, b, k), !!k]; }, texts);
-/** Khung anh trang can. u: { beds, project, district }. */
+/** Khung anh trang can. u: { beds, area, project, district }. */
 export const unitAlts = (lang, u, list, texts) => alts(lang, list, (p) => {
   const k = /-[0-9a-f]{6}-([a-z-]+)-id\d/i.exec(fileOf(p))?.[1].toLowerCase() || '';
   if (k.startsWith('building-')) return [buildingAlt(lang, { name: u.project, district: u.district }, kindOf(p)), true]; // mat ngoai, tien ich cua toa

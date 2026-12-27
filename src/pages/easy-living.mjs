@@ -31,7 +31,7 @@ function nearHtml(lang, name, list) {
       <ul class="el__list">${list.map((b) => {
         const from = b.max > b.min, p = b.min ? `${from && lang !== 'ja' ? t('từ ', 'from ', '') : ''}${usd(b.min)}${from && lang === 'ja' ? '〜' : ''}${t('/tháng', '/month', '/月')}` : t('Liên hệ báo giá', 'Price on request', '賃料はお問い合わせください');
         return `<li><a href="${esc(b.href)}">
-        ${b.photo ? `<img src="${esc(b.photo)}" alt="${esc(unitAlt(lang, { beds: b.beds, project: b.project, district: districtName(b.dslug, lang, b.dname) }))}" aria-hidden="true" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
+        ${b.photo ? `<img src="${esc(b.photo)}" alt="${esc(unitAlt(lang, { beds: b.beds, area: b.area, project: b.project, district: districtName(b.dslug, lang, b.dname) }))}" aria-hidden="true" width="96" height="72" loading="lazy" decoding="async">` : '<span class="el__ph" aria-hidden="true"></span>'}
         <span class="el__lx"><span class="el__lt">${esc(latinName(b.project, lang))}</span>
         <span class="el__ls num">${fmtDist(Math.max(b.km, 0.01), lang)} · ${t(`${num(b.n, lang)} căn trống`, `${num(b.n, lang)} ${b.n === 1 ? 'home' : 'homes'} available`, `空室${num(b.n, lang)}件`)}</span>
         <span class="el__lp num">${p}</span></span></a></li>`;

@@ -2,7 +2,7 @@
 // H1 giong site goc: "{tieu de} | Gia Thue mm/yyyy" (phan ngay in nho). Moi can dang trong cua toa, nhom theo so phong ngu.
 // ?pp=1 (tu trang Du an cua chung toi, 10/12/2026): cung thong tin du an nhung CHI cac can cua chung toi (can da tich, hoac moi can
 // neu du an duoc tich); canonical van la trang du an thuong.
-import { esc, usd, plainText } from '../util.mjs';
+import { esc, usd, plainText, roomsUnknown } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldModified, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
@@ -60,12 +60,13 @@ export default async function project({ lang, params, rawPath, url }) {
   const range = s.min && s.max && s.min !== s.max ? `${usd(s.min)} – ${usd(s.max)}` : usd(s.min || s.max);
   const homesT = s.total ? t(`${num(s.total, lang)} căn đang trống`, `${num(s.total, lang)} home${s.total > 1 ? 's' : ''} available`, `空室${num(s.total, lang)}件`) : '';
 
-  // Can theo so phong ngu
+  // Can theo so phong ngu. Can chua ro so phong (viec 63): dung dau danh sach, khong tieu de nhom.
   const byBeds = new Map();
-  for (const u of m.units) { if (!byBeds.has(u.beds)) byBeds.set(u.beds, []); byBeds.get(u.beds).push(u); }
+  const noRooms = m.units.filter(roomsUnknown);
+  for (const u of m.units) { if (roomsUnknown(u)) continue; if (!byBeds.has(u.beds)) byBeds.set(u.beds, []); byBeds.get(u.beds).push(u); }
   const bedHead = (b, n) => `${b ? t(`${b} phòng ngủ`, `${b} bedroom${b > 1 ? 's' : ''}`, `${b}LDK`) : t('Studio', 'Studio', 'スタジオ')} <span class="num">(${n})</span>`;
   const homes = m.units.length
-    ? [...byBeds].map(([b, arr]) => `<div class="ugrp" id="beds-${b}"><h3 class="dsec__h3">${bedHead(b, arr.length)}</h3>${unitRows(lang, arr)}</div>`).join('')
+    ? (noRooms.length ? `<div class="ugrp">${unitRows(lang, noRooms)}</div>` : '') + [...byBeds].map(([b, arr]) => `<div class="ugrp" id="beds-${b}"><h3 class="dsec__h3">${bedHead(b, arr.length)}</h3>${unitRows(lang, arr)}</div>`).join('')
     : `<div class="empty"><p>${t('Hiện tòa nhà này chưa có căn trống. Hãy để lại yêu cầu, chúng tôi sẽ báo khi có căn phù hợp.', 'No home in this building is free right now. Leave a request and we will tell you when one becomes available.', '現在、この建物に空室はございません。ご希望をお知らせいただければ、空室が出た際にご連絡いたします。')}</p><p><a class="link" href="${esc(dHref)}">${esc(t(`Xem căn trống khác ở ${m.district}`, `See available homes in ${m.district}`, `${m.district}の空室を見る`))} ${icon.arrow}</a></p></div>`;
 
   // 22/12: bang gia theo so phong ngu (src/price-table.mjs) - tu 2 can dang trong moi hien; ten loai can tro xuong nhom can ben duoi.
@@ -73,7 +74,7 @@ export default async function project({ lang, params, rawPath, url }) {
   const fxLine = s.min || s.max ? fxNote(lang) : '';
   const rentRows = m.units.length >= 2 ? bedRows(m.units) : null; // dung chung cho bang va JSON-LD (rentOffersLd)
   const ptab = rentRows ? priceTableHtml(lang, {
-    id: rentId(lang), cls: 'dsec', by: 'beds', rows: rentRows, updated: index()?.built, bedHref: (b) => `#beds-${b}`, after: fxLine,
+    id: rentId(lang), cls: 'dsec', by: 'beds', rows: rentRows, count: m.units.length, updated: index()?.built, bedHref: (b) => `#beds-${b}`, after: fxLine,
     heading: t(`Giá thuê ${m.name} theo số phòng ngủ`, `${m.name} rent by number of bedrooms`, `${m.name}の間取り別賃料`),
   }) : '';
 

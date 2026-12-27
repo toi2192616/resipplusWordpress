@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { esc } from './util.mjs';
+import { esc, isStudio } from './util.mjs';
 import { tFor, paths } from './i18n.mjs';
 import { redirectKey } from './api.mjs';
 import { index, inScope, districtName, districtCore, allDistricts } from './apt-index.mjs';
@@ -44,8 +44,8 @@ function total(page) {
   return n;
 }
 const topKeys = (arr) => { const m = new Map(); for (const k of arr) if (k) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
-// Trang "Studio" cua Admin loc 1 phong ngu toi 49 m2; can ghi 0 phong ngu (hien la Studio) cung thuoc trang do.
-const asStudio = (x) => (x.beds ? x : { ...x, beds: 1, area: 30 });
+// Trang "Studio" cua Admin loc 1 phong ngu toi 49 m2; can ghi 0 phong ngu hien la Studio (isStudio) cung thuoc trang do.
+const asStudio = (x) => (isStudio(x) ? { ...x, beds: 1, area: 30 } : x);
 
 /** 1 trang trong danh sach -> { href, label }, hoac null neu khong nen dan toi. */
 function link(lang, x) {

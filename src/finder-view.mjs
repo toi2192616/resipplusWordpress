@@ -46,7 +46,6 @@ export function filtersHtml(lang, f, { action, districtCounts = null, lockDistri
         <option value="1"${f.type === 1 ? ' selected' : ''}>${t('Căn hộ dịch vụ', 'Serviced apartment', 'サービスアパート')}</option>
         <option value="2"${f.type === 2 ? ' selected' : ''}>${t('Chung cư', 'Condominium', 'コンドミニアム')}</option>
       </select></div>
-    <!-- 4/12: o Sap xep da bo (luon gia cao -> thap, xem parseQuery). Phong ngu + Loai len chung hang 2. -->
     <button class="btn btn--gold filters__go" type="submit">${t('Xem kết quả', 'Show results', '検索する')}</button>
   </div>
 </form>`;
@@ -75,18 +74,18 @@ function roomsHtml(lang, g) {
 
 // o.h: cap tieu de ten toa (trang "Du an cua chung toi" dung h3 duoi mot H2); o.lazy: anh tai cham (the nam duoi man hinh dau).
 // u.pp: can do Property Plus van hanh (dich vu Include du) -> nhan "PP".
-// Anh the = anh cua mot can: can dau tien cua toa, hoac can co so phong ngu g.photoBeds (viec 47).
+// Anh the = anh cua mot can: can dau tien cua toa, hoac can co so phong ngu g.photoBeds, rong g.photoArea (viec 47, 63).
 export function plate(lang, g, i, o = {}) {
   const h = o.h || 'h2';
   const t = tFor(lang);
   const more = g.n - g.units.length;
   const range = g.min && g.max && g.max !== g.min ? `${usd(g.min)} – ${usd(g.max)}` : usd(g.min || g.max);
   return `<li class="plate" data-pid="${g.pid}" id="b-${g.pid}">
-  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="${esc(unitAlt(lang, { beds: g.photoBeds ?? g.units[0]?.beds, project: g.project, district: g.district }))}" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : `loading="lazy"${i < 4 && !o.lazy ? ' data-keep' : ''}`} decoding="async"></a>
+  <a class="plate__ph" href="${esc(g.path)}" tabindex="-1" aria-hidden="true"><img src="${esc(g.photoSmall || g.photo)}" alt="${esc(unitAlt(lang, { beds: g.photoBeds ?? g.units[0]?.beds, area: g.photoArea ?? g.units[0]?.area, project: g.project, district: g.district }))}" width="400" height="300" ${i < 2 && !o.lazy ? 'fetchpriority="high"' : `loading="lazy"${i < 4 && !o.lazy ? ' data-keep' : ''}`} decoding="async"></a>
   <div class="plate__body">
     <${h} class="plate__name"><a href="${esc(g.path)}">${esc(g.project)}</a></${h}>
     <p class="plate__meta">${esc(g.district)} · <span class="plate__range">${range}<small>${perMonth(lang)}</small></span>${vndHtml(g.min || g.max, g.max, lang, { cls: 'plate__vnd' })}</p>
-    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${u.pp ? '<span class="u__pp">PP</span>' : ''}${bedsShort(u.beds, lang)} · ${num(u.area, lang)} m²${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usdRange(u.price, u.priceTo)}${vndHtml(u.price, u.priceTo, lang, { short: true, cls: 'u__vnd' })}</span></a></li>`).join('')}</ul>
+    <ul class="plate__units">${g.units.map((u) => `<li><a href="${esc(u.path)}"><span class="u__spec">${u.pp ? '<span class="u__pp">PP</span>' : ''}${[bedsShort(u.beds, lang, u.area), `${num(u.area, lang)} m²`].filter(Boolean).join(' · ')}${u.floor ? ' · ' + floorText(u.floor, lang) : ''}</span><span class="u__price">${usdRange(u.price, u.priceTo)}${vndHtml(u.price, u.priceTo, lang, { short: true, cls: 'u__vnd' })}</span></a></li>`).join('')}</ul>
     ${more > 0 ? `<a class="plate__more" href="${esc(g.path)}">${t(`Thêm ${more} căn trong tòa này`, `${more} more in this building`, `この建物の他の物件 ${more}件`)} ${icon.arrow}</a>` : ''}
     ${roomsHtml(lang, g)}
   </div>

@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADMIN, rangeArea } from './util.mjs';
+import { ADMIN, rangeArea, roomsUnknown } from './util.mjs';
 import { index, compact, projectPath, districtName } from './apt-index.mjs';
 import { setListed } from './api-gone.mjs';
 import { unitView } from './finder-query.mjs';
@@ -107,13 +107,13 @@ export function refreshOurUnits() {
 }
 
 const span = (arr) => { const v = arr.filter((x) => x > 0); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
-const roomsOf = (list) => { const m = new Map(); list.forEach((x) => m.set(x.beds || 0, (m.get(x.beds || 0) || 0) + 1)); return [...m].sort((a, b) => a[0] - b[0]).map(([beds, n]) => ({ beds, n })); };
+const roomsOf = (list) => { const m = new Map(); list.filter((x) => !roomsUnknown(x)).forEach((x) => m.set(x.beds || 0, (m.get(x.beds || 0) || 0) + 1)); return [...m].sort((a, b) => a[0] - b[0]).map(([beds, n]) => ({ beds, n })); };
 const typeOf = (list) => { const c = {}; list.forEach((x) => { if (x.type) c[x.type] = (c[x.type] || 0) + 1; }); const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return k ? Number(k) : 0; };
 
 /** Can mau them cho du an da tich (khi can da tich < 3): can dat nhat cua tung loai phong, nhieu phong ngu truoc. */
 function samples(rest, k) {
   const out = [];
-  for (const { beds } of roomsOf(rest).reverse()) {
+  for (const beds of [...new Set(rest.map((x) => x.beds || 0))].sort((a, b) => b - a)) {
     if (out.length >= k) break;
     const c = rest.filter((x) => (x.beds || 0) === beds && x.price).sort((a, b) => b.price - a.price)[0];
     if (c) out.push(c);
@@ -180,7 +180,7 @@ export function ourData(lang) {
     return {
       pid, whole, name, project: name, n: list.length, pp: mine.length,
       district: first.dslug ? districtName(first.dslug, lang, first.dname) : '', dslug: first.dslug || '',
-      photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', photoBeds: first.beds, lat: geo?.lat || 0, lng: geo?.lng || 0,
+      photo: first.photo || '', photoSmall: first.photoSmall || first.photo || '', photoBeds: first.beds, photoArea: first.area, lat: geo?.lat || 0, lng: geo?.lng || 0,
       // Trang du an che do ?pp=1: thong tin du an + chi cac can cua chung toi (trang du an thuong khong co can da tich)
       path: ourProjectPath(first, lang),
       min: lo.length ? Math.min(...lo) : 0, max: hi.length ? Math.max(...hi) : 0,

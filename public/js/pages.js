@@ -71,7 +71,7 @@
       if (!items.length) { listEl.innerHTML = ''; emptyEl.hidden = false; sendEl.hidden = true; return; }
       emptyEl.hidden = true; sendEl.hidden = false;
       listEl.innerHTML = '<ul class="urows">' + items.map(function (u) {
-        var beds = u.beds ? T(u.beds + ' phòng ngủ', u.beds + ' bedroom' + (u.beds > 1 ? 's' : ''), u.beds + 'LDK') : T('Studio', 'Studio', 'スタジオ');
+        var beds = u.beds ? T(u.beds + ' phòng ngủ', u.beds + ' bedroom' + (u.beds > 1 ? 's' : ''), u.beds + 'LDK') : u.studio ? T('Studio', 'Studio', 'スタジオ') : ''; // studio: may chu tinh (isStudio, src/util.mjs)
         var pp = u.pp ? '<span class="u__pp">PP</span>' : '';
         return '<li class="fav__i"><a class="urow" href="' + esc(u.path) + '">' +
           '<span class="urow__ph" aria-hidden="true">' + (u.photo ? '<img src="' + esc(u.photo) + '" alt="' + esc(u.alt) + '" width="120" height="90" loading="lazy">' : '') + '</span>' +

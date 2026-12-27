@@ -1,6 +1,6 @@
 // Phan dung chung cua trang toa nha va trang can ho: thu vien anh, bang thong so, dich vu, tien ich quanh nha (ban do + danh sach
 // so phut di bo), the gia (cot phai), khoi dat lich xem. Moi chuoi da escape; ham tra HTML.
-import { esc, usd, usdRange } from './util.mjs';
+import { esc, usd, usdRange, isStudio, roomsUnknown } from './util.mjs';
 import { tFor, paths } from './i18n.mjs';
 import { icon, num, walkText, viewingForm, perMonth, noFeeText } from './page-parts.mjs';
 import { safeJson } from './seo.mjs';
@@ -291,7 +291,7 @@ export function unitRows(lang, units, { showBuilding = false } = {}) {
   return `<ul class="urows">${units.map((u) => `<li><a class="urow" href="${esc(u.path)}">
     ${u.photoSmall || u.photo ? `<span class="urow__ph" aria-hidden="true"><img src="${esc(u.photoSmall || u.photo)}" alt="${esc(unitAlt(lang, u))}" width="120" height="90" loading="lazy" decoding="async"></span>` : '<span class="urow__ph"></span>'}
     <span class="urow__b">
-      <span class="urow__t">${u.pp ? '<span class="u__pp">PP</span>' : ''}${u.beds ? t(`${u.beds} phòng ngủ`, `${u.beds} bedroom${u.beds > 1 ? 's' : ''}`, `${u.beds}LDK`) : t('Studio', 'Studio', 'スタジオ')}${u.area ? ` · ${num(u.area, lang)} m²` : ''}</span>
+      <span class="urow__t">${u.pp ? '<span class="u__pp">PP</span>' : ''}${u.beds ? t(`${u.beds} phòng ngủ`, `${u.beds} bedroom${u.beds > 1 ? 's' : ''}`, `${u.beds}LDK`) : isStudio(u) ? t('Studio', 'Studio', 'スタジオ') : ''}${u.area ? `${roomsUnknown(u) ? '' : ' · '}${num(u.area, lang)} m²` : ''}</span>
       <span class="urow__m">${[showBuilding ? u.project : '', u.floor ? t(`Tầng ${u.floor}`, `Floor ${u.floor}`, `${u.floor}階`) : '', u.baths ? t(`${u.baths} phòng tắm`, `${u.baths} bath`, `バス${u.baths}`) : ''].filter(Boolean).map(esc).join(' · ')}</span>
     </span>
     <span class="urow__p num">${u.price ? `${usdRange(u.price, u.priceTo)}<small>${perMonth(lang)}</small>${vndHtml(u.price, u.priceTo, lang, { short: true, cls: 'urow__vnd' })}` : t('Liên hệ', 'On request', 'お問い合わせ')}</span>

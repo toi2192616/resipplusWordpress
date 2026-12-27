@@ -64,6 +64,12 @@ export function priceTop(raw, from) {
 /** Dien tich dung de tinh KHOANG min-max (FAQ, the toa nha): duoi 15 m² coi la nhap sai trong Admin (vd can 4907 ghi 8 m²) -> 0 = bo qua.
  *  Trang cua chinh can do van hien so Admin. (22/12/2026) */
 export const rangeArea = (a) => { const v = Number(a) || 0; return v >= 15 ? Math.round(v) : 0; };
+/** Can ghi 0 phong ngu (viec 63, 28/12/2026): tu 60 m² tro xuong, hoac chua ghi dien tich, la studio. Rong hon la mat bang tang 1 hoac ca tang ma Admin
+ *  chua ghi so phong (5626: 80 m², 5107: 180 m², 5078: 200 m²) -> "chua ro so phong": moi noi bo chu Studio, khong tu dat ten khac, khong xep vao loai can nao.
+ *  Can van nam trong danh sach va van tinh vao tong so can. */
+const STUDIO_MAX_M2 = 60;
+export const isStudio = (u) => !(Number(u?.beds) > 0) && !(Number(u?.area) > STUDIO_MAX_M2);
+export const roomsUnknown = (u) => !(Number(u?.beds) > 0) && !isStudio(u);
 /** "$3,275 – $3,450" khi co gia den, nguoc lai "$3,275". */
 export const usdRange = (a, b) => (a && b && b > a ? `${usd(a)} – ${usd(b)}` : usd(a || b));
 /** "$3.3k" cho pin ban do (gon). */

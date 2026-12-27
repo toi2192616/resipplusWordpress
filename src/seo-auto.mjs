@@ -1,6 +1,6 @@
 // Tieu de + mo ta TU DONG cho trang du an / can ho khi Admin chua nhap (port tu theme WP Resi, inc/seo-listing-meta.php, 20/11/2026).
 // Quy tac: gia tri Admin nhap (seoTitle -> metaTitle -> title bai viet) LUON thang; chi khi trong moi dung ham o day.
-import { priceTop, plainText, floorNo } from './util.mjs';
+import { priceTop, plainText, floorNo, isStudio } from './util.mjs';
 import { vndText } from './fx.mjs';
 const CJK = /[぀-ヿ一-鿿]/;
 const NON_ASCII = /[^\x00-\x7F]/;
@@ -89,6 +89,9 @@ export function bedLabel(n, lang) {
   if (lang === 'ja') return `${n}ベッドルーム`;
   return `${n} Phòng Ngủ`;
 }
+/** Loai can trong tieu de, mo ta trang can; '' khi can ghi 0 phong ngu ma rong qua muc studio (viec 63) -> cau chi con "Apartment for Rent at ...". */
+const unitKind = (d, lang) => { const beds = Number(d.bedRoomQty) || 0; return beds > 0 || isStudio({ beds, area: d.area }) ? bedLabel(beds, lang) : ''; };
+const spaced = (...parts) => parts.filter(Boolean).join(' ');
 export const money = (v, lang) => Math.round(v).toLocaleString(lang === 'vi' ? 'de-DE' : 'en-US');
 
 /** Do rong hien thi: chu Nhat va ky tu toan khoi tinh 2, con lai tinh 1. */
@@ -240,20 +243,20 @@ export function apartmentTitle(d, lang) {
   const name = latinName(d.projectName || d.buildingName, lang); // 23/12/2026: truoc day chi projectTitle bo dau
   const id = Number(d.apartmentId) || 0;
   const idtxt = id ? ` (ID ${id})` : '';
-  const bed = bedLabel(Number(d.bedRoomQty) || 0, lang), price = Number(d.price) || 0, dist = districtLabel(d, lang);
+  const bed = unitKind(d, lang), price = Number(d.price) || 0, dist = districtLabel(d, lang);
   const top = priceTop(d.priceTo ?? d.offerPriceTo, price); // khoang gia (Admin "Giá USD từ – đến")
   const upto = top ? '–' + money(top, lang) : '';
   let lead, m, per = '', steps;
   if (lang === 'en') {
-    lead = (o) => `${o.bn ? bed.replace(/-Bedroom$/, 'BR') : bed} Apartment for Rent at ${name}`;
+    lead = (o) => spaced(o.bn ? bed.replace(/-Bedroom$/, 'BR') : bed, `Apartment for Rent at ${name}`);
     m = price ? `$${money(price, lang)}${upto}` : ''; per = '/month';
     steps = [(o) => { o.bn = true; }, (o) => { o.noPer = true; }, (o) => { o.dist = o.dist.replace(/ District$/, ''); }];
   } else if (lang === 'ja') {
-    lead = (o) => `${name} ${bed} ${o.short ? '賃貸' : '賃貸アパート'}`;
+    lead = (o) => spaced(name, bed, o.short ? '賃貸' : '賃貸アパート');
     m = price ? `月額$${money(price, lang)}${top ? '〜$' + money(top, lang) : ''}` : '';
     steps = [(o) => { o.short = true; }, (o) => { o.dist = ''; }];
   } else {
-    lead = (o) => `${o.short ? 'Thuê' : 'Cho Thuê'} Căn Hộ ${o.bn ? bed.replace(/ Phòng Ngủ$/, 'PN') : `${bed} Tại`} ${name}`;
+    lead = (o) => `${o.short ? 'Thuê' : 'Cho Thuê'} Căn Hộ ${o.bn && bed ? bed.replace(/ Phòng Ngủ$/, 'PN') : spaced(bed, 'Tại')} ${name}`;
     m = price ? `$${money(price, lang)}${upto}` : ''; per = '/Tháng';
     steps = [(o) => { o.bn = true; }, (o) => { o.short = true; }, (o) => { o.dist = ''; }];
   }
@@ -266,10 +269,10 @@ export function apartmentDescription(d, lang, address = '') {
   const name = latinName(d.projectName, lang);
   const beds = Number(d.bedRoomQty) || 0, baths = Number(d.bathRoomQty) || 0, area = Number(d.area) || 0, price = Number(d.price) || 0;
   const top = priceTop(d.priceTo ?? d.offerPriceTo, price);
-  const dist = districtLabel(d, lang);
+  const dist = districtLabel(d, lang), kind = unitKind(d, lang);
   if (lang === 'en') {
     return fitSentences([
-      `${bedLabel(beds, lang)} apartment for rent at ${name}${dist ? ', ' + dist : ''}${price ? `, $${money(price, lang)}${top ? '–$' + money(top, lang) : ''}/month` : ''}.`,
+      `${kind ? `${kind} apartment` : 'Apartment'} for rent at ${name}${dist ? ', ' + dist : ''}${price ? `, $${money(price, lang)}${top ? '–$' + money(top, lang) : ''}/month` : ''}.`,
       [area ? `${area} m²` : '', baths ? `${baths} ${baths === 1 ? 'bathroom' : 'bathrooms'}` : ''].filter(Boolean).join(', ') ? [area ? `${area} m²` : '', baths ? `${baths} ${baths === 1 ? 'bathroom' : 'bathrooms'}` : ''].filter(Boolean).join(', ') + '.' : '',
       address ? `Address: ${address}.` : '',
       'Real photos and free viewings with Property Plus.',
@@ -277,13 +280,13 @@ export function apartmentDescription(d, lang, address = '') {
   }
   if (lang === 'ja') {
     return fitSentences([
-      `${name}の${bedLabel(beds, lang)}賃貸アパートです${price ? `（月額$${money(price, lang)}${top ? '〜$' + money(top, lang) : ''}）` : ''}。`,
+      `${name}の${kind}賃貸アパートです${price ? `（月額$${money(price, lang)}${top ? '〜$' + money(top, lang) : ''}）` : ''}。`,
       [area ? `面積${area}m²` : '', baths ? `バスルーム${baths}室` : ''].filter(Boolean).length ? [area ? `面積${area}m²` : '', baths ? `バスルーム${baths}室` : ''].filter(Boolean).join('、') + 'です。' : '',
       dist ? `所在地は${dist}です。` : '',
       '実際の写真をご覧いただけます。内見のご予約は無料です（Property Plus）。',
     ], 130, '');
   }
-  const lead = (extra) => `Cho thuê căn hộ ${bedLabel(beds, lang).toLowerCase()} tại ${name}${dist ? ', ' + dist : ''}${price ? (top ? `, giá từ $${money(price, lang)} đến $${money(top, lang)}/tháng` : `, giá $${money(price, lang)}/tháng`) : ''}${extra}.`;
+  const lead = (extra) => `Cho thuê ${spaced('căn hộ', kind.toLowerCase(), 'tại')} ${name}${dist ? ', ' + dist : ''}${price ? (top ? `, giá từ $${money(price, lang)} đến $${money(top, lang)}/tháng` : `, giá $${money(price, lang)}/tháng`) : ''}${extra}.`;
   const dong = price ? vndText(price, top, 'vi') : '';
   return fitWithExtra([
     lead(''),

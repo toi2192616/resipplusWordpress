@@ -80,7 +80,7 @@ function signature(nav, inv, lang) {
     const lead = units.filter((u) => u.photo).sort((a, b) => b.price - a.price)[0] || units[0];
     out.push({
       pid: units[0].pid, name: it.label, href: it.href, n: units.length, min: prices.length ? Math.min(...prices) : 0, max: tops.length ? Math.max(...tops) : 0,
-      district: districtName(lead.dslug, lang, lead.dname), photo: lead.photo, photoSmall: lead.photoSmall, beds: lead.beds,
+      district: districtName(lead.dslug, lang, lead.dname), photo: lead.photo, photoSmall: lead.photoSmall, beds: lead.beds, area: lead.area,
     });
   }
   return out.slice(0, 5);
@@ -327,7 +327,7 @@ export default async function home({ lang }) {
     </div>
     <ul class="sig">${sig.map((b, i) => `<li class="sig__i${i === 0 ? ' sig__i--lead' : ''}" data-sig-pid="${b.pid}">
       <a class="sig__a" href="${esc(b.href)}">
-        <span class="sig__ph" aria-hidden="true"><img src="${esc(i === 0 ? b.photo : b.photoSmall || b.photo)}" alt="${esc(unitAlt(lang, { beds: b.beds, project: b.name, district: b.district }))}" width="${i === 0 ? 800 : 400}" height="${i === 0 ? 600 : 300}" loading="lazy" decoding="async"></span>
+        <span class="sig__ph" aria-hidden="true"><img src="${esc(i === 0 ? b.photo : b.photoSmall || b.photo)}" alt="${esc(unitAlt(lang, { beds: b.beds, area: b.area, project: b.name, district: b.district }))}" width="${i === 0 ? 800 : 400}" height="${i === 0 ? 600 : 300}" loading="lazy" decoding="async"></span>
         <span class="sig__b">
           <span class="sig__n">${esc(b.name)}</span>
           <span class="sig__m">${esc(b.district)} · ${num(b.n, lang)} ${t('căn', b.n === 1 ? 'home' : 'homes', '件')}</span>
