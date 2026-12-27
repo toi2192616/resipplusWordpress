@@ -42,6 +42,9 @@ const FIX_TEXT = {
     'Tường, rèm, cửa, két, đồng hồ, điều khiển': ['Wall, curtain, door, safety boxe, clock, and remote control', 'Wall, curtain, door, safe, clock, and remote control'],
   },
   ja: {
+    // buoc da co so 01, 02 tren trang
+    'Tiếp nhận thông tin': ['1.ホットラインへ連絡', 'ホットラインへ連絡'],
+    'Kiểm tra và đưa phương án xử lý': ['2.問題確認と解決', '問題確認と解決'],
     'Các vấn đề hành chính sẽ không còn là mối bận tâm, vì Property Plus sẽ hỗ trợ': ['弊社は下記のことをサポートしますので、手続きや税金などは問題になりません。', '当社は下記のことをサポートしますので、手続きや税金などは問題になりません。'],
   },
 };

@@ -28,7 +28,7 @@
 .steps { display: grid; gap: 36px 40px; }
 .steps--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .steps--line { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 32px; gap: 28px; }
-.svc__sec:not(.svc__sec--band) > .svc__lead + .steps { margin-top: 32px; } /* cau dan tren sau muc don phong (viec 59) */
+.svc__lead + .steps { margin-top: 32px; } /* trang don phong: hai cau dan tren cac o (viec 59) */
 .steps__i { position: relative; display: grid; align-content: start; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
 .steps__n { font: 400 .875rem/1 var(--f-display); color: var(--brass); letter-spacing: .04em; }
 .steps__ic { color: var(--ink); width: 32px; height: 32px; }

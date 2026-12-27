@@ -25,6 +25,7 @@ const S3 = {
   en: ['Call our hotline to report any problem in the apartment.', 'A technician comes to the apartment, checks the problem and proposes a solution within 2 hours during office hours (except in special cases).'],
   ja: ['お部屋で問題が生じた際は、ホットラインにてご連絡を承ります。', '技術スタッフがお部屋にお伺いして状況を確認し、営業時間内は2時間以内に対応方法をご提案いたします（特別な場合を除きます）。'],
 };
+const H3 = { vi: ['Tiếp nhận thông tin', 'Kiểm tra và đưa phương án xử lý'], en: ['Receiving information', 'Check and give solution'], ja: ['ホットラインへ連絡', '問題確認と解決'] };
 const FORM = { vi: 'Trong giờ làm việc, chuyên viên thường gọi lại trong vòng 2 giờ.', en: 'During office hours, a consultant usually calls back within 2 hours.', ja: '営業時間内は、通常2時間以内に担当者よりお電話を差し上げます。' };
 const READY = { vi: 'Sẵn sàng 24/7', en: '24/7', ja: '24' };
 
@@ -39,7 +40,10 @@ for (const l of LANGS) {
     const h = await page(l, 'service', 2);
     assert.equal(h.split(S2[l]).length, 2); assert.ok(h.includes(`<p class="svc__lead">${S2[l]}</p><ol class="steps steps--3">`)); assert.equal(steps(h).length, 6 + 3);
   });
-  test(`${l}: trang ky thuat, hai buoc xu ly su co`, async () => assert.deepEqual(steps(await page(l, 'service', 3)).map((x) => x[1]), S3[l]));
+  test(`${l}: trang ky thuat, hai buoc xu ly su co; tieu de khong tu mang so vi buoc da co 01, 02`, async () => {
+    const s = steps(await page(l, 'service', 3));
+    assert.deepEqual(s.map((x) => x[1]), S3[l]); assert.deepEqual(s.map((x) => x[0]), H3[l]);
+  });
   test(`${l}: hai form co dong nhac goi lai trong gio lam viec`, async () => {
     for (const [k, n] of [['service', 4], ['owner', 2]]) { const h = await page(l, k, n); assert.equal(h.split(`<p class="sform__hint">${FORM[l]}</p>`).length, 2, `${k}-${n}`); }
   });
@@ -55,6 +59,7 @@ for (const l of LANGS) {
 test('tu dien: cau cu da bo, cau moi co ca trong cong cu sinh tu dien (chay lai khong mat chu)', () => {
   const d = JSON.parse(fs.readFileSync(new URL('../data/i18n-static.json', import.meta.url), 'utf8')), tool = fs.readFileSync(new URL('../tools/build-static-i18n.mjs', import.meta.url), 'utf8');
   assert.deepEqual(Object.keys(d.en), Object.keys(d.ja));
+  for (const l of ['en', 'ja']) for (const v of Object.values(d[l])) assert.doesNotMatch(v, /^\d+[.．]/);
   for (const l of ['en', 'ja']) assert.doesNotMatch(JSON.stringify(d[l]), /ứng dụng|\bapp\b|mobile application|アプリ|02 tiếng|hai giờ|liên hệ ngay với bạn/i);
   for (const vi of [...S1.vi, S2.vi, ...S3.vi, FORM.vi]) assert.ok(tool.includes(`${JSON.stringify(vi)}, ${JSON.stringify(d.en[vi])}, ${JSON.stringify(d.ja[vi])}]`), vi);
 });
