@@ -1,6 +1,7 @@
 // Thanh phan dung chung: bieu tuong (SVG ve tay, 1 net 1.6), phan trang, form dat lich xem / tu van, dinh dang so.
 import { esc, usd } from './util.mjs';
 import { tFor, NUM_LOCALE } from './i18n.mjs';
+import { phoneOptional } from './contact-fields.mjs';
 
 const svg = (d, w = 20) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const icon = {
@@ -58,10 +59,11 @@ export function viewingForm(lang, { id = 'viewing', source = '', subject = '', c
   const ph = subject
     ? t(`Tôi muốn xem ${subject}. Thời gian thuận tiện: …`, `I would like to view ${subject}. Times that suit me: …`, `${subject}の内見を希望いたします。ご都合のよい日時：…`)
     : t('Khu vực, số phòng ngủ, ngân sách, ngày dự kiến chuyển đến…', 'Preferred area, bedrooms, budget, move-in date…', 'ご希望のエリア、間取り、ご予算、入居予定日など…');
+  const req = ' <span class="req" aria-hidden="true">*</span>', noPhone = phoneOptional(lang); // viec 56: ban Anh, Nhat de trong so dien thoai duoc
   return `<form class="vform${compact ? ' vform--compact' : ''}" data-advise novalidate>
   <div class="field"><label for="${id}-name">${t('Họ tên', 'Name', 'お名前')}</label><input id="${id}-name" name="OwnerName" type="text" maxlength="100" autocomplete="name"></div>
-  <div class="field"><label for="${id}-email">${t('Email', 'Email', 'メールアドレス')} <span class="req" aria-hidden="true">*</span></label><input id="${id}-email" name="OwnerEmail" type="email" maxlength="100" autocomplete="email" required aria-describedby="${id}-msg"></div>
-  <div class="field"><label for="${id}-phone">${t('Điện thoại', 'Phone', 'お電話番号')} <span class="req" aria-hidden="true">*</span></label><input id="${id}-phone" name="OwnerMobile" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" required aria-describedby="${id}-msg"></div>
+  <div class="field"><label for="${id}-email">${t('Email', 'Email', 'メールアドレス')}${req}</label><input id="${id}-email" name="OwnerEmail" type="email" maxlength="100" autocomplete="email" required aria-describedby="${id}-msg"></div>
+  <div class="field"><label for="${id}-phone">${noPhone ? t('Điện thoại (không bắt buộc)', 'Phone (optional)', 'お電話番号（任意）') : t('Điện thoại', 'Phone', 'お電話番号') + req}</label><input id="${id}-phone" name="OwnerMobile" type="tel" inputmode="tel" maxlength="30" autocomplete="tel"${noPhone ? '' : ' required'} aria-describedby="${id}-msg"></div>
   <div class="field"><label for="${id}-msg-text">${t('Lời nhắn', 'Message', 'ご要望')}</label><textarea id="${id}-msg-text" name="AdviseContent" maxlength="1500" rows="${compact ? 3 : 4}" placeholder="${esc(ph)}"></textarea></div>
   <div class="vform__hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
   <input type="hidden" name="FavoriteLink" value="${esc(source)}">

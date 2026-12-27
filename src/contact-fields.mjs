@@ -21,12 +21,18 @@ export function cleanPhone(v) {
   return (s.startsWith('0') ? '' : '+') + s; // khong ma nuoc nao bat dau bang 0 -> dau + go thua
 }
 
-/** { email, phone, error }: error = { field, message } cua o dau tien chua dat, null neu ca hai o dung. */
-export function contactFields(d, t) {
+/** Viec 56 (27/12/2026, Loi duyet): form HOI THUE ban Anh va Nhat khong bat buoc so dien thoai (nhieu khach hoi truoc khi sang, chua co so Viet Nam).
+ *  Ban Viet, form dich vu va form cho thue nha van bat buoc. Nhan o (page-parts.mjs) va phia nhan (advise.mjs) cung hoi ham nay. */
+export const phoneOptional = (lang) => lang === 'en' || lang === 'ja';
+
+/** { email, phone, error }: error = { field, message } cua o dau tien chua dat, null neu ca hai o dung.
+ *  optionalPhone: o dien thoai de trong duoc (phone = ''); da go ma sai thi van bao loi. */
+export function contactFields(d, t, { optionalPhone = false } = {}) {
   const email = plain(d.OwnerEmail).slice(0, 100), phone = cleanPhone(d.OwnerMobile);
   const fail = (field, message) => ({ email, phone, error: { field, message } });
   if (!email) return fail('OwnerEmail', t('Vui lòng nhập email.', 'Please enter your email.', 'メールアドレスをご入力ください。'));
   if (!EMAIL_RE.test(email)) return fail('OwnerEmail', t('Email không đúng định dạng.', 'That email address does not look right.', 'メールアドレスの形式をご確認ください。'));
+  if (!phone && optionalPhone) return { email, phone, error: null };
   if (!phone) return fail('OwnerMobile', t('Vui lòng nhập số điện thoại.', 'Please enter your phone number.', 'お電話番号をご入力ください。'));
   if (!PHONE_RE.test(phone)) return fail('OwnerMobile', t('Số điện thoại cần 8–15 chữ số.', 'Phone numbers need 8–15 digits. Please include the country code if it is not a Vietnamese number.', 'お電話番号は8〜15桁の数字でご入力ください。ベトナム国外の番号は、国番号からご入力ください。'));
   return { email, phone, error: null };

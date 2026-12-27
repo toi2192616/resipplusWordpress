@@ -5,7 +5,10 @@
 import { ADMIN } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { leadSourceLine, withSource } from './lead-source.mjs';
-import { contactFields } from './contact-fields.mjs';
+import { contactFields, phoneOptional } from './contact-fields.mjs';
+
+// Ghi vao cho so dien thoai khi khach bo trong (chi ban Anh, Nhat), de tu van vien khong tuong form bi loi. Admin chi chep o nay vao noi dung su viec va email.
+export const NO_PHONE = 'Khách không để số, trả lời qua email';
 
 const CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(8) + String.fromCharCode(11, 12) + String.fromCharCode(14) + '-' + String.fromCharCode(31) + ']', 'g');
 const clean = (s, max) => String(s ?? '').replace(CTRL, '').trim().slice(0, max);
@@ -19,7 +22,7 @@ export default async function advise({ lang, body }) {
   if (clean(data.website, 100)) return { json: { ok: true, message: t('Đã nhận yêu cầu.', 'Request received.', 'ご依頼を承りました。') } };
 
   const name = clean(data.OwnerName, 100);
-  const { email, phone, error } = contactFields(data, t);
+  const { email, phone, error } = contactFields(data, t, { optionalPhone: phoneOptional(lang) });
   // 22/12/2026: dong nguon khach (tu dau den, vao trang nao truoc) o cuoi noi dung - src/lead-source.mjs. Chu khach viet giu nguyen, tong <= 1500.
   const source = leadSourceLine(data.LeadSource);
   const content = withSource(clean(data.AdviseContent, 1500), source, 1500);
@@ -27,8 +30,10 @@ export default async function advise({ lang, body }) {
 
   if (error) return { json: { ok: false, ...error } };
 
-  const payload = { OwnerName: name, OwnerEmail: email, OwnerMobile: phone, AdviseContent: content, FavoriteLink: link };
-  const okMsg = t('Đã gửi. Chuyên viên sẽ liên hệ bạn trong giờ làm việc.', 'Sent. A consultant will contact you during office hours.', '送信いたしました。営業時間内に担当者よりご連絡いたします。');
+  const payload = { OwnerName: name, OwnerEmail: email, OwnerMobile: phone || NO_PHONE, AdviseContent: content, FavoriteLink: link };
+  const okMsg = phone
+    ? t('Đã gửi. Chuyên viên sẽ liên hệ bạn trong giờ làm việc.', 'Sent. A consultant will contact you during office hours.', '送信いたしました。営業時間内に担当者よりご連絡いたします。')
+    : t('Đã gửi. Chuyên viên sẽ trả lời bạn qua email trong giờ làm việc.', 'Sent. A consultant will email you during office hours.', '送信いたしました。営業時間内に担当者よりメールでご連絡いたします。');
 
   if (process.env.PP_LIVE_FORMS !== '1') {
     console.log('[advise] DRY-RUN, khong gui di:', { lang, hasName: !!name, emailLen: email.length, phoneLen: phone.length, contentLen: content.length, link: link.slice(0, 80), source });
