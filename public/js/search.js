@@ -56,7 +56,7 @@
       var v = inp.value.trim();
       x.hidden = !inp.value;
       clearTimeout(timer); if (ctrl) ctrl.abort();
-      if (Array.from(v).length < 2) { hide(); list.innerHTML = ''; say.textContent = ''; return; }
+      if (Array.from(v).length < 2 && v !== '湖') { /* mot chu Han co nghia: 湖 = view ho (viec 55) */ hide(); list.innerHTML = ''; say.textContent = ''; return; }
       if (cache[v]) { show(cache[v]); return; }
       timer = setTimeout(function () {
         ctrl = new AbortController();

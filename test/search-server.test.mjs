@@ -107,7 +107,7 @@ test('dong goi y ba ngon ngu: link dung ban, dia chi Anh / Nhat khong dau, khong
 });
 
 test('khong co toa nao: cau bao va nut nho tim giup dan toi o yeu cau o trang lien he', async () => {
-  for (const [l, say, href] of [['vi', 'Chưa có căn trống ở tòa hoặc địa chỉ này', '/vi/lien-he#request'], ['en', 'No homes are available at this building or address yet', ''], ['ja', 'この建物・住所には現在空室がございません', '']]) {
+  for (const [l, say, href] of [['vi', 'Không tìm thấy tòa nhà hoặc địa chỉ này', '/vi/lien-he#request'], ['en', 'We could not find that building or address', ''], ['ja', '該当する建物・住所が見つかりませんでした', '']]) {
     const a = await api('zzzz', l); assert.equal(a.n, 0); assert.ok(a.html.includes(say), l); assert.match(a.html, /class="btn btn--gold" href="[^"]+#request"/); if (href) assert.ok(a.html.includes(href));
   }
   assert.match((await site.get('/vi/lien-he')).body, /id="request"/);

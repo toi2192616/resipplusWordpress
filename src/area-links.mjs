@@ -71,7 +71,15 @@ const BY_LIST = [{ id: 1300, off: {}, alias: { vi: 'thuan-tien-di-truong-quoc-te
 export function areaPlaces(lang) {
   const listed = BY_LIST.map((x) => ({ x, l: link(lang, x) })).filter((o) => o.l).map(({ x, l }) => ({ name: l.label, href: l.href, n: 0, names: x.words }));
   return areaPages().filter((x) => x.kind === 'area').map((x) => ({ x, l: link(lang, x) })).filter((o) => o.l)
-    .map(({ x, l }) => ({ name: shortLabel(l.label), href: l.href, n: total(x), names: Object.values(x.label).map(shortLabel) })).filter((o) => o.n >= MIN_UNITS).concat(listed);
+    .map(({ x, l }) => ({ id: x.id, name: shortLabel(l.label), href: l.href, n: total(x), names: Object.values(x.label).map(shortLabel) })).filter((o) => o.n >= MIN_UNITS).concat(listed);
+}
+/** Trang loai nha / so phong ngu / tien ich cho o tim (src/search-words.mjs), theo ma trang; null neu ngon ngu nay khong co. Bon trang chi nam trong menu
+ *  (cao cap, gia re, be boi - gym, view ho) khong co pham vi loc san nen khong ghi so can. */
+export function kindPlace(lang, id, nav, label) {
+  const x = areaPages().find((y) => y.id === id), l = x && link(lang, x);
+  if (x) return l ? { name: l.label, href: l.href, n: total(x) } : null;
+  const m = [...nav.kinds, ...nav.rooms].find((y) => y.id === id);
+  return m ? { name: label?.[{ vi: 0, en: 1, ja: 2 }[lang]] || m.label, href: m.href, n: 0 } : null;
 }
 const keyOf = (href) => redirectKey(String(href).replace(/&amp;/g, '&').replace(/[?#].*$/, ''));
 const hrefsIn = (html) => [...String(html || '').matchAll(/<a\b[^>]*?\shref="([^"]+)"/gi)].map((m) => keyOf(m[1]));

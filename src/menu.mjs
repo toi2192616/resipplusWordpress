@@ -51,7 +51,7 @@ export async function getNav(lang) {
     const label = labelKey === 'project' ? latinName(x?.project?.projectName || x?.subTitle, lang) : String(x?.[labelKey] || '').trim(); // ten toa: EN / JA khong dau
     if (!alias || !label) return null;
     const href = labelKey === 'project' && projectHref(lang, x) || merged(p.landing('ha-noi', alias));
-    return { label, alias, href, img: x.img || '', title: String(x.title || '').trim(), pid: Number(x.externalID) || 0 };
+    return { id: Number(x.id) || 0, label, alias, href, img: x.img || '', title: String(x.title || '').trim(), pid: Number(x.externalID) || 0 };
   };
   const raw = (key, labelKey) => ((h[key]?.length ? h[key] : f[key]) || []).map((x) => item(x, labelKey)).filter(Boolean);
   const list = (key, labelKey) => finalItems(raw(key, labelKey));

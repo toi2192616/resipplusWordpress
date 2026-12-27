@@ -11,7 +11,7 @@ import { index, districtName, projectPath } from '../apt-index.mjs';
 import { icon, num } from '../page-parts.mjs';
 import { latinName } from '../seo-auto.mjs';
 import { postsReady, postById } from '../post-list.mjs';
-import { searchBox, cleanQuery, findBuildings, findAreas, rowHtml, areaHtml, noneHtml, matchText } from '../search.mjs';
+import { searchBox, cleanQuery, lookup, rowHtml, areaHtml, noneHtml, matchText } from '../search.mjs';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'building-directory.json');
 let dirCache = null;
@@ -55,11 +55,11 @@ function newLine(lang) {
 /** Trang ket qua /buildings?q= (viec 36, 24/12/2026): moi toa khop ten hoac dia chi. noindex, follow; canonical ve trang danh sach khong co q. */
 async function results({ lang, q, total, crumbs }) {
   const t = tFor(lang), p = paths(lang);
-  const { rows, toks } = findBuildings(q), ar = await findAreas(lang, q);
-  const areaRows = ar.rows.map((a) => `<li>${areaHtml(lang, a)}</li>`).join(''), list = rows.map((r) => `<li>${rowHtml(lang, r, toks)}</li>`).join('');
+  const { rows, toks, kinds, areas, top } = await lookup(lang, q);
+  const areaRows = areas.map((a) => `<li>${areaHtml(lang, a)}</li>`).join(''), list = rows.map((r) => `<li>${rowHtml(lang, r, toks)}</li>`).join('');
   const quoted = lang === 'ja' ? `「${q}」` : `“${q}”`;
   const head = rows.length ? (lang === 'ja' ? `${quoted}に${matchText(lang, rows.length)}` : `${matchText(lang, rows.length)} ${quoted}`)
-    : ar.rows.length ? t(`Khu vực khớp ${quoted}`, `Areas matching ${quoted}`, `${quoted}に該当するエリア`) : t(`Kết quả cho ${quoted}`, `Results for ${quoted}`, `${quoted}の検索結果`);
+    : areas.length && !kinds.length ? t(`Khu vực khớp ${quoted}`, `Areas matching ${quoted}`, `${quoted}に該当するエリア`) : t(`Kết quả cho ${quoted}`, `Results for ${quoted}`, `${quoted}の検索結果`);
   const body = `<div class="paper ppage">
   <div class="wrap">
     <header class="phead">
@@ -69,7 +69,7 @@ async function results({ lang, q, total, crumbs }) {
     <form class="bdir__tools" action="${esc(p.buildings)}" method="get">${searchBox(lang, { q, cls: 'bdir__q' })}</form>
     <section class="rs" aria-labelledby="rs-h">
       <h2 class="rs__h" id="rs-h">${esc(head)}</h2>
-      ${list || areaRows ? `<ul class="rs__l">${ar.exact ? areaRows + list : list + areaRows}</ul>` : noneHtml(lang)}
+      ${list || areaRows ? `<ul class="rs__l">${top ? areaRows + list : list + areaRows}</ul>` : noneHtml(lang, q)}
       <p class="rs__m"><a href="${esc(p.buildings)}">${t(`Xem tất cả ${num(total, lang)} tòa nhà theo quận`, `See all ${num(total, lang)} buildings by district`, `エリア別に全${num(total, lang)}棟を見る`)}</a></p>
     </section>
   </div>

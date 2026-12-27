@@ -10,23 +10,26 @@ import { tFor, paths } from './i18n.mjs';
 import { asset } from './assets.mjs';
 import { index, projectPath, districtName } from './apt-index.mjs';
 import { latinName, addressFor } from './seo-auto.mjs';
-import { areaPlaces } from './area-links.mjs';
+import { areaPlaces, kindPlace } from './area-links.mjs';
+import { KINDS, AREA_ALIASES, kindFinder } from './search-words.mjs';
 import { districtHref } from './detail-parts.mjs';
 import { getNav } from './menu.mjs';
 import { icon, num } from './page-parts.mjs';
 
 export const MAX_Q = 80, MAX_ROWS = 8, MAX_AREAS = 2;
 // Ten cu / ten goi khac khach con go -> ma toa. Them dong moi o day: ma toa: ['ten', ...].
-const OLD_NAMES = { 1009: ['Eastin', 'モーベンピック', 'メーヴェンピック'], 21: ['Peace Green'], 80: ['Lotte Center', 'ロッテ センター ハノイ'] };
+const OLD_NAMES = { 1009: ['Eastin', 'モーベンピック', 'メーヴェンピック'], 21: ['Peace Green'], 80: ['Lotte Center', 'ロッテ センター ハノイ'], 15: ['チプトラ', 'シプトラ'],
+  1: ['ビンホームズ メトロポリス'], 35: ['ビンホームズ スカイレイク'], 11: ['ビンホームズ ガーデニア'], 88: ['ビンホームズ スマートシティ'] };
+const VINHOMES = [{ text: 'ビンホームズ', quiet: true }]; // moi toa co chu Vinhomes trong ten
 // Tu dung sau ten toa de chi thap / can: "metropolis m2", "metropolis tòa B", "lotte 1203".
 const UNIT_WORD = /\d|^(toa|thap|tower|block|can|phong|tang|unit|room|floor|[a-z])$/;
 // Tu chi loai duong / so nha, khach go hay khong deu duoc. "Quán Thánh", "An Dương", "Ngô Quyền" bo dau cung ra cac tu nay -> xem adjacent().
 const VI_NOUN = { so: 'số', ngo: 'ngõ', ngach: 'ngách', hem: 'hẻm', duong: 'đường', pho: 'phố', quan: 'quận', phuong: 'phường', khu: 'khu' };
 const NOISE = new Set([...Object.keys(VI_NOUN), ...'no alley lane street str st road rd district ward'.split(' ')]);
-const GENERIC = /(?<![\p{L}\p{N}])(chung cu|can ho|toa nha|cho thue|thue|apartments?|apt|building|for rent|rent|ha noi|hanoi)(?![\p{L}\p{N}])/gu;
+const GENERIC = /(?<![\p{L}\p{N}])(chung cu|can ho|toa nha|cho thue|thue|apartments?|apt|building|for rent|rent|ha noi|hanoi|アパート|賃貸|物件)(?![\p{L}\p{N}])/gu;
 
-/** Bo dau, chu thuong, d = đ, so / chu toan kho (tieng Nhat) -> thuong. */
-export const fold = (s) => String(s ?? '').normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[đĐ]/g, 'd').toLowerCase();
+/** Bo dau, chu thuong, d = đ, so / chu toan kho (tieng Nhat) -> thuong; ヴィ = ビ, ヴェ = ベ... */
+export const fold = (s) => String(s ?? '').normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[đĐ]/g, 'd').replace(/ヴ([ァィェォ])/g, (_, v) => 'バビベボ'['ァィェォ'.indexOf(v)]).toLowerCase();
 const words = (s) => fold(s).match(/[\p{L}\p{N}\p{M}]+/gu) || [];
 /** Tu khach go; noise = tu chi loai duong. Go co dau thi phai dung dau ("quán" khong phai "quận"); tu tieng Viet dung cuoi thi giu ("an duong"). */
 const tokens = (q) => (String(q ?? '').normalize('NFKC').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) || []).slice(0, 12)
@@ -74,7 +77,7 @@ function buildings() {
     if (!b) {
       const name = String(x.project || '').replace(/\s+/g, ' ').trim(), addr = String(x.addr || '').trim(), nw = words(name);
       const alt = others().get(x.pid) || []; // ten chu Nhat trong Admin truoc, roi ten cu, cuoi cung la ten khop im lang
-      const aka = [...alt.filter((a) => !a.quiet), ...(OLD_NAMES[x.pid] || []).map((text) => ({ text })), ...alt.filter((a) => a.quiet)].map((a) => ({ ...a, w: words(a.text) })).filter((a) => a.w.join(' ') !== nw.join(' '));
+      const aka = [...alt.filter((a) => !a.quiet), ...(OLD_NAMES[x.pid] || []).map((text) => ({ text })), ...alt.filter((a) => a.quiet), ...(/^vinhomes?$/.test(nw[0]) ? VINHOMES : [])].map((a) => ({ ...a, w: words(a.text) })).filter((a) => a.w.join(' ') !== nw.join(' '));
       by.set(x.pid, b = { x, name, addr, aka, nw, aw: words(addr), as: addr.split(',').map(words), n: 0, min: 0 });
     }
     b.n++; if (x.price && (!b.min || x.price < b.min)) b.min = x.price;
@@ -140,27 +143,59 @@ export function findBuildings(q, list = buildings() || []) {
 const AREA_FILLER = new Set([...NOISE, 'area', 'near', 'gan']);
 const trimJa = (w) => w.replace(/(区|エリア)$/, '');
 const core = (list) => list.filter((w) => !AREA_FILLER.has(w)).map(trimJa);
+const flatOf = (s) => words(s).join(''), areaAlias = (key) => (AREA_ALIASES[key] || []).map(flatOf);
 async function areas(lang) {
   const s = index();
   if (!s) return [];
   const nav = await getNav(lang), d = new Map();
   for (const x of s.items) if (x.dslug) { const o = d.get(x.dslug); if (o) o.n++; else d.set(x.dslug, { slug: x.dslug, dname: x.dname, n: 1 }); }
-  const out = [...d.values()].map((o) => ({ name: districtName(o.slug, lang, o.dname), n: o.n, href: districtHref(lang, nav, o.slug), names: ['vi', 'en', 'ja'].map((l) => districtName(o.slug, l, o.dname)) }));
-  return out.concat(areaPlaces(lang).map((a) => ({ name: a.name, n: a.n, href: a.href, names: a.names })));
+  const out = [...d.values()].map((o) => ({ name: districtName(o.slug, lang, o.dname), n: o.n, href: districtHref(lang, nav, o.slug), names: ['vi', 'en', 'ja'].map((l) => districtName(o.slug, l, o.dname)), alias: areaAlias(o.slug) }));
+  return out.concat(areaPlaces(lang).map((a) => ({ name: a.name, n: a.n, href: a.href, names: a.names, alias: areaAlias(a.id) })));
 }
 /** Toi da 2 quan / khu khop ten; exact = khach go dung ten quan / khu (khi do xep tren toa nha). */
 export async function findAreas(lang, q) {
   const toks = words(tokens(q).filter((x) => !x.noise).map((x) => x.k).join(' ').replace(GENERIC, ' ')).map(trimJa);
   if (!toks.length || toks.every((k) => /^\d/.test(k)) || toks.join('').length < 2) return { rows: [], exact: false };
   const same = (list) => list.length === toks.length && [...list].sort().join(' ') === [...toks].sort().join(' ');
-  const rows = [];
+  const rows = [], flat = toks.join('');
   for (const a of await areas(lang)) {
     const sets = a.names.map((x) => core(words(x)));
-    if (sets.some((w) => all(toks, w))) rows.push({ ...a, exact: sets.some(same) });
+    if (sets.some((w) => all(toks, w)) || (flat.length > 2 && a.alias.some((w) => w.startsWith(flat)))) rows.push({ ...a, exact: sets.some(same) || a.alias.includes(flat) });
   }
+  if (!rows.length && /ハノイ./.test(flat)) return findAreas(lang, flat.replace(/ハノイの?/, '')); // "ハノイ旧市街"
   rows.sort((a, b) => b.exact - a.exact || b.n - a.n);
   return { rows: rows.slice(0, MAX_AREAS), exact: !!rows[0]?.exact };
 }
+
+// ---------- Loai nha, so phong ngu, tien ich (src/search-words.mjs)
+const kindsIn = kindFinder(fold);
+/** Ket qua cho ca o goi y va trang /buildings?q=: toa nha + toi da 2 dong dan (loai nha dung truoc, roi quan / khu). top = cac dong dan nam tren toa nha. */
+export async function lookup(lang, q) {
+  const text = words(q).join(' '), nav = await getNav(lang), { ids, rest } = kindsIn.find(text);
+  const pages = (list) => list.map((id) => kindPlace(lang, id, nav, KINDS.find((k) => k.id === id).label)).filter(Boolean);
+  let ar = await findAreas(lang, q), kinds = pages(ids);
+  // "căn hộ dịch vụ", "căn hộ 2 phòng ngủ ba đình": bo "căn hộ" truoc khi tim ten, neu khong "can ho" khop nham "Lakeside House (Doi Can)".
+  let { rows, toks } = findBuildings(kinds.length ? q.normalize('NFC').replace(/(?<![\p{L}\p{N}])c[aă]n h[oộ](?![\p{L}\p{N}])/giu, ' ') : q);
+  const typed = words(q), isName = rows.some((r) => r.b.nw.join(' ') === text || (r.aka && words(r.aka).join(' ') === text));
+  if (isName) kinds = []; // go dung ten mot toa: "Lake View Building", "LA Service Apartment"
+  else if (kinds.length && rest) { // "2 bedroom ba dinh", "西湖 サービスアパート"
+    const named = rows.length > 0, sub = /^[a-z0-9]{1,2}$/.test(rest) ? { rows: [] } : await findAreas(lang, rest);
+    if (sub.rows.length) ar = sub;
+    if (!named && /\p{L}{2}/u.test(rest)) ({ rows, toks } = findBuildings(rest));
+    if (named && !sub.rows.length) kinds = []; // ten mot toa co san chu do: "Rose Serviced Apt"
+  } else if (kinds.length) { // chi go loai nha: chi giu toa co chu do trong TEN ("giá rẻ" khong ra "Lotte The REsidence", "chung cư" khong ra ca 570 toa)
+    rows = rows.filter((r) => { const w = [...r.b.nw, ...words(r.aka)]; return typed.some((k) => w.includes(k)) || w.join('').includes(typed.join('')); });
+  }
+  if (!rows.length && !ar.rows.length && !kinds.length) kinds = pages(kindsIn.starts(text));
+  kinds = kinds.slice(0, ar.rows.length ? 1 : MAX_AREAS);
+  return { rows, toks, kinds, areas: [...kinds, ...ar.rows].slice(0, MAX_AREAS), top: kinds.length > 0 || ar.exact };
+}
+/** Dung ten mot toa co trong danh ba nhung khong con can nao trong chi muc. */
+function fullyLet(q) {
+  const bare = (s) => words(fold(s).replace(GENERIC, ' ')).join(''), k = bare(q), live = new Set((buildings() || []).map((b) => b.x.pid));
+  return k.length > 3 && [...others()].some(([id, names]) => !live.has(id) && names.some((a) => bare(a.text) === k));
+}
+export const areaLabel = (lang, { kinds, areas: list }) => { const t = tFor(lang); return !kinds.length ? t('Khu vực', 'Areas', 'エリア') : kinds.length === list.length ? t('Loại căn', 'Apartment types', '物件タイプ') : t('Loại căn và khu vực', 'Types and areas', '物件タイプ・エリア'); };
 
 // ---------- Hien thi
 /** "Số 6 Ngõ 5, Tây Hồ, Tây Hồ, Hà Nội" -> "6 Ngõ 5, Tây Hồ". Ban Anh / Nhat bo dau nhu cac cho khac tren web. */
@@ -190,9 +225,12 @@ export function rowHtml(lang, { b, aka }, toks, id) {
   return `<a class="qf__o" href="${esc(href)}"${opt(id)}><span class="qf__n">${mark(latinName(b.name, lang), toks)}${aka ? ` <small>(${mark(aka, toks)})</small>` : ''}</span><span class="qf__p num">${b.min ? `${t('từ ', 'from ', '')}${usd(b.min)}${lang === 'ja' ? '〜' : ''}` : ''}</span><span class="qf__a">${mark(shortAddress(lang, b.addr), toks)}</span><span class="qf__c num">${homesText(lang, b.n)}</span></a>`;
 }
 export const areaHtml = (lang, a, id) => `<a class="qf__o qf__o--d" href="${esc(a.href)}"${opt(id)}>${icon.pin}<span class="qf__n">${esc(a.name)}</span><span class="qf__c num">${a.n ? homesText(lang, a.n) : ''}</span></a>`;
-export const noneHtml = (lang) => {
+/** Khong thay: khach co the chi go khac chu nen khong noi la "khong con can"; cau do chi dung khi go dung ten mot toa da het can (viec 55). */
+const noneText = (lang, q) => (fullyLet(q) ? tFor(lang)('Chưa có căn trống ở tòa hoặc địa chỉ này', 'No homes are available at this building or address yet', 'この建物・住所には現在空室がございません')
+  : tFor(lang)('Không tìm thấy tòa nhà hoặc địa chỉ này', 'We could not find that building or address', '該当する建物・住所が見つかりませんでした'));
+export const noneHtml = (lang, q) => {
   const t = tFor(lang);
-  return `<div class="qf__none"><p>${t('Chưa có căn trống ở tòa hoặc địa chỉ này', 'No homes are available at this building or address yet', 'この建物・住所には現在空室がございません')}</p><small>${t('Để lại nhu cầu, tư vấn viên sẽ tìm giúp và báo lại cho bạn.', 'Tell us what you need and a consultant will look for you.', 'ご希望をお知らせいただければ、担当者がお探しいたします。')}</small><a class="btn btn--gold" href="${esc(paths(lang).contact)}#request">${t('Nhờ tìm giúp', 'Ask us to look', '物件探しを相談する')}</a></div>`;
+  return `<div class="qf__none"><p>${noneText(lang, q)}</p><small>${t('Để lại nhu cầu, tư vấn viên sẽ tìm giúp và báo lại cho bạn.', 'Tell us what you need and a consultant will look for you.', 'ご希望をお知らせいただければ、担当者がお探しいたします。')}</small><a class="btn btn--gold" href="${esc(paths(lang).contact)}#request">${t('Nhờ tìm giúp', 'Ask us to look', '物件探しを相談する')}</a></div>`;
 };
 export const listHref = (lang, q) => `${paths(lang).buildings}?q=${encodeURIComponent(q)}`;
 export const matchText = (lang, n) => tFor(lang)(`${num(n, lang)} tòa nhà khớp`, `${num(n, lang)} ${n === 1 ? 'building matches' : 'buildings match'}`, `${num(n, lang)}棟が該当`);
@@ -200,19 +238,19 @@ export const matchText = (lang, n) => tFor(lang)(`${num(n, lang)} tòa nhà kh�
 /** /api/search: HTML cac dong goi y (toi da 8 dong: khu vuc toi da 2, con lai la toa nha). */
 export async function suggest({ url, lang }) {
   const t = tFor(lang), q = cleanQuery(url.searchParams.get('q'));
-  if (Array.from(q).length < 2 || !words(q).length) return { json: { html: '', say: '', n: 0 }, cache: 300 };
+  if ((Array.from(q).length < 2 && q !== '湖') || !words(q).length) return { json: { html: '', say: '', n: 0 }, cache: 300 };
   if (!buildings()) return { json: { html: '', say: '', n: 0, pending: true } }; // chua co chi muc: khong noi la "khong co"
-  const { rows, toks } = findBuildings(q), ar = await findAreas(lang, q);
-  if (!rows.length && !ar.rows.length) return { json: { html: noneHtml(lang), say: t('Chưa có căn trống ở tòa hoặc địa chỉ này', 'No homes are available at this building or address yet', '該当する空室はございません'), n: 0 }, cache: 300 };
+  const hit = await lookup(lang, q), { rows, toks, areas: ar } = hit;
+  if (!rows.length && !ar.length) return { json: { html: noneHtml(lang, q), say: noneText(lang, q), n: 0 }, cache: 300 };
   let id = 0;
-  const top = rows.slice(0, MAX_ROWS - ar.rows.length);
+  const top = rows.slice(0, MAX_ROWS - ar.length);
   const group = (key, label, html, head) => (html ? `<div role="group" aria-labelledby="qf-${key}"><div class="qf__g${head ? '' : ' sr'}" id="qf-${key}">${label}</div>${html}</div>` : '');
-  const both = ar.rows.length > 0 && top.length > 0;
-  const A = () => group('ga', t('Khu vực', 'Areas', 'エリア'), ar.rows.map((a) => areaHtml(lang, a, id++)).join(''), true);
+  const both = ar.length > 0 && top.length > 0;
+  const A = () => group('ga', areaLabel(lang, hit), ar.map((a) => areaHtml(lang, a, id++)).join(''), true);
   const B = () => group('gb', t('Tòa nhà', 'Buildings', '建物'), top.map((r) => rowHtml(lang, r, toks, id++)).join(''), both);
-  const body = ar.exact ? A() + B() : B() + A();
+  const body = hit.top ? A() + B() : B() + A();
   const more = rows.length > top.length ? `<a class="qf__all" href="${esc(listHref(lang, q))}"${opt(id++)}>${esc(t(`Xem tất cả ${num(rows.length, lang)} tòa khớp “${q}”`, `See all ${num(rows.length, lang)} buildings matching “${q}”`, `「${q}」に該当する${num(rows.length, lang)}棟をすべて見る`))}</a>` : '';
-  return { json: { html: `<div role="listbox" id="qf-lb" aria-label="${t('Gợi ý', 'Suggestions', '候補')}">${body}${more}</div>`, say: rows.length ? matchText(lang, rows.length) : `${t('Khu vực', 'Areas', 'エリア')}: ${ar.rows.map((a) => a.name).join(', ')}`, n: rows.length }, cache: 300 };
+  return { json: { html: `<div role="listbox" id="qf-lb" aria-label="${t('Gợi ý', 'Suggestions', '候補')}">${body}${more}</div>`, say: rows.length ? matchText(lang, rows.length) : `${areaLabel(lang, hit)}: ${ar.map((a) => a.name).join(', ')}`, n: rows.length }, cache: 300 };
 }
 
 /** O tim. Chay duoc khi tat JS: form GET gui q sang trang danh sach toa nha (trang tim can nhan q thi chuyen sang do). Script va CSS goi y chi tai khi bam vao o. */
