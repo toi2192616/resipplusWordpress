@@ -23,8 +23,9 @@ const MED = [1, 2, 7], has = (re, name) => re.test(String(name || '').normalize(
 const VET_RE = /veterinar|(?<!\p{L})pet(?:s|care)?(?!\p{L})|thú y|phòng khám thú|動物病院|獣医|ペット/iu;
 const FLOWER = /flower market|chợ hoa(?!\p{L})|花市場/iu;
 const DENTAL = /dental|dentist|nha khoa|răng|歯科|デンタル/i, GENERAL = /medical|đa khoa|メディカル|総合(?!歯科)/i; // "Sakura Medical & Dental Clinic" la phong kham da khoa
-/** Loai de hien thi: noi kham thu y ghi loai y te -> VET, con lai giu loai cua Admin. */
-export const realType = (type, name) => (MED.includes(Number(type)) && has(VET_RE, name) ? VET : Number(type));
+const MAXVALU = /max\s*valu|マックス\s*バリュ/i; // sieu thi AEON MaxValu (ma 453-468) Admin ghi loai 13 (Cho); Admin doi thanh 12 thi quy tac nay khong con viec gi
+/** Loai de hien thi: noi kham thu y ghi loai y te -> VET; AEON MaxValu ghi loai cho -> sieu thi; con lai giu loai cua Admin. */
+export const realType = (type, name) => (MED.includes(Number(type)) && has(VET_RE, name) ? VET : Number(type) === 13 && has(MAXVALU, name) ? 12 : Number(type));
 const nameOf = (x) => x.raw || x.name; // raw: ten Admin con dau tieng Viet (ban EN / JA hien ten bo dau: "Cho Hoa Binh" khong phai cho hoa)
 const isDental = (x) => x.type === 7 || ([1, 2].includes(x.type) && has(DENTAL, nameOf(x)) && !has(GENERAL, nameOf(x)));
 const closest = (list, ok) => list.filter(ok).sort((a, b) => a.km - b.km)[0];

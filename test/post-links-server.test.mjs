@@ -49,6 +49,8 @@ test('dia diem -> bai: ma trong bang thang loai; nha hang ngoai bang xet ten; te
   const of = (type, name = 'X', id = 99999) => placePostId({ id, type, name });
   assert.deepEqual([1, 2, 7, 8, 16, 12, 13].map((t) => of(t)), [283, 283, 283, 235, 66, 227, 227]);
   for (const t of [5, 9, 10, 11, 14, 15, 17, 18, 19, 50, 51, 0, 77]) assert.equal(of(t, 'Sushi Nhật Bản'), 0, `${t}`);
+  for (const n of ['Happy Pet Clinic', 'Bệnh viện thú y', '動物病院']) assert.equal(of(1, n), 0, n); // thu y them sau nay: khong dan sang bai phong kham (79, 81, 82 da gan rieng bai 113)
+  assert.equal(of(13, 'AEON MaxValu'), 227);
   assert.equal(placePostId({ id: 99999, typeDisp: '8.Quán cafe', name: 'X' }), 235); // thieu type: doc so trong typeDisp
   for (const n of ['Nhà hàng Nhật Bản Hoa', 'Quán nhật', 'Japanese Dining', '日本料理 花', 'Sushi Ko', 'らーめん居酒屋', 'Soba An']) assert.equal(of(3, n), 229, n);
   for (const n of ['Nhà hàng Hàn Quốc Seoul', 'Korean BBQ', '韓国料理']) assert.equal(of(4, n), 230, n);

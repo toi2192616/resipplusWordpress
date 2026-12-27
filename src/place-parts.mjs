@@ -3,15 +3,15 @@
 import { haversine } from './util.mjs';
 import { groupByBuilding } from './apt-index.mjs';
 import { latinName, normTitle } from './seo-auto.mjs';
-import { PLACE_TYPES, VET, realType } from './place-types.mjs';
+import { PLACE_TYPES, realType } from './place-types.mjs';
 
 // Loai dia diem: API tra typeDisp TIENG VIET ("7.Nha khoa") o ca 3 ngon ngu -> dich theo so. Du 21 loai cua backend (SpecialLocationType).
 // Bang loai dung chung voi khoi "Quanh toa nha": src/place-types.mjs.
 /** Nhan loai hinh theo ngon ngu. Loai la tren trang EN / JA -> '' (khong de lot tieng Viet). */
 export function placeType(d, lang) {
   const raw = String(d?.typeDisp || '').trim();
-  const type = realType(d?.type || /^\d+/.exec(raw)?.[0], d?.name);
-  if (lang === 'vi' && type !== VET) return raw.replace(/^\d+\s*[.\-):]\s*/, '');
+  const own = Number(d?.type || /^\d+/.exec(raw)?.[0]), type = realType(own, d?.name);
+  if (lang === 'vi' && (type === own || !type)) return raw.replace(/^\d+\s*[.\-):]\s*/, '');
   return PLACE_TYPES[type]?.[{ vi: 0, en: 1, ja: 2 }[lang]] || '';
 }
 

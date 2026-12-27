@@ -86,6 +86,39 @@ test('cau hoi thuong gap cua toa nha chon cung dia diem voi dong noi bat', () =>
   }
 });
 
+// Admin ghi 16 sieu thi AEON MaxValu (ma 453-468) la loai 13 (Cho)
+const MAXVALU = ['AEON MaxValu The Five', 'AEON Max Valu', 'aeon maxvalu', 'AEON MAX  VALU Kosmo', 'イオンマックスバリュ', 'マックス バリュ'];
+test('AEON MaxValu ghi loai cho: tinh la sieu thi o dong noi bat, danh sach nhom, cau hoi, nhan trang dia diem; Admin doi thanh loai 12 van ra nhu vay', () => {
+  for (const [i, l] of LANGS.entries()) for (const type of [13, 12]) {
+    for (const n of MAXVALU) {
+      assert.equal(realType(type, n), 12, n); assert.equal(realType(String(type), n), 12, n);
+      for (const d of [{ type, name: n }, { type, typeDisp: type === 13 ? '13.Chợ' : '12.Siêu thị', name: n }, { typeDisp: type === 13 ? '13.Chợ' : '12.Siêu thị', name: n }]) if (d.typeDisp || l !== 'vi') assert.equal(placeType(d, l), FACILITY[12][i], `${l} ${type} ${n}`);
+    }
+    // gan hon sieu thi khac thi duoc chon; cho gan hon khong thang sieu thi
+    const spots = [spot(13, HOM, 1), spot(type, MAXVALU[0], 2), spot(12, 'Home Food', 5)];
+    assert.deepEqual(keys(l, spots), [[SUPER[i], MAXVALU[0]]], `${l} ${type}`);
+    assert.deepEqual(groups(l, spots), { [FACILITY[12][i]]: ['shop', MAXVALU[0], 'Home Food'], [FACILITY[13][i]]: ['shop', HOM[i]] }, `${l} ${type}`);
+    const f = buildingFaq(l, { name: 'Toa', near: list(l, spots) })[0]; assert.ok(f.text.includes(MAXVALU[0]) && !f.text.includes(HOM[i]) && f.q.toLowerCase().includes(FACILITY[12][i].toLowerCase()), f.text);
+  }
+  // cho that va loai khac khong doi
+  for (const [t, n] of [[13, 'Chợ Hôm'], [13, 'Maximark'], [13, 'Value Market'], [3, 'MaxValu Food Court'], [5, 'MaxValu']]) assert.equal(realType(t, n), t, n);
+  assert.equal(placeType({ type: 13, typeDisp: '13.Chợ', name: 'Chợ Hôm' }, 'vi'), 'Chợ');
+});
+
+test('trang dia diem AEON MaxValu: nhan va mo ta tu sinh la sieu thi, khong con chu cho', async () => {
+  const detail = { id: 465, type: 13, typeDisp: '13.Chợ', name: 'AEON MaxValu The Five', address: '343 Doi Can', description: '', photoList: [], locationLat: 21.06, locationLng: 105.82 };
+  const site = await testSite((q, s) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify({ result: /EasyLiving\/_Detail/.test(q.url) ? { detail, otherList: [] } : [] })); });
+  try {
+    await site.start();
+    for (const [i, l] of LANGS.entries()) {
+      const { status, body } = await site.get(`/${l}/easy-living/465`), main = /<main[\s\S]*<\/main>/.exec(body)[0];
+      assert.equal(status, 200); assert.ok(main.includes(FACILITY[12][i]), l);
+      assert.ok(/<meta name="description" content="([^"]*)"/.exec(body)[1].startsWith(FACILITY[12][i]), l);
+      assert.doesNotMatch(main, />\s*(?:Chợ|Market|市場)\s*[<·]/u, l);
+    }
+  } finally { await site.close(); }
+});
+
 test('danh sach rong hoac thieu loai: khong co dong nao', () => {
   assert.equal(nearestShop([]), undefined); assert.equal(nearestCare([]), undefined);
   assert.equal(nearestCare(list('en', [spot(3, 'Pho Thin', 1)])), undefined);

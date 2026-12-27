@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { esc } from './util.mjs';
 import { postById } from './post-list.mjs';
 import { icon } from './page-parts.mjs';
+import { realType } from './place-types.mjs';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'place-posts.json');
 /** Tep -> Map(id dia diem -> id bai, 0 = khong dan); thieu tep hoac hong thi rong, chi con quy tac theo loai va ten. */
@@ -25,7 +26,7 @@ const KOREA = /hàn quốc|korea|韓国/iu;
 export function placePostId(d, places = PLACES) {
   const own = places.get(Number(d?.id));
   if (own !== undefined) return own;
-  const type = Number(d?.type) || Number(/^\s*\d+/.exec(d?.typeDisp || '')?.[0]) || 0;
+  const type = realType(Number(d?.type) || Number(/^\s*\d+/.exec(d?.typeDisp || '')?.[0]) || 0, d?.name); // thu y: khong dan sang bai phong kham
   if (!FOOD.has(type)) return BY_TYPE[type] || 0;
   const name = String(d?.name || '').normalize('NFC'), jp = JAPAN.test(name), kr = KOREA.test(name);
   return jp === kr ? 0 : jp ? 229 : 230;
