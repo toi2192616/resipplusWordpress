@@ -47,6 +47,9 @@ function bedMix(units) {
 const bedName = (b, lang) => (b ? tFor(lang)(`${b} phòng ngủ`, `${b} bedroom${b > 1 ? 's' : ''}`, `${b}ベッドルーム`) : tFor(lang)('Studio', 'Studio', 'スタジオ'));
 const homes = (n, lang) => tFor(lang)(`${num(n, lang)} căn`, `${num(n, lang)} home${n === 1 ? '' : 's'}`, `${num(n, lang)}室`);
 
+/** Mao tu truoc "N-minute walk": so doc bat dau bang nguyen am (8, 11, 18, 80-89) -> "an". */
+const article = (n) => (/^(?:8\d*|11|18)$/.test(String(n)) ? 'an' : 'a');
+
 /** Khoang cach chim bay: "khoảng 350 m" / "about 1.2 km" / "約350m" + phut di bo (80 m/phut, chim bay x 1.25 - giong walkText). */
 function distance(km, lang) {
   const t = tFor(lang);
@@ -56,8 +59,24 @@ function distance(km, lang) {
   const w = walk <= 25;
   return {
     d: lang === 'ja' ? `約${d.replace(' ', '')}` : t(`khoảng ${d}`, `about ${d}`, ''),
-    note: lang === 'ja' ? (w ? `（直線距離、徒歩約${walk}分）` : '（直線距離）') : t(w ? ` (đường chim bay, khoảng ${walk} phút đi bộ)` : ' (đường chim bay)', w ? ` (straight-line distance, about a ${walk}-minute walk)` : ' (straight-line distance)', ''),
+    note: lang === 'ja' ? (w ? `（直線距離、徒歩約${walk}分）` : '（直線距離）') : t(w ? ` (đường chim bay, khoảng ${walk} phút đi bộ)` : ' (đường chim bay)', w ? ` (straight-line distance, about ${article(walk)} ${walk}-minute walk)` : ' (straight-line distance)', ''),
   };
+}
+
+// Viec 58 (27/12/2026): ten dich vu + gia tri trong cau tra loi, chi MOT cap ngoac. Bang dich vu tren trang (servicesHtml) khong doi.
+//  - gia tri co ngoac ben trong ("Japanese TV (76 channels)", ban Nhat co khi thieu dau dong) -> noi bang dau phay;
+//  - ten da ket thuc bang ngoac ("Management Service (by Property Plus)") -> gop gia tri vao cap ngoac do;
+//  - gia tri chi la so, khong don vi ("Mineral Water Bottle": 2) -> chi ghi ten.
+const BARE_NUMBER = /^[\d\s.,~-]+$/;
+function serviceText({ name, value }, lang) {
+  const sep = lang === 'ja' ? '、' : ', ', wrap = (head, s) => (lang === 'ja' ? `${head}（${s}）` : `${head} (${s})`);
+  if (!value || svcFlag(value) || BARE_NUMBER.test(value.normalize('NFKC').replace(/[–〜]/g, '~'))) return name;
+  const flat = value.split(/[()（）]/).map((x) => x.replace(/^[\s,、]+|[\s,、]+$/g, '')).filter(Boolean).join(sep);
+  if (!flat) return name;
+  const m = /^(.*\S)\s*[(（]([^()（）]+)[)）]?$/.exec(name);
+  if (!m) return wrap(name, flat);
+  const tail = lang === 'en' ? flat.replace(/^speaks?\s+/i, '').replace(/\s*&\s*/g, ' and ') : flat; // "by Property Plus, English and Japanese"
+  return wrap(m[1], [m[2].trim(), tail].join(sep));
 }
 
 /** Cau hoi tu sinh cho 1 toa. data: { name, units[{price,priceTo,area,beds}], included[], near[] (models.nearby) }. */
@@ -101,7 +120,7 @@ export function buildingFaq(lang, { name, units = [], included = [], near = [] }
   const inc = serviceItems(lang, included).filter((s) => s.name);
   if (inc.length) {
     const MAX = 10;
-    const parts = inc.slice(0, MAX).map((s) => (s.value && !svcFlag(s.value) ? (lang === 'ja' ? `${s.name}（${s.value}）` : `${s.name} (${s.value})`) : s.name));
+    const parts = inc.slice(0, MAX).map((s) => serviceText(s, lang));
     const more = inc.length - parts.length;
     const list = lang === 'ja' ? parts.join('、') + (more > 0 ? `ほか${more}項目` : '') : parts.join(', ') + (more > 0 ? t(` và ${more} dịch vụ khác`, ` and ${more} more`, '') : '');
     out.push(item('services', t(`Giá thuê tại ${name} đã gồm những dịch vụ nào?`, `What does the rent at ${name} include?`, `${name}の賃料には何が含まれていますか？`),
