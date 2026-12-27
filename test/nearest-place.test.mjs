@@ -1,0 +1,103 @@
+// Viec 57 (27/12/2026): ba dong "gan nhat" cua khoi "Quanh toa nha" chon dung loai dia diem; thu y khong mang nhan Benh vien. Khong goi Admin.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { nearby } from '../src/models.mjs';
+import { nearbyHtml } from '../src/detail-parts.mjs';
+import { buildingFaq } from '../src/faq.mjs';
+import { placeType } from '../src/place-parts.mjs';
+import { FACILITY, VET, realType, nearestShop, nearestCare } from '../src/place-types.mjs';
+import { testSite } from '../tools/test-site.mjs';
+
+const LANGS = ['vi', 'en', 'ja'], ME = { lat: 21.06, lng: 105.82, name: 'Toa' };
+let id = 0;
+/** step: so buoc di xa toa (moi buoc ~110 m). name: mot ten, hoac [vi, en, ja]. */
+const spot = (type, name, step) => ({ id: ++id, type, name, step });
+const list = (l, spots) => nearby(spots.map((s) => ({ ...s, name: Array.isArray(s.name) ? s.name[LANGS.indexOf(l)] : s.name, locationLat: ME.lat + s.step * 0.001, locationLng: ME.lng })), ME.lat, ME.lng, l);
+const html = (l, spots) => nearbyHtml(l, list(l, spots), ME);
+/** Cac dong noi bat: [[nhan, ten]]; nut phai tro dung dia diem trong du lieu ban do. */
+const plain = (s) => s.replace(/&amp;/g, '&');
+const keys = (l, spots) => {
+  const h = html(l, spots), near = JSON.parse(/id="near-data">([\s\S]*?)<\/script>/.exec(h)[1]).near;
+  return [...h.matchAll(/<span class="near__k">(.*?)<\/span><button type="button" class="near__kn" data-near="(\d+)">(.*?)<\/button>/g)].map(([, k, i, n]) => { assert.equal(near[i].n, plain(n)); return [k, plain(n)]; });
+};
+/** Danh sach theo nhom: { nhan: [cham mau, ten...] }. */
+const groups = (l, spots) => Object.fromEntries([...html(l, spots).matchAll(/<div class="near__g"><h3><span class="near__dot near__dot--(\w+)"><\/span>(.*?)<\/h3>([\s\S]*?)<\/ul>/g)].map(([, dot, k, ul]) => [k, [dot, ...[...ul.matchAll(/<button[^>]*><span>(.*?)<\/span>/g)].map((m) => plain(m[1]))]]));
+
+const SUPER = ['Siêu thị gần nhất', 'Nearest supermarket', '最寄りのスーパー'], MARKET = ['Chợ gần nhất', 'Nearest market', '最寄りの市場'];
+const CARE = ['Cơ sở y tế gần nhất', 'Nearest clinic or hospital', '最寄りの医療機関'], DENTIST = ['Nha khoa gần nhất', 'Nearest dental clinic', '最寄りの歯科クリニック'];
+const HOM = ['Chợ Hôm', 'Hom market', 'Hom市場'], FLOWERS = ['Chợ hoa Quảng Bá', 'Quang Ba flower market', 'クアンバ花市場'];
+const VETS = [['Asvelis Veterinary Hospital', 'Asvelis Veterinary Hospital', 'Asvelis Veterinary病院'], ['Phòng Khám Thú Gaia', 'Gaia Pets Clinic & Resort', 'Gaia Pets クリニック＆リゾート'], ['Bệnh viện thú y Hà Nội', 'Happy Pet Clinic', 'ハッピーペットクリニック'], ['Thú y Tây Hồ', 'Hanoi veterinarian', 'ハノイ動物病院']];
+
+test('sieu thi: xa hon cho van chon sieu thi; chi co cho thi doi nhan; chi co cho hoa thi khong hien dong, van con trong danh sach', () => {
+  for (const [i, l] of LANGS.entries()) {
+    assert.deepEqual(keys(l, [spot(13, HOM, 1), spot(12, 'Home Food', 5)]), [[SUPER[i], 'Home Food']], l);
+    assert.deepEqual(keys(l, [spot(13, FLOWERS, 1), spot(13, HOM, 3)]), [[MARKET[i], HOM[i]]], l);
+    assert.deepEqual(keys(l, [spot(13, FLOWERS, 1)]), [], l);
+    assert.deepEqual(groups(l, [spot(13, FLOWERS, 1)]), { [FACILITY[13][i]]: ['shop', FLOWERS[i]] }, l);
+  }
+  // ten Admin chua dich: ban Anh, Nhat hien ten bo dau, van phan biet cho hoa voi cho Hoa Binh
+  for (const l of ['en', 'ja']) assert.deepEqual(keys(l, [spot(13, 'Chợ hoa Quảng Bá', 1), spot(13, 'Chợ Hòa Bình', 2)]).map((x) => x[1]), ['Cho Hoa Binh'], l);
+});
+
+test('y te: bo qua thu y va nha khoa du gan hon; chi co nha khoa thi doi nhan; chi co thu y thi khong hien dong', () => {
+  for (const [i, l] of LANGS.entries()) {
+    for (const vet of VETS) assert.deepEqual(keys(l, [spot(1, vet, 1), spot(2, 'Raffles Medical', 4)]), [[CARE[i], 'Raffles Medical']], `${l} ${vet[i]}`);
+    assert.deepEqual(keys(l, VETS.map((v, k) => spot(1, v, k + 1))), [], l);
+    // Admin xep nha khoa vao loai 7, hoac nham vao loai 1, 2
+    for (const type of [7, 2, 1]) {
+      const dental = spot(type, ['Nha khoa Westcoast', 'Westcoast Dental Clinic', 'ウェストコーストデンタルクリニック'], 1);
+      assert.deepEqual(keys(l, [dental, spot(1, 'Raffles Medical', 2)]), [[CARE[i], 'Raffles Medical']], `${l} ${type}`);
+      assert.deepEqual(keys(l, [dental]), [[DENTIST[i], dental.name[i]]], `${l} ${type}`);
+    }
+    // phong kham da khoa co ca khoa rang van la phong kham
+    const both = ['Phòng khám đa khoa và nha khoa Sakura', 'Sakura Medical & Dental Clinic', 'さくら総合診療・歯科クリニック'];
+    assert.deepEqual(keys(l, [spot(2, both, 1), spot(1, 'Raffles Medical', 2)]), [[CARE[i], both[i]]], l);
+    assert.deepEqual(keys(l, [spot(2, 'さくら総合歯科', 1)]), [[DENTIST[i], 'さくら総合歯科']], l); // 総合歯科 = nha khoa tong quat
+  }
+});
+
+test('thu y: nhom rieng, mau Dich vu khac, xep cuoi; benh vien that giu nhan; trang dia diem dung cung nhan', () => {
+  assert.deepEqual(FACILITY[VET], ['Thú y', 'Veterinary clinic', '動物病院']);
+  for (const [i, l] of LANGS.entries()) {
+    const g = groups(l, [spot(1, VETS[0], 1), spot(1, 'Vinmec', 2), spot(5, 'Van Phuc Piano', 3), spot(2, VETS[1], 4)]);
+    assert.deepEqual(Object.keys(g), [FACILITY[1][i], FACILITY[5][i], FACILITY[VET][i]], l);
+    assert.deepEqual(g[FACILITY[1][i]], ['med', 'Vinmec'], l);
+    assert.deepEqual(g[FACILITY[VET][i]], ['svc', VETS[0][i], VETS[1][i]], l);
+    for (const vet of VETS) assert.equal(placeType({ type: 1, typeDisp: '1.Bệnh viện', name: vet[i] }, l), FACILITY[VET][i], vet[i]);
+    assert.equal(placeType({ typeDisp: '1.Bệnh viện', name: VETS[0][i] }, l), FACILITY[VET][i]);
+    assert.equal(placeType({ type: 1, typeDisp: '1.Bệnh viện', name: 'Vinmec' }, l), FACILITY[1][i]);
+  }
+  // chi xet ten o loai y te; "pet" phai la ca tu
+  assert.deepEqual([realType(5, 'Pet shop'), realType(8, 'ペットカフェ'), realType(1, 'Petrolimex Hospital'), realType('2', 'Raffles')], [5, 8, 1, 2]);
+});
+
+test('cau hoi thuong gap cua toa nha chon cung dia diem voi dong noi bat', () => {
+  const faq = (l, spots) => buildingFaq(l, { name: 'Toa', near: list(l, spots) });
+  for (const [i, l] of LANGS.entries()) {
+    const spots = [spot(13, FLOWERS, 1), spot(13, HOM, 2), spot(12, 'Home Food', 5), spot(1, VETS[0], 1), spot(7, 'Picasso', 2), spot(2, 'Raffles Medical', 6)];
+    const text = faq(l, spots)[0].text;
+    for (const [, n] of keys(l, spots)) assert.ok(text.includes(n), `${l}: ${n}`);
+    for (const n of [FLOWERS[i], HOM[i], VETS[0][i], 'Picasso']) assert.ok(!text.includes(n), `${l}: ${n}`);
+    assert.equal(faq(l, [spot(13, FLOWERS, 1), spot(1, VETS[0], 1)]).length, 0, l);
+    assert.ok(faq(l, [spot(2, 'Peace Dental Clinic', 1)])[0].text.toLowerCase().includes(FACILITY[7][i].toLowerCase()), l);
+  }
+});
+
+test('danh sach rong hoac thieu loai: khong co dong nao', () => {
+  assert.equal(nearestShop([]), undefined); assert.equal(nearestCare([]), undefined);
+  assert.equal(nearestCare(list('en', [spot(3, 'Pho Thin', 1)])), undefined);
+});
+
+test('trang dia diem cua phong kham thu y: khong con chu benh vien trong nhan va mo ta tu sinh', async () => {
+  const detail = { id: 81, type: 1, typeDisp: '1.Bệnh viện', name: 'Asvelis Veterinary', address: '98 To Ngoc Van', description: '', photoList: [], locationLat: 21.06, locationLng: 105.82 };
+  const site = await testSite((q, s) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify({ result: /EasyLiving\/_Detail/.test(q.url) ? { detail, otherList: [] } : [] })); });
+  try {
+    await site.start();
+    for (const [i, l] of LANGS.entries()) {
+      const { status, body } = await site.get(`/${l}/easy-living/81`), main = /<main[\s\S]*<\/main>/.exec(body)[0];
+      assert.equal(status, 200); assert.ok(main.includes(FACILITY[VET][i]), l);
+      assert.ok(/<meta name="description" content="([^"]*)"/.exec(body)[1].startsWith(FACILITY[VET][i]), l);
+      assert.doesNotMatch(main, /Bệnh viện|\bHospital|病院(?<!動物病院)/, l);
+    }
+  } finally { await site.close(); }
+});

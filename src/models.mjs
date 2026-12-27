@@ -14,14 +14,14 @@ import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
 import { photoTexts } from './photo-text.mjs';
 import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
-import { FACILITY } from './place-types.mjs';
+import { FACILITY, VET, realType } from './place-types.mjs';
 import { withSchools } from './schools.mjs';
 
 // Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
 export { FACILITY }; // bang chung: src/place-types.mjs
 const L = { vi: 0, en: 1, ja: 2 };
 // Thu tu nhom uu tien cho nguoi nuoc ngoai: y te, sieu thi, an uong, khach san, the thao...
-const ORDER = [12, 1, 2, 7, 16, 3, 6, 8, 4, 14, 15, 19, 11, 9, 13, 5, 10];
+const ORDER = [12, 1, 2, 7, 16, 3, 6, 8, 4, 14, 15, 19, 11, 9, 13, 5, 10, VET];
 
 /** Tien ich quanh nha: khoang cach chim bay tu toa, nhom theo loai, sap xep theo uu tien + khoang cach. Bo loai noi bo (50, 51). */
 export function nearby(list, lat, lng, lang) {
@@ -30,7 +30,7 @@ export function nearby(list, lat, lng, lang) {
   // mang dau tieng Viet (ban EN / JA), bang nhau thi dong dau.
   const seen = new Map(), clean = (v) => !!String(v ?? '').trim() && latinName(v, lang) === String(v).trim();
   for (const s of list || []) {
-    const type = Number(s.type);
+    const type = realType(s.type, s.name); // thu y tach khoi benh vien
     if (!FACILITY[type]) continue;
     const la = Number(s.locationLat ?? s.lat), ln = Number(s.locationLng ?? s.lng);
     if (!la || !ln) continue;
@@ -40,7 +40,7 @@ export function nearby(list, lat, lng, lang) {
     const at = had ? had.at : out.length;
     if (id) seen.set(id, { at, good });
     out[at] = {
-      id, type, label: FACILITY[type][L[lang]], name: tidy(s.name), address: tidy(s.address),
+      id, type, label: FACILITY[type][L[lang]], name: tidy(s.name), raw: String(s.name || ''), address: tidy(s.address),
       desc: String(s.description || '').trim(), web: /^https?:\/\//i.test(String(s.website || '')) ? String(s.website).trim() : '',
       tel: String(s.tel || '').replace(/[^\d+]/g, ''), open: s.openTime && s.closeTime ? `${s.openTime}–${s.closeTime}` : '',
       lat: la, lng: ln, km,

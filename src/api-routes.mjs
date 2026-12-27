@@ -70,15 +70,14 @@ async function pins({ lang }) {
 async function near({ url, lang }) {
   const pid = parseInt(url.searchParams.get('pid') || '', 10);
   if (!(pid > 0)) return { status: 400, json: { error: 'pid' } };
-  const [{ getProject }, { nearby }, { walkText }] = await Promise.all([import('./api.mjs'), import('./models.mjs'), import('./page-parts.mjs')]);
+  const [{ getProject }, { nearby }, { nearestShop }, { walkText }] = await Promise.all([import('./api.mjs'), import('./models.mjs'), import('./place-types.mjs'), import('./page-parts.mjs')]);
   const d = await getProject(lang, pid);
   const pd = d?.projectDetail;
   if (d === undefined) return { status: 503, json: { market: null } };
   if (!pd) return { json: { market: null }, cache: 3600 };
   const lat = Number(pd.lat) || 0, lng = Number(pd.lng) || 0;
-  // Uu tien sieu thi (loai 12) - khach Nhat hoi sieu thi truoc; khong co moi lay cho (loai 13). API khong phan biet sieu thi Nhat.
-  const all = nearby(d.specialLocationList || pd.specialLocationList, lat, lng, lang).sort((x, y) => x.km - y.km);
-  const m = all.find((n) => n.type === 12) || all.find((n) => n.type === 13);
+  // Uu tien sieu thi (loai 12) - khach Nhat hoi sieu thi truoc; khong co moi lay cho (loai 13, khong tinh cho hoa). API khong phan biet sieu thi Nhat.
+  const m = nearestShop(nearby(d.specialLocationList || pd.specialLocationList, lat, lng, lang))?.place;
   return { json: { market: m && lat ? { name: m.name, walk: walkText(m.km, lang), type: m.type } : null }, cache: 86400 };
 }
 

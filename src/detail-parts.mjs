@@ -9,6 +9,7 @@ import { getFooter } from './api.mjs';
 import { teamHtml } from './concierge.mjs';
 import { vndHtml } from './fx.mjs';
 import { unitAlt } from './image-alt.mjs';
+import { VET, NEAREST, nearestShop, nearestCare } from './place-types.mjs';
 
 /**
  * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
@@ -193,7 +194,7 @@ const NEAR_CAT = [ // [khoa mau, loai FACILITY (src/place-types.mjs), nhan chu g
   ['food', [3, 4, 6, 8], ['Ăn uống', 'Food & drink', '飲食店']],
   ['edu', [16], ['Trường học', 'Schools', '学校']],
   ['stay', [14, 15, 19], ['Khách sạn, thể thao', 'Hotels & fitness', 'ホテル・フィットネス']],
-  ['svc', [5, 9, 10, 11], ['Dịch vụ khác', 'Other services', 'その他のサービス']],
+  ['svc', [5, 9, 10, 11, VET], ['Dịch vụ khác', 'Other services', 'その他のサービス']],
 ];
 const catOf = (type) => (NEAR_CAT.find(([, types]) => types.includes(type)) || NEAR_CAT[5])[0];
 export function nearbyHtml(lang, nearAll, me) {
@@ -202,12 +203,9 @@ export function nearbyHtml(lang, nearAll, me) {
   const cnt = new Map();
   const keep = new Set(nearAll.slice().sort((a, b) => a.km - b.km).filter((n) => { const k = cnt.get(n.label) || 0; cnt.set(n.label, k + 1); return k < NEAR_PER; }));
   const near = nearAll.filter((n) => keep.has(n)); // giu thu tu uu tien cua nearby()
-  const first = (types) => near.filter((n) => types.includes(n.type)).sort((a, b) => a.km - b.km)[0];
-  const keys = [
-    [[12, 13], t('Siêu thị gần nhất', 'Nearest supermarket', '最寄りのスーパー')],
-    [[1, 2, 7], t('Cơ sở y tế gần nhất', 'Nearest clinic or hospital', '最寄りの医療機関')],
-    [[3, 6, 8, 4], t('Ăn uống gần nhất', 'Nearest place to eat', '最寄りの飲食店')],
-  ].map(([types, label]) => [first(types), label]).filter(([n]) => n);
+  const food = near.filter((n) => [3, 6, 8, 4].includes(n.type)).sort((a, b) => a.km - b.km)[0];
+  const keys = [nearestShop(near), nearestCare(near)].filter(Boolean).map(({ place, type }) => [place, t(...NEAREST[type])]); // chon va dat nhan: src/place-types.mjs (viec 57)
+  if (food) keys.push([food, t('Ăn uống gần nhất', 'Nearest place to eat', '最寄りの飲食店')]);
   const groups = new Map();
   near.forEach((n, i) => { if (!groups.has(n.label)) groups.set(n.label, []); groups.get(n.label).push({ ...n, i }); });
   const used = new Set(near.map((n) => catOf(n.type)));

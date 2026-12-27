@@ -71,8 +71,8 @@ test('thieu tung phan thi bo dung cau do', () => {
   const noPrice = buildingFaq('vi', { name: 'A', units: [{ price: 0, area: 50, beds: 0 }] }, opt);
   assert.deepEqual(noPrice.map((x) => x.topic), ['size']);
   assert.match(noPrice[0].text, /^Căn đang cho thuê rộng 50 m², studio\.$/);
-  // chi co nha khoa quanh toa -> khong co cau "gan nhat"
-  assert.equal(buildingFaq('vi', { name: 'A', near: [{ type: 7, name: 'Nha khoa', km: 0.2 }] }, opt).length, 0);
+  // chi co nha khoa quanh toa -> noi ro la nha khoa (viec 57)
+  assert.equal(buildingFaq('vi', { name: 'A', near: [{ type: 7, name: 'Westcoast', km: 0.2 }] }, opt)[0].q, 'Từ A đến nha khoa gần nhất bao xa?');
   // chi co sieu thi -> cau hoi chi noi sieu thi
   const shop = buildingFaq('en', { name: 'A', near: [{ type: 12, name: 'Mart', km: 3.4 }] }, opt);
   assert.equal(shop[0].q, 'How far is A from the nearest supermarket?');
@@ -131,7 +131,7 @@ test('du lieu Admin ban: nha khoa xep loai benh vien, gia tri "あり", thuc the
   const near = [{ type: 1, name: 'Peace Dental Clinic', km: 0.03 }, { type: 1, name: 'Bệnh viện Việt Pháp', km: 2.1 }];
   const vi = buildingFaq('vi', { name: 'A', near }, opt);
   assert.match(vi[0].text, /^Bệnh viện gần nhất là Bệnh viện Việt Pháp, cách khoảng 2,1 km \(đường chim bay, khoảng 33 phút đi bộ\)\.$|^Bệnh viện gần nhất là Bệnh viện Việt Pháp, cách khoảng 2,1 km \(đường chim bay\)\.$/);
-  assert.equal(buildingFaq('vi', { name: 'A', near: near.slice(0, 1) }, opt).length, 0); // chi co nha khoa -> bo cau
+  assert.match(buildingFaq('vi', { name: 'A', near: near.slice(0, 1) }, opt)[0].text, /^Nha khoa gần nhất là Peace Dental Clinic, /); // chi co nha khoa -> khong goi la benh vien
   const ja = buildingFaq('ja', { name: 'A', included: [{ name: '物件管理費', value: 'あり' }, { name: '清掃', value: '週6回' }] }, opt);
   assert.equal(ja[0].text, '賃料には、物件管理費、清掃（週6回）が含まれております。');
   assert.equal(plainText('<p>S&acirc;n bay N&ocirc;i B&agrave;i&nbsp;&amp; <b>x</b></p>'), 'Sân bay Nôi Bài & x');

@@ -10,7 +10,7 @@
 import { esc, usd, rangeArea } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
-import { FACILITY } from './place-types.mjs';
+import { FACILITY, nearestShop, nearestCare } from './place-types.mjs';
 import { serviceItems, svcFlag } from './detail-parts.mjs';
 import { vndText } from './fx.mjs';
 
@@ -108,18 +108,14 @@ export function buildingFaq(lang, { name, units = [], included = [], near = [] }
       t(`Đã gồm trong giá thuê: ${list}.`, `Included in the rent: ${list}.`, `賃料には、${list}が含まれております。`)));
   }
 
-  // 4) Sieu thi + co so y te gan nhat (sieu thi loai 12, khong co thi cho 13; y te: benh vien 1 / phong kham 2 - khong tinh nha khoa)
-  // Admin co luc xep phong nha khoa vao loai 1/2 ("Peace Dental Clinic" = Benh vien) -> bo theo ten.
-  const DENTAL = /dental|dentist|nha khoa|răng|歯科|デンタル/i;
-  const nearest = (types, skip) => near.filter((x) => types.includes(x.type) && x.name && x.km > 0 && !(skip && skip.test(x.name))).sort((a, b) => a.km - b.km)[0];
-  const shop = nearest([12]) || nearest([13]);
-  const med = nearest([1, 2], DENTAL);
+  // 4) Sieu thi + co so y te gan nhat: cung quy tac voi ba dong noi bat cua khoi "Quanh toa nha" (src/place-types.mjs, viec 57)
+  const around = near.filter((x) => x.name && x.km > 0), shop = nearestShop(around), med = nearestCare(around);
   if (shop || med) {
     const label = (x) => FACILITY[x.type][L[lang]];
     const what = [shop, med].filter(Boolean).map((x) => (lang === 'en' ? label(x).toLowerCase() : label(x)));
     const say = (x) => {
-      const { d, note } = distance(x.km, lang);
-      return t(`${label(x)} gần nhất là ${x.name}, cách ${d}${note}.`, `The nearest ${label(x).toLowerCase()} is ${x.name}, ${d} away${note}.`, `最寄りの${label(x)}は「${x.name}」で、${d}${note}です。`);
+      const { d, note } = distance(x.place.km, lang), who = x.place.name;
+      return t(`${label(x)} gần nhất là ${who}, cách ${d}${note}.`, `The nearest ${label(x).toLowerCase()} is ${who}, ${d} away${note}.`, `最寄りの${label(x)}は「${who}」で、${d}${note}です。`);
     };
     out.push(item('near', t(`Từ ${name} đến ${what.join(' và ').toLowerCase()} gần nhất bao xa?`, `How far is ${name} from the nearest ${what.join(' and ')}?`, `${name}から最寄りの${what.join('・')}までは、どのくらいの距離ですか？`),
       [shop, med].filter(Boolean).map(say).join(' ')));
