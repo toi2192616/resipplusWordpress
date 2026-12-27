@@ -274,6 +274,9 @@ function lookups() {
 export const unitById = (id) => lookups()?.byId.get(Number(id)) || null;
 /** Cac can cua 1 du an (mang rong neu khong co). */
 export const unitsOfProject = (pid) => lookups()?.byPid.get(Number(pid)) || [];
+/** Loai can (1 can ho dich vu, 2 chung cu) theo chi muc: cua chinh can, khong co thi cua can khac cung toa (khong toa nao lan hai loai); 0 = chua biet.
+ *  28/12/2026 (viec 64): _GetDetail tra apartmentType = 1 cho ca can chung cu (45 / 45 can mau), _GetApartmentInputDto cung vay (3 / 3 can) -> khong lay loai tu hai API do. */
+export const unitType = (id, pid) => unitById(id)?.type || unitsOfProject(pid).find((x) => x.type)?.type || 0;
 
 setUnitOf(unitById); // cho api-early.mjs: ban luu cua can con dung gia khong
 // Cho api.mjs phan biet "Admin tra rong" voi ma rac (24/12/2026). Toa chua co can: theo sitemap Admin.

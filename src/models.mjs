@@ -2,7 +2,7 @@
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
 import { adminProvince, provinceFallback } from './province-fallback.mjs';
-import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
+import { unitById, unitsOfProject, unitType, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
 import { noteProjectRobots, noteIndexOff, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
 import { isResting } from './resting.mjs';
@@ -110,7 +110,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     // Gia den: API chi tiet truoc, chua co thi lay tu chi muc (API danh sach).
     price: Number(a.price) || 0, priceTo: priceTop(a.priceTo ?? a.offerPriceTo ?? it?.priceTo, a.price),
     area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
-    bathtub: !!a.hasBathtub, type: Number(a.apartmentType) || 0, furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
+    bathtub: !!a.hasBathtub, type: isResting(pid) ? Number(a.apartmentType) || 0 : unitType(id, pid), furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
     photos: photosOf(a.photoList, a.photoList2, name, lang, unitAlts(lang, { beds: Number(a.bedRoomQty) || 0, area: Number(a.area) || 0, project: name, district: dname }, a.photoList, texts), texts),
     included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
     near: nearby(withSchools(a.specialLocationList, lat, lng, lang), lat, lng, lang),

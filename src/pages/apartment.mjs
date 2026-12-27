@@ -43,7 +43,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
     m.area ? [icon.area, `${num(m.area, lang)} m²`] : null,
   ].filter(Boolean);
   const facts = factList([
-    [t('Loại', 'Type', 'タイプ'), esc(typeText(m.type, lang))],
+    [t('Loại', 'Type', 'タイプ'), m.type ? esc(typeText(m.type, lang)) : ''], // 0 = chua biet loai -> bo dong nay (viec 64)
     [t('Tòa nhà', 'Building', '建物'), m.projectPath ? `<a href="${esc(m.projectPath)}">${esc(m.name)}</a>` : esc(m.name)],
     [t('Tầng', 'Floor', '階'), esc(m.floor)],
     [t('Phòng ngủ', 'Bedrooms', '寝室'), esc(m.beds ? String(m.beds) : bedsT)],

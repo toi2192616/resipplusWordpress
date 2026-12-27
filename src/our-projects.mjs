@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN, rangeArea, roomsUnknown } from './util.mjs';
-import { index, compact, projectPath, districtName } from './apt-index.mjs';
+import { index, compact, projectPath, districtName, unitType } from './apt-index.mjs';
+import { isResting } from './resting.mjs';
 import { setListed } from './api-gone.mjs';
 import { unitView } from './finder-query.mjs';
 import { latinName } from './seo-auto.mjs';
@@ -141,7 +142,8 @@ function groups() {
 }
 /** Can "cua chung toi" cua 1 du an: can da tich (dat truoc) + ca can thuong neu du an duoc tich. */
 function listOf(G, pid) {
-  const mine = G.ticked.filter((x) => x.pid === pid).sort((a, b) => b.price - a.price);
+  const mine = G.ticked.filter((x) => x.pid === pid).sort((a, b) => b.price - a.price)
+    .map((x) => (isResting(pid) ? x : { ...x, type: unitType(x.id, pid) })); // viec 64: loai trong lan quet nay luon la 1; toa doi chung doi tu 21/01/2027
   const whole = G.ourPids.has(pid);
   const rest = whole ? G.all.filter((x) => x.pid === pid && !G.tickedIds.has(x.id)) : [];
   return { mine, rest, whole };
