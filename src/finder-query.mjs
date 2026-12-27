@@ -3,7 +3,7 @@
 // Chay tren chi muc (src/apt-index.mjs); chi muc chua san sang -> goi thang API (24 can, it ghim hon).
 import { index, filterItems, inScope, sortItems, groupByBuilding, aptPath, projectPath, districtName, enSlugOf, matchDistricts } from './apt-index.mjs';
 import { getApartmentsRaw, zoneBounds } from './api.mjs';
-import { img, imgSmall, rangeArea } from './util.mjs';
+import { img, imgSmall, rangeArea, floorNo } from './util.mjs';
 import { latinName } from './seo-auto.mjs';
 
 export const PER_PAGE = 24; // 4/12: 1 trang = 24 toa, gia cao -> thap (yeu cau cua chu web)
@@ -109,7 +109,7 @@ export function districtCounts(f) {
  *  di qua latinName: trang EN / JA khong dau, trang VI giu nguyen. Chi muc va duong dan khong doi. */
 export function unitView(x, lang) {
   return {
-    id: x.id, pid: x.pid, project: latinName(x.project, lang), building: latinName(x.building, lang), floor: x.floor,
+    id: x.id, pid: x.pid, project: latinName(x.project, lang), building: latinName(x.building, lang), floor: floorNo(x.floor),
     price: x.price, priceTo: x.priceTo || 0, area: x.area, beds: x.beds, baths: x.baths, type: x.type,
     lat: x.lat, lng: x.lng, photo: x.photo, photoSmall: x.photoSmall,
     district: districtName(x.dslug, lang, x.dname), dslug: x.dslug,

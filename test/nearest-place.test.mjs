@@ -67,7 +67,10 @@ test('thu y: nhom rieng, mau Dich vu khac, xep cuoi; benh vien that giu nhan; tr
     assert.equal(placeType({ typeDisp: '1.Bệnh viện', name: VETS[0][i] }, l), FACILITY[VET][i]);
     assert.equal(placeType({ type: 1, typeDisp: '1.Bệnh viện', name: 'Vinmec' }, l), FACILITY[1][i]);
   }
-  // chi xet ten o loai y te; "pet" phai la ca tu
+  // "pet" phai la ca tu: nhan pet clinic, pet hospital, petcare; khong bat chu co "pet" nam trong tu khac
+  for (const n of ['Happy Pet Clinic', 'PET HOSPITAL', 'Hanoi Petcare', 'Pet-care Tay Ho', 'Pets & Vets', 'ハッピーペットクリニック']) assert.equal(realType(2, n), VET, n);
+  for (const n of ['Petrovietnam Hospital', 'Carpet Clinic', 'Competent Care', 'St Peter Clinic', 'Petite Clinic', 'Bệnh viện Việt Pháp']) assert.equal(realType(2, n), 2, n);
+  // chi xet ten o loai y te
   assert.deepEqual([realType(5, 'Pet shop'), realType(8, 'ペットカフェ'), realType(1, 'Petrolimex Hospital'), realType('2', 'Raffles')], [5, 8, 1, 2]);
 });
 

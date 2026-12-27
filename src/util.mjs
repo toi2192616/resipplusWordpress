@@ -91,6 +91,9 @@ export const fmtDate = (s) => { if (!s) return ''; const d = new Date(s); return
 /** Ten quan gon: "Quận Tây Hồ" -> "Tây Hồ", "Tây Hồ district" -> "Tây Hồ", "タイホ区" giu nguyen. */
 export const districtShort = (s) => String(s || '').replace(/^(Quận|Huyện|Thị xã)\s+/i, '').replace(/\s+(district|dist\.?)$/i, '').trim();
 
+/** So tang de hien thi: bo so 0 dung truoc ("06" -> "6", "08-11" -> "8-11"); "G", "12A", "10", "0" giu nguyen. Chi muc va sitemap van giu gia tri goc. */
+export const floorNo = (s) => String(s ?? '').trim().replace(/(?<![\p{L}\p{N}.,])0+(?=\d)/gu, '');
+
 /** Doan alias du an rac (JA: ten Nhat -> slug rong "--" / "-" / ""). */
 export const junkAlias = (s) => !s || /^-+$/.test(s);
 
@@ -107,7 +110,7 @@ export function apartment(o, lang, fix = null) {
     projectId: Number(o.projectId) || 0,
     project: String(o.projectName || '').trim(),
     building: String(o.buildingName || '').trim(),
-    floor: String(o.floorNo || '').trim(),
+    floor: floorNo(o.floorNo || ''),
     title: String(o.title || '').trim(),
     district: districtShort(o.districtName),
     price: Number(o.price) || 0,

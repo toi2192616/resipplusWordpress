@@ -4,7 +4,7 @@ import { getApartment, getProject, getProjectLite, getReference } from './api.mj
 import { adminProvince, provinceFallback } from './province-fallback.mjs';
 import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
 import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
-import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias } from './util.mjs';
+import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
@@ -103,7 +103,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const texts = photoTexts(lang, 0, a.photoList);
   return {
     status: 200, canonical, alts,
-    id, pid, name, h1: unitHeading(a.apartmentNameDisp || a.title || name, a.buildingName, lang), building: latinName(a.buildingName, lang), floor: String(a.floorNo || '').trim(),
+    id, pid, name, h1: unitHeading(a.apartmentNameDisp || a.title || name, a.buildingName, lang, a.floorNo), building: latinName(a.buildingName, lang), floor: floorNo(a.floorNo || ''),
     district: dname, dslug: it?.dslug || '',
     address, lat, lng,
     // Gia den: API chi tiet truoc, chua co thi lay tu chi muc (API danh sach).

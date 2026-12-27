@@ -11,16 +11,16 @@ export const PLACE_TYPES = {
   50: ['Khu vực nổi tiếng', 'Popular area', '人気エリア'], 51: ['Khu vực gợi ý', 'Suggested area', 'おすすめエリア'],
   [VET]: ['Thú y', 'Veterinary clinic', '動物病院'],
 };
-/** Nhan trong khoi "Quanh toa nha": bon loai viet ngan hon trang dia diem (giu chu dang hien). Loai khong co o day (17, 18, 50, 51) thi khoi nay khong hien. */
+/** Nhan trong khoi "Quanh toa nha": ba loai viet ngan hon trang dia diem (giu chu dang hien). Loai khong co o day (17, 18, 50, 51) thi khoi nay khong hien. */
 export const FACILITY = {
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, VET].map((k) => [k, PLACE_TYPES[k]])),
-  4: ['Nhà hàng & bar', 'Bar', 'バー'], 9: ['Cắt tóc', 'Barber', '理容室'], 15: ['Phòng gym', 'Gym', 'ジム'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ＆サウナ'],
+  9: ['Cắt tóc', 'Barber', '理容室'], 15: ['Phòng gym', 'Gym', 'ジム'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ＆サウナ'],
 };
 
 // ---------- Loai that va "diem gan nhat" (viec 57, 27/12/2026): MOT quy tac cho khoi "Quanh toa nha", cau hoi thuong gap, the tren ban do, trang dia diem ----------
 // Admin xep nham loai (phong kham thu y = benh vien, nha khoa = phong kham) nen phai xet them ten, o ca ba thu tieng.
 const MED = [1, 2, 7], has = (re, name) => re.test(String(name || '').normalize('NFC'));
-const VET_RE = /veterinar|(?<!\p{L})pets?(?!\p{L})|thú y|phòng khám thú|動物病院|獣医|ペット/iu;
+const VET_RE = /veterinar|(?<!\p{L})pet(?:s|care)?(?!\p{L})|thú y|phòng khám thú|動物病院|獣医|ペット/iu;
 const FLOWER = /flower market|chợ hoa(?!\p{L})|花市場/iu;
 const DENTAL = /dental|dentist|nha khoa|răng|歯科|デンタル/i, GENERAL = /medical|đa khoa|メディカル|総合(?!歯科)/i; // "Sakura Medical & Dental Clinic" la phong kham da khoa
 /** Loai de hien thi: noi kham thu y ghi loai y te -> VET, con lai giu loai cua Admin. */
