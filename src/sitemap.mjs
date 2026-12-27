@@ -11,7 +11,7 @@ import { getReference } from './api.mjs';
 import { guarded, checkStatus } from './api-health.mjs';
 import { ORIGIN, ldLatest } from './seo.mjs';
 import { index, unitsOfProject, aptPath } from './apt-index.mjs';
-import { projectNoindex } from './project-robots.mjs';
+import { projectNoindex, indexOff } from './project-robots.mjs';
 import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models.mjs';
 import { isChildPost } from './blog-rows.mjs';
 
@@ -212,7 +212,7 @@ export async function tidy(name, xml, redirectOf) {
   const blocks = xml.match(/<url>[\s\S]*?<\/url>/g) || [];
   const head = xml.slice(0, xml.indexOf('<url>')), tail = xml.slice(xml.lastIndexOf('</url>') + 6);
   const ready = name === 'products' && !!index();
-  const seen = new Set(), keep = [], unknown = [], landUnknown = [];
+  const seen = new Set(), keep = [], unknown = [], landUnknown = [], askOff = new Set();
   for (let b of blocks) {
     const m = /<loc>\s*([^<]+?)\s*<\/loc>/.exec(b);
     if (!m) { keep.push(b); continue; }
@@ -248,15 +248,22 @@ export async function tidy(name, xml, redirectOf) {
     if (ready) {
       const pid = Number((/-(\d+)\/?$/.exec(loc) || [])[1]);
       const lg = (/^https?:\/\/[^/]+\/(vi|en|ja)\//.exec(loc) || [])[1];
-      if (pid && lg && unitsOfProject(pid).length === 0) {
-        const n = projectNoindex(lg, pid);
+      if (pid && lg) {
+        // 27/12/2026 (viec 60): Admin tat o Index -> bo ca khi toa dang co can. Chua hoi bao gio (toa co can khong ai hoi, hoac chi co ghi chu cu) -> hoi ban vi.
+        const off = indexOff(pid);
+        if (off === true) continue;
+        const n = unitsOfProject(pid).length ? false : projectNoindex(lg, pid);
         if (n === true) continue;
         if (n === null) unknown.push({ lang: lg, pid });
+        else if (off === null) askOff.add(pid);
       }
     }
     keep.push(b.replace(m[0], `<loc>${xmlEsc(loc)}</loc>`));
   }
-  if (unknown.length) warmProjectRobots(unknown); // chay nen; lan lay sitemap sau se sach
+  // chay nen; lan lay sitemap sau se sach. Toa da nam trong unknown thi cau tra loi do co luon o Index.
+  for (const x of unknown) askOff.delete(x.pid);
+  unknown.push(...[...askOff].map((pid) => ({ lang: 'vi', pid, slow: true })));
+  if (unknown.length) warmProjectRobots(unknown);
   if (landUnknown.length) warmLandingCanon(landUnknown);
   return head + keep.join('') + tail;
 }

@@ -3,7 +3,7 @@
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
 import { adminProvince, provinceFallback } from './province-fallback.mjs';
 import { unitById, unitsOfProject, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
-import { noteProjectRobots, projectNoindex } from './project-robots.mjs';
+import { noteProjectRobots, noteIndexOff, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
@@ -129,29 +129,31 @@ export async function apartmentModel(lang, { province, district, project, id }, 
 /** Quy tac noindex trang du an, dung chung projectModel + warmProjectRobots: "vo" = chua co can + bai < 200 ky tu; hoac Admin tat index. */
 function projectRobotsRule(pd, ds, nUnits) {
   const articleLen = stripHtml((ds.content || '') + ' ' + (ds.description || '')).length;
-  return { shell: nUnits === 0 && articleLen < 200, adminNoindex: [pd, ds].some((s) => s && s.seoNoIndex && s.seoNoIndex !== 'false' && s.seoNoIndex !== '0') };
+  // 27/12/2026 (viec 60): off = o Index cua bai toa nha dang tat. Chi dung === false: null (bai trong) va thieu truong van cho Google doc.
+  return { shell: nUnits === 0 && articleLen < 200, off: ds.isIndex === false, adminNoindex: [pd, ds].some((s) => s && s.seoNoIndex && s.seoNoIndex !== 'false' && s.seoNoIndex !== '0') };
 }
 
 // 10/12/2026: sitemap_products chi bo duoc du an noindex khi da biet (project-robots). Du an chua ai mo trang -> hoi Admin truoc
 // (2 luong, chi cac du an chua co can va chua biet), de Google khong nhan URL noindex trong sitemap. Moi lan chi 1 dot chay.
+// 27/12/2026 (viec 60): slow = chi thieu o Index (gan nhu moi toa dang co can, ~570 toa moi 7 ngay) -> hoi sau cung, tung toa mot de khong don dap Admin.
 let warming = null;
 export function warmProjectRobots(list) {
   if (warming || !index() || !list.length) return warming;
-  const q = list.slice();
-  const worker = async () => {
+  const first = list.filter((x) => !x.slow), later = list.filter((x) => x.slow);
+  const worker = async (q) => {
     for (let x = q.shift(); x; x = q.shift()) {
       try {
         const d = await getProject(x.lang, x.pid, true);
         if (d === undefined) continue; // API loi: de dot sau
         const pd = d?.projectDetail;
-        if (!pd?.projectId || Number(pd.projectResiType) === 3) { noteProjectRobots(x.lang, x.pid, true); continue; }
+        if (!pd?.projectId || Number(pd.projectResiType) === 3) { noteProjectRobots(x.lang, x.pid, true); noteIndexOff(x.pid, false); continue; } // khong co trang: khoi hoi lai o Index moi lan
         const r = projectRobotsRule(pd, d.dataSelected || {}, unitsOfProject(x.pid).length);
-        noteProjectRobots(x.lang, x.pid, r.shell || r.adminNoindex);
+        noteProjectRobots(x.lang, x.pid, r.shell || r.adminNoindex); noteIndexOff(x.pid, r.off);
       } catch (e) { console.warn('[project-robots] warm', x.lang, x.pid, e.message); }
     }
   };
   const t0 = Date.now();
-  warming = Promise.all([worker(), worker()]).then(() => console.log(`[project-robots] warm ${list.length} trang du an trong ${Math.round((Date.now() - t0) / 1000)} s`)).finally(() => { warming = null; });
+  warming = Promise.all([worker(first), worker(first)]).then(() => worker(later)).then(() => console.log(`[project-robots] warm ${list.length} trang du an trong ${Math.round((Date.now() - t0) / 1000)} s`)).finally(() => { warming = null; });
   return warming;
 }
 
@@ -190,6 +192,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const adminNoindex = rule.adminNoindex;
   const texts = photoTexts(lang, id, pd.photoList);
   if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
+  noteIndexOff(id, rule.off);
   return {
     status: 200, canonical, alts, id, name, address, lat, lng,
     district: dname, dslug: u0?.dslug || enSlugOf(district),
@@ -211,7 +214,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     units: sorted.map((x) => unitView(x, lang)), stats: facts,
     title: ownTitle(pd.seoTitle, name) || ownTitle(ds.metaTitle, name) || ownTitle(ds.title, name) || projectTitle(pd, lang),
     desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || ownDescription(ds.description, lang) || projectDescription(pd, lang, facts, address),
-    noindex: shell || adminNoindex,
+    noindex: shell || adminNoindex || rule.off,
   };
 }
 
