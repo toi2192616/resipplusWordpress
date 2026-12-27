@@ -4,15 +4,15 @@
 //     AdviseContent). Ly do (thu that 10/12): Service/IssueLeaseApartmentService doi ten truong khac (NameProject, People, Price...)
 //     nen Admin nhan trong du an/tang/dich vu - ca web chinh WP cung mat tu 09/2026. Loi (10/12): "chon cac truong chi la rut gon thanh text".
 //   - {lang}/Owner/IssueNewApartment (inc/owner-register-route.php) - kem PhotoList base64.
-// Kiem tra giong goc: email hop le + so dien thoai 9-11 chu so + dong y dieu khoan.
+// Kiem tra: email + so dien thoai (src/contact-fields.mjs) + dong y dieu khoan.
 import { ADMIN } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { postAdmin } from './advise.mjs';
 import { leadSourceLine, withSource } from './lead-source.mjs';
+import { contactFields } from './contact-fields.mjs';
 
 const CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(8) + String.fromCharCode(11, 12) + String.fromCharCode(14) + '-' + String.fromCharCode(31) + ']', 'g');
 const clean = (s, max = 150) => String(s ?? '').replace(CTRL, '').trim().slice(0, max);
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_PHOTOS = 10;
 
 export default async function svcForm({ kind, lang, body }) {
@@ -21,14 +21,9 @@ export default async function svcForm({ kind, lang, body }) {
   try { d = JSON.parse(body || '{}'); } catch { return { status: 400, json: { ok: false, message: t('Dữ liệu không hợp lệ.', 'Invalid request.', '送信内容を確認できませんでした。') } }; }
   if (clean(d.website, 100)) return { json: { ok: true, message: t('Đã nhận yêu cầu.', 'Request received.', 'ご依頼を承りました。') } };
 
-  const name = clean(d.OwnerName, 100), email = clean(d.OwnerEmail, 100);
-  let phone = clean(d.OwnerMobile, 30).replace(/[\s.\-()]/g, '');
-  if (phone.startsWith('+84')) phone = '0' + phone.slice(3); else if (phone.startsWith('+')) phone = phone.slice(1);
+  const name = clean(d.OwnerName, 100), { email, phone, error } = contactFields(d, t);
   const fail = (field, message) => ({ json: { ok: false, field, message } });
-  if (!email) return fail('OwnerEmail', t('Vui lòng nhập email.', 'Please enter your email.', 'メールアドレスをご入力ください。'));
-  if (!EMAIL_RE.test(email)) return fail('OwnerEmail', t('Email không đúng định dạng.', 'That email address does not look right.', 'メールアドレスの形式をご確認ください。'));
-  if (!phone) return fail('OwnerMobile', t('Vui lòng nhập số điện thoại.', 'Please enter your phone number.', 'お電話番号をご入力ください。'));
-  if (!/^\d{9,11}$/.test(phone)) return fail('OwnerMobile', t('Số điện thoại cần 9–11 chữ số.', 'Phone numbers need 9–11 digits.', 'お電話番号は9〜11桁の数字でご入力ください。'));
+  if (error) return fail(error.field, error.message);
   if (!d.DongYDieuKhoan) return fail('DongYDieuKhoan', t('Vui lòng đồng ý với điều khoản để tiếp tục.', 'Please accept the terms to continue.', '利用規約へのご同意をお願いいたします。'));
 
   const source = leadSourceLine(d.LeadSource); // 22/12/2026: nguon khach, 1 dong cuoi noi dung (src/lead-source.mjs)

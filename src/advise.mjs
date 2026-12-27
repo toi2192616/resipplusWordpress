@@ -1,14 +1,14 @@
 // Nhan form "Yeu cau tu van / dat lich xem can". MAC DINH CHAY THU (dry-run): KHONG gui lead that.
 // Chi khi dat PP_LIVE_FORMS=1 moi chuyen tiep sang {apiLang}/Favourite/IssueLeaseApartment voi dung payload cua theme WP Resi
 // (inc/advise-form.php): OwnerName, OwnerEmail, OwnerMobile, AdviseContent, FavoriteLink. apiLang: trang EN -> "en", VI/JA -> "vi"
-// (giong theme). Kiem tra giong goc: can email + so dien thoai 9-11 chu so.
+// (giong theme). Email + so dien thoai: src/contact-fields.mjs.
 import { ADMIN } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { leadSourceLine, withSource } from './lead-source.mjs';
+import { contactFields } from './contact-fields.mjs';
 
 const CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(8) + String.fromCharCode(11, 12) + String.fromCharCode(14) + '-' + String.fromCharCode(31) + ']', 'g');
 const clean = (s, max) => String(s ?? '').replace(CTRL, '').trim().slice(0, max);
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default async function advise({ lang, body }) {
   const t = tFor(lang);
@@ -19,20 +19,13 @@ export default async function advise({ lang, body }) {
   if (clean(data.website, 100)) return { json: { ok: true, message: t('Đã nhận yêu cầu.', 'Request received.', 'ご依頼を承りました。') } };
 
   const name = clean(data.OwnerName, 100);
-  const email = clean(data.OwnerEmail, 100);
-  let phone = clean(data.OwnerMobile, 30).replace(/[\s.\-()]/g, '');
-  if (phone.startsWith('+84')) phone = '0' + phone.slice(3);
-  else if (phone.startsWith('+')) phone = phone.slice(1);
+  const { email, phone, error } = contactFields(data, t);
   // 22/12/2026: dong nguon khach (tu dau den, vao trang nao truoc) o cuoi noi dung - src/lead-source.mjs. Chu khach viet giu nguyen, tong <= 1500.
   const source = leadSourceLine(data.LeadSource);
   const content = withSource(clean(data.AdviseContent, 1500), source, 1500);
   const link = clean(data.FavoriteLink, 300);
 
-  const fail = (field, message) => ({ json: { ok: false, field, message } });
-  if (!email) return fail('OwnerEmail', t('Vui lòng nhập email.', 'Please enter your email.', 'メールアドレスをご入力ください。'));
-  if (!EMAIL_RE.test(email)) return fail('OwnerEmail', t('Email không đúng định dạng.', 'That email address does not look right.', 'メールアドレスの形式をご確認ください。'));
-  if (!phone) return fail('OwnerMobile', t('Vui lòng nhập số điện thoại.', 'Please enter your phone number.', 'お電話番号をご入力ください。'));
-  if (!/^\d{9,11}$/.test(phone)) return fail('OwnerMobile', t('Số điện thoại cần 9–11 chữ số.', 'Phone numbers need 9–11 digits.', 'お電話番号は9〜11桁の数字でご入力ください。'));
+  if (error) return { json: { ok: false, ...error } };
 
   const payload = { OwnerName: name, OwnerEmail: email, OwnerMobile: phone, AdviseContent: content, FavoriteLink: link };
   const okMsg = t('Đã gửi. Chuyên viên sẽ liên hệ bạn trong giờ làm việc.', 'Sent. A consultant will contact you during office hours.', '送信いたしました。営業時間内に担当者よりご連絡いたします。');

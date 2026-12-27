@@ -61,7 +61,7 @@ export function viewingForm(lang, { id = 'viewing', source = '', subject = '', c
   return `<form class="vform${compact ? ' vform--compact' : ''}" data-advise novalidate>
   <div class="field"><label for="${id}-name">${t('Họ tên', 'Name', 'お名前')}</label><input id="${id}-name" name="OwnerName" type="text" maxlength="100" autocomplete="name"></div>
   <div class="field"><label for="${id}-email">${t('Email', 'Email', 'メールアドレス')} <span class="req" aria-hidden="true">*</span></label><input id="${id}-email" name="OwnerEmail" type="email" maxlength="100" autocomplete="email" required aria-describedby="${id}-msg"></div>
-  <div class="field"><label for="${id}-phone">${t('Điện thoại', 'Phone', 'お電話番号')} <span class="req" aria-hidden="true">*</span></label><input id="${id}-phone" name="OwnerMobile" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required aria-describedby="${id}-msg"></div>
+  <div class="field"><label for="${id}-phone">${t('Điện thoại', 'Phone', 'お電話番号')} <span class="req" aria-hidden="true">*</span></label><input id="${id}-phone" name="OwnerMobile" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" required aria-describedby="${id}-msg"></div>
   <div class="field"><label for="${id}-msg-text">${t('Lời nhắn', 'Message', 'ご要望')}</label><textarea id="${id}-msg-text" name="AdviseContent" maxlength="1500" rows="${compact ? 3 : 4}" placeholder="${esc(ph)}"></textarea></div>
   <div class="vform__hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
   <input type="hidden" name="FavoriteLink" value="${esc(source)}">

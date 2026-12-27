@@ -150,7 +150,7 @@ function contactFields(lang, L, pre, termsHref) {
       <div class="sform__grid">
         ${fld(`${pre}-name`, 'OwnerName', L('Họ và tên'), 'type="text" maxlength="100" autocomplete="name"')}
         ${fld(`${pre}-email`, 'OwnerEmail', L('Địa chỉ email') + ' *', 'type="email" maxlength="100" autocomplete="email" required')}
-        ${fld(`${pre}-phone`, 'OwnerMobile', L('Số điện thoại') + ' *', 'type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required')}
+        ${fld(`${pre}-phone`, 'OwnerMobile', L('Số điện thoại') + ' *', 'type="tel" inputmode="tel" maxlength="30" autocomplete="tel" required')}
       </div>
       <label class="tick"><input type="checkbox" name="DongYDieuKhoan" value="1" required><span>${esc(L('Tôi đồng ý với điều khoản và dịch vụ của Property Plus'))}${termsHref ? ` (<a href="${esc(termsHref)}" target="_blank" rel="noopener">${t('xem', 'read', '詳細')}</a>)` : ''}</span></label>
     </fieldset>`;
