@@ -11,6 +11,14 @@ import { nearbyHtml } from '../src/detail-parts.mjs';
 import { placeType } from '../src/place-parts.mjs';
 import { haversine } from '../src/util.mjs';
 
+test('ten va dia chi quanh toa nha: ban Anh, Nhat bo dau tieng Viet, bo khoang trang thua; ban Viet giu dau', () => {
+  const list = [{ type: 9, name: 'ELITE FITNESS  Nguyễn Chí Thanh', address: '54A Nguyễn Chí Thanh,  Đống Đa', lat: 21.03, lng: 105.81 }, { type: 9, name: 'Azumaya Hotel  Kim Ma 1', address: '', lat: 21.03, lng: 105.811 }];
+  const names = (l) => nearby(list, 21.03, 105.812, l).map((x) => x.name).sort();
+  for (const l of ['en', 'ja']) assert.deepEqual(names(l), ['Azumaya Hotel Kim Ma 1', 'ELITE FITNESS Nguyen Chi Thanh'], l);
+  assert.deepEqual(names('vi'), ['Azumaya Hotel Kim Ma 1', 'ELITE FITNESS Nguyễn Chí Thanh']);
+  assert.equal(nearby(list, 21.03, 105.812, 'en').find((x) => /ELITE/.test(x.name)).address, '54A Nguyen Chi Thanh, Dong Da');
+});
+
 const LANGS = ['vi', 'en', 'ja'], WORD = ['Trường học', 'School', '学校'];
 const ME = { lat: 21.0322, lng: 105.8142 }; // Lieu Giai, Ba Dinh
 const spot = (id, type, name, d = 0.001) => ({ id, type, name, address: 'Số 1 Vạn Phúc', locationLat: ME.lat + d, locationLng: ME.lng });

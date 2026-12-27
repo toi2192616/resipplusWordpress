@@ -25,7 +25,7 @@ const ORDER = [12, 1, 2, 7, 16, 3, 6, 8, 4, 14, 15, 19, 11, 9, 13, 5, 10];
 
 /** Tien ich quanh nha: khoang cach chim bay tu toa, nhom theo loai, sap xep theo uu tien + khoang cach. Bo loai noi bo (50, 51). */
 export function nearby(list, lat, lng, lang) {
-  const out = [];
+  const out = [], tidy = (v) => latinName(v, lang).replace(/[\s\u3000]+/g, ' '); // viec 54: Admin de ten EN / JA con dau tieng Viet, thua khoang trang
   for (const s of list || []) {
     const type = Number(s.type);
     if (!FACILITY[type]) continue;
@@ -33,7 +33,7 @@ export function nearby(list, lat, lng, lang) {
     if (!la || !ln) continue;
     const km = lat && lng ? haversine(lat, lng, la, ln) : 0;
     out.push({
-      id: Number(s.id) || 0, type, label: FACILITY[type][L[lang]], name: String(s.name || '').trim(), address: String(s.address || '').trim(),
+      id: Number(s.id) || 0, type, label: FACILITY[type][L[lang]], name: tidy(s.name), address: tidy(s.address),
       desc: String(s.description || '').trim(), web: /^https?:\/\//i.test(String(s.website || '')) ? String(s.website).trim() : '',
       tel: String(s.tel || '').replace(/[^\d+]/g, ''), open: s.openTime && s.closeTime ? `${s.openTime}–${s.closeTime}` : '',
       lat: la, lng: ln, km,
