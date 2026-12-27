@@ -25,12 +25,16 @@ export const ownTitle = (title, name) => { const t = String(title || '').trim();
  *  tu ten thap tieng Viet, nen trang EN / JA thua chu: "Building Thap Novo", "Toa D2 ビル" -> "Building Novo", "D2 ビル".
  *  Ten thap chi lap lai ten du an ("D El Dorado II - Building D’. El Dorado II") -> bo han doan do. Trang VI giu nguyen.
  *  NFC: Admin gui "ビル" o dang tach dau (ヒ + U+3099), khong ghep lai thi khong khop.
- *  floor: so tang goc cua Admin; "Floor 06" trong chuoi ghep -> "Floor 6" (ca ban Viet), nhu moi cho khac in tang (floorNo). */
+ *  floor: so tang goc cua Admin; "Floor 06" trong chuoi ghep -> "Floor 6" (ca ban Viet), nhu moi cho khac in tang (floorNo);
+ *  floorNo tra '' (tang "0") -> bo ca cum tang: "PentStudio Tay Ho  - 0 階 (ID: 1917)" -> "PentStudio Tay Ho (ID: 1917)". keep: xem floorNo. */
 const TOWER_WORD = /^(?:thap|toa\s+nha|toa(?!\s+nha\b))\s+(?=\S)/i;
-export function unitHeading(disp, building, lang, floor = '') {
-  const s = towerHeading(disp, building, lang), raw = String(floor ?? '').trim(), no = floorNo(raw);
+export function unitHeading(disp, building, lang, floor = '', keep = false) {
+  const s = towerHeading(disp, building, lang), raw = String(floor ?? '').trim(), no = floorNo(raw, keep);
   const as = (n) => (lang === 'ja' ? ` - ${n} 階` : ` - ${lang === 'en' ? 'Floor' : 'Tầng'} ${n}`);
-  return raw === no ? s : s.replace(as(raw), () => as(no));
+  if (raw === no) return s;
+  const cum = as(raw), at = s.indexOf(cum);
+  if (at < 0) return s;
+  return (no ? s.slice(0, at) + as(no) : s.slice(0, at).trimEnd()) + s.slice(at + cum.length);
 }
 function towerHeading(disp, building, lang) {
   if (lang === 'vi') return latinName(disp, lang);

@@ -97,8 +97,13 @@ export const fmtDate = (s) => { if (!s) return ''; const d = new Date(s); return
 /** Ten quan gon: "Quận Tây Hồ" -> "Tây Hồ", "Tây Hồ district" -> "Tây Hồ", "タイホ区" giu nguyen. */
 export const districtShort = (s) => String(s || '').replace(/^(Quận|Huyện|Thị xã)\s+/i, '').replace(/\s+(district|dist\.?)$/i, '').trim();
 
-/** So tang de hien thi: bo so 0 dung truoc ("06" -> "6", "08-11" -> "8-11"); "G", "12A", "10", "0" giu nguyen. Chi muc va sitemap van giu gia tri goc. */
-export const floorNo = (s) => String(s ?? '').trim().replace(/(?<![\p{L}\p{N}.,])0+(?=\d)/gu, '');
+/** So tang de hien thi: bo so 0 dung truoc ("06" -> "6", "08-11" -> "8-11"), bo duoi "-PP" (ky hieu noi bo: "20-PP" -> "20"); "0", "00" -> '' = khong hien tang.
+ *  "G", "12A", "10", "12-14", "7+8+9", "E2-16" giu nguyen. Chi muc va sitemap van giu gia tri goc.
+ *  keep = can cua toa doi chung (isResting, src/resting.mjs): chi bo so 0 dung truoc nhu truoc viec 63. */
+export const floorNo = (s, keep = false) => {
+  const cut = (x) => x.replace(/(?<![\p{L}\p{N}.,])0+(?=\d)/gu, ''), f = String(s ?? '').trim();
+  return keep ? cut(f) : cut(f.replace(/\s*-\s*PP$/i, '')).replace(/^0$/, '');
+};
 
 /** Doan alias du an rac (JA: ten Nhat -> slug rong "--" / "-" / ""). */
 export const junkAlias = (s) => !s || /^-+$/.test(s);

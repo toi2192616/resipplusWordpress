@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, usdRange } from './util.mjs';
+import { restingTowers, hanoiDay } from './resting.mjs';
 import { tFor, paths } from './i18n.mjs';
 import { index, inScope, aptPath, districtName } from './apt-index.mjs';
 import { areaPage } from './area-links.mjs';
@@ -29,7 +30,6 @@ export function readTable(file = FILE) {
 }
 const conf = () => (table ??= readTable());
 const lowDistrict = (s) => s.replace(/^(Quận|Huyện|Thị xã)\b/, (x) => x.toLowerCase());
-const hanoiDay = (ms) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
 
 /** Vi tri khoi cho luot xem nay: 'a' | 'b' | ''. Tham so ?khoi= chi co tac dung tren may local. */
 export function blockPlace(req, url, { prod = process.env.NODE_ENV === 'production', live = LIVE } = {}) {
@@ -61,8 +61,8 @@ export function pickHomes(items, { linked = new Set(), skip = [] } = {}) {
   while (out.length < SHOW) { const x = ok.find((y) => !used.has(y.pid)); if (!x) return []; take(x); }
   return out.sort((a, b) => a.beds - b.beds);
 }
-/** Toa tam khong lay can hom nay (het ngay until gio Ha Noi thi thoi). */
-export const restingTowers = (rest, now = Date.now()) => (rest?.until && hanoiDay(now) <= rest.until ? rest.pids || [] : []);
+/** Toa tam khong lay can hom nay: src/resting.mjs. */
+export { restingTowers };
 
 /**
  * Khu cua bai -> { scope, href, title, all(so can) } theo ngon ngu, hoac null (bai khong co trong bang, trang khu khong nen dan toi).
