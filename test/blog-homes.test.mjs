@@ -56,18 +56,23 @@ test('?khoi= chi co tac dung tren may local: production hoac dia chi khac -> the
 
 test('bang bai -> khu: moi khu nho co trong area-pages.json; tep hong -> bang rong', () => {
   const { posts } = readTable();
-  assert.equal(Object.keys(posts).length, 11);
-  for (const [id, x] of Object.entries(posts)) assert.ok(x.area ? PAGES.some((p) => p.id === x.area) : /-district$/.test(x.district), id);
+  assert.equal(Object.keys(posts).length, 19); // 11 bai cua viec 49, 8 bai cua viec 50
+  for (const [id, x] of Object.entries(posts)) {
+    assert.equal(Object.keys(x).length, 1, id); // moi bai dung mot kieu khu
+    assert.ok(x.area ? PAGES.some((p) => p.id === x.area && p.kind === 'area') : x.type ? PAGES.some((p) => p.id === x.type && p.kind === 'type') : x.province ? x.province === 'ha-noi' : /-district$/.test(x.district), id);
+  }
   assert.deepEqual(readTable('khong-co.json'), { posts: {}, rest: null });
 });
 
 // ---- Web that ----
-const AT = { daotan: [21.032, 105.81, 'ba-dinh-district', 'Ba Đình District'], ntl: [21.02, 105.76, 'nam-tu-liem-district', 'Nam Từ Liêm District'] };
+const AT = { daotan: [21.032, 105.81, 'ba-dinh-district', 'Ba Đình District'], ntl: [21.02, 105.76, 'nam-tu-liem-district', 'Nam Từ Liêm District'], tayho: [21.065, 105.825, 'tay-ho-district', 'Tây Hồ District'] };
 let nextId = 5000; const items = [];
 const add = (pid, at, beds, o = {}) => { const [lat, lng, dslug, dname] = AT[at], id = nextId++; items.push({ id, pid, order: id, project: `Tòa ${pid}`, building: 'B9', floor: '27', dslug, dname, price: 900, priceTo: 0, area: 60, beds, baths: 1, type: 1, lat, lng, photo: `https://back4resi.propertyplus.com.vn/Files/${id}.jpg`, photoSmall: '', addr: '', href: `rental-apartment/ha-noi/${dslug}/toa-${pid}-${id}`, ...o }); return id; };
 add(1, 'daotan', 1); add(3, 'daotan', 2); // hai toa tam khong lay
 const D = [add(11, 'daotan', 1), add(12, 'daotan', 2), add(13, 'daotan', 3)], near = add(14, 'daotan', 2);
 add(21, 'ntl', 1); add(22, 'ntl', 2); // Nam Tu Liem chi hai toa -> khong du 3
+const T = [add(41, 'tayho', 1), add(42, 'tayho', 2), add(43, 'tayho', 3, { type: 2, order: 0 })]; // can chung cu, moi nhat ca Ha Noi
+add(51, 'ntl', 1, { dslug: '', dname: '' }); // chua ghi quan: khong co link nen khong lay, nhung trang Ha Noi van dem
 const ROOT = { vi: 'cho-thue-can-ho', en: 'rental-apartment', ja: 'rental-apartment' }, DS = { vi: 'quan-ba-dinh', en: 'ba-dinh-district', ja: 'ba-dinh-district' };
 const tower = (l, n) => `<a href="/${l}/${ROOT[l]}/ha-noi/${DS[l]}/toa-${n}-${n}">toa ${n}</a>`;
 const article = (l, id) => (id === 229 ? `<h2>Mot</h2><p>khong co link toa nha</p><h2>Hai</h2><p>chu</p>`
@@ -77,14 +82,17 @@ const admin = (q, s) => {
   const x = new URL(q.url, 'http://x'), id = Number(x.searchParams.get('id')), l = (/^\/(vi|en|ja)\//.exec(x.pathname) || [])[1];
   const J = (o) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
   if (/Blogs\/GetDetail/.test(x.pathname)) return J({ result: { data: { id, title: `Bai ${id}`, aliasVi: `bai-${id}`, aliasEn: `bai-${id}`, aliasJa: `bai-${id}`, content: article(l, id), isIndex: true }, listLQ: [] } });
-  if (/HeaderInvokeAsync/.test(x.pathname)) return J({ result: { dataLists: [{ id: 7, alias: DS[l], subTitle: 'Ba Dinh' }, { id: 8, alias: l === 'vi' ? 'quan-nam-tu-liem' : 'nam-tu-liem-district', subTitle: 'Nam Tu Liem' }] } });
+  if (/HeaderInvokeAsync/.test(x.pathname)) return J({ result: { dataLists: [{ id: 7, alias: DS[l], subTitle: 'Ba Dinh' }, { id: 8, alias: l === 'vi' ? 'quan-nam-tu-liem' : 'nam-tu-liem-district', subTitle: 'Nam Tu Liem' }, { id: 9, alias: l === 'vi' ? 'quan-tay-ho' : 'tay-ho-district', subTitle: 'Tay Ho' }] } });
   return J({ result: /GetLogUrlSite/.test(x.pathname) ? [] : {} });
 };
+// Danh ba nhu that: ten quan ba thu tieng.
+const NAMES = [[11, 'Quận Ba Đình', 'Ba Dinh District', 'バーディン区', 'quan-ba-dinh', 'ba-dinh-district'], [41, 'Quận Tây Hồ', 'Tay Ho District', 'タイホー区', 'quan-tay-ho', 'tay-ho-district']];
+const DIRECTORY = { vi: NAMES.map(([id, v, , , s]) => [id, `Tòa ${id}`, v, `${ROOT.vi}/ha-noi/${s}/toa-${id}`]), en: NAMES.map(([id, , e, , , s]) => [id, `Tòa ${id}`, e, `${ROOT.en}/ha-noi/${s}/toa-${id}`]), ja: NAMES.map(([id, , , j, , s]) => [id, `Tòa ${id}`, j, `${ROOT.ja}/ha-noi/${s}/toa-${id}`]) };
 const BUILT = Date.parse('2026-12-25T18:30:00Z'); // 26/12 gio Ha Noi
 before(async () => {
   site = await testSite(admin, { PP_INDEX: '', PP_INDEX_TTL: '9999999', NODE_ENV: '' });
   const viFallback = Object.fromEntries(items.map((x) => [x.pid, `cho-thue-can-ho/ha-noi/quan-ba-dinh/toa-${x.pid}/${x.id}`]));
-  fs.writeFileSync(path.join(site.data, 'building-directory.json'), JSON.stringify({ vi: [], en: [], ja: [] }));
+  fs.writeFileSync(path.join(site.data, 'building-directory.json'), JSON.stringify(DIRECTORY));
   fs.writeFileSync(path.join(site.data, 'apt-index.json'), JSON.stringify({ built: BUILT, total: items.length, items, viFallback, jaPath: { 1: 'x' }, smPath: { vi: {}, en: {}, ja: {} } }));
   await site.start();
 });
@@ -116,6 +124,37 @@ test('mac dinh la cach A; bai ngoai bang giu nguyen; bai khong co muc hop -> cuo
   for (const k of ['a', 'b']) assert.equal(bare(await page('en', 109, '?khoi=' + k)), bare(plain), k);
   assert.match(blockOf(await page('en', 229, '?khoi=a')), /bhome--end/);
   assert.equal(blockOf(await page('en', 106, '?khoi=a')), ''); assert.equal(blockOf(await page('en', 555, '?khoi=a')), '');
+});
+
+// Viec 50: hai kieu khu moi, ca Ha Noi (99, 107, 111, 236) va loai can (217); 66, 226, 283 dung kieu cu.
+test('ca Ha Noi va loai can: tieu de, so can, link ve dung trang; ghi them quan sau ten toa; loai can khong lan can chung cu', async () => {
+  const text = (h) => h.replace(/<noscript>[\s\S]*?<\/noscript>|<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' '), all = items.length, serviced = items.filter((x) => x.type === 1).length;
+  const want = {
+    99: { vi: ['Căn đang trống ở Hà Nội', `Xem cả ${all} căn ở Hà Nội`], en: ['Homes available now in Hanoi', `See all ${all} homes in Hanoi`], ja: ['ハノイの空室', `ハノイの空室をすべて見る（${all}件）`] },
+    217: { vi: ['Căn hộ dịch vụ đang trống ở Hà Nội', `Xem cả ${serviced} căn hộ dịch vụ ở Hà Nội`], en: ['Serviced apartments available now in Hanoi', `See all ${serviced} serviced apartments in Hanoi`], ja: ['ハノイのサービスアパートの空室', `ハノイのサービスアパートの空室をすべて見る（${serviced}件）`] },
+  };
+  for (const [id, by] of Object.entries(want)) for (const l of ['vi', 'en', 'ja']) {
+    const b = blockOf(await page(l, Number(id))), at = `${l} ${id}`, [title, more] = by[l];
+    assert.equal(text(/<p class="bhome__h"[^>]*>([\s\S]*?)<\/p>/.exec(b)[1]), title, at);
+    const [, href, label] = /<p class="bhome__all"><a href="([^"]+)">([\s\S]*?)<\/a>/.exec(b);
+    assert.equal(text(label).trim(), more, at);
+    assert.equal(href, `/${l}/${ROOT[l]}/ha-noi${id === '217' ? '/' + PAGES.find((x) => x.id === 1347).alias[l] : ''}`, at);
+    const unit = [...b.matchAll(/<li><a href="([^"]+)"/g)].map((m) => Number(/(\d+)$/.exec(m[1])[1]));
+    assert.deepEqual(unit, [D[0], near, id === '217' ? D[2] : T[2]], at);
+    assert.ok(text(b).includes({ vi: 'Tòa 11, quận Ba Đình', en: 'Toa 11, Ba Dinh', ja: 'Toa 11（バーディン区）' }[l]), at);
+    assert.doesNotMatch(b, /このエリア|undefined|null/, at);
+  }
+  assert.doesNotMatch(text(blockOf(await page('en', 109))), /Toa 11, /); // khu nho: khong ghi quan
+});
+
+test('8 bai cua viec 50 co khoi o ca ba thu tieng, khong lay 9 toa tam nghi, link can deu co trong chi muc', async () => {
+  const known = new Map(items.map((x) => [x.id, x]));
+  for (const id of [66, 99, 107, 111, 217, 226, 236, 283]) for (const l of ['vi', 'en', 'ja']) {
+    const unit = [...blockOf(await page(l, id)).matchAll(/<li><a href="([^"]+)"/g)].map((m) => known.get(Number(/(\d+)$/.exec(m[1])[1])));
+    assert.equal(unit.filter(Boolean).length, 3, `${l} ${id}`);
+    assert.ok(unit.every((x) => ![1, 3].includes(x.pid)), `${l} ${id}`);
+    if (id === 66) assert.deepEqual(unit.map((x) => x.id), T, l);
+  }
 });
 
 test('production: luon la cach A, ?khoi= khong co tac dung', async () => {
