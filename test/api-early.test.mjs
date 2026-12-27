@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'resi-early-'));
-Object.assign(process.env, { PP_COPY_DIR: DIR, PP_COPY_WAIT_MS: '0', PP_API_WAIT_MS: '200', PP_API_REST_MS: '200', PP_API_DISK_MS: '400', PP_EARLY_HOURS: '', PP_EARLY_UNIT_HOURS: '' });
+Object.assign(process.env, { PP_COPY_DIR: DIR, PP_COPY_WAIT_MS: '0', PP_API_WAIT_MS: '2000', PP_API_REST_MS: '60000', PP_API_DISK_MS: '5000', PP_EARLY_HOURS: '', PP_EARLY_UNIT_HOURS: '' });
 const { copyStats, copyTime } = await import('../src/disk-copy.mjs');
 const { apiState } = await import('../src/api-health.mjs');
 const { earlyStats, setUnitOf } = await import('../src/api-early.mjs');
@@ -19,10 +19,22 @@ const settle = async () => { do await sleep(4); while (copyStats().pending || ap
 let nth = 0; const restart = () => import(`../src/api.mjs?e${++nth}`); // bo nho trong, nhu web vua khoi dong lai
 const real = Date.now.bind(Date); let skew = 0; Date.now = () => real() + skew;
 const later = (h) => { skew += h * 3600_000; };
-const LAG = 80; // Admin gia tra loi sau LAG ms: luot nao phai doi thi lau hon LAG
-const timed = async (f) => { const t = performance.now(), v = await f(); return [v, performance.now() - t]; };
-const now = async (f, m) => { const [v, ms] = await timed(f); assert.ok(ms < LAG - 20, `${m || ''} phai tra ngay: ${Math.round(ms)} ms`); return v; };
-const waits = async (f, m) => { const [v, ms] = await timed(f); assert.ok(ms >= LAG - 5, `${m || ''} phai doi Admin: ${Math.round(ms)} ms`); return v; };
+// 27/12/2026: khong do mili giay nua (may ban la truot oan). Giu cau tra loi cua Admin gia lai roi xem trang co ra khong.
+let gate = null, open = () => {};
+const hold = () => { gate = new Promise((r) => { open = () => { gate = null; r(); }; }); };
+const until = async (ok, ms = 10_000) => { for (const t = performance.now(); !ok() && performance.now() - t < ms;) await sleep(2); return ok(); };
+/** Phai xong trong luc Admin chua tra loi gi. Luot co doi thi chi ra sau moc cho (2 giay), va trang thai doi sang 'slow'. */
+const now = async (f, m = '') => {
+  hold(); let done = false; const was = apiState().state, p = f().finally(() => { done = true; });
+  try { assert.ok(await until(() => done), `${m} phai tra ngay, khong doi Admin`); assert.equal(apiState().state, was, `${m} da doi Admin toi het moc cho`); } finally { open(); }
+  return p;
+};
+/** Admin da duoc hoi ma chua tra loi: chua duoc xong. */
+const waits = async (f, m = '') => {
+  hold(); let done = false; const n = calls.length, p = f().finally(() => { done = true; });
+  try { await until(() => done || calls.length > n); await sleep(15); assert.ok(!done, `${m} phai doi Admin`); } finally { open(); }
+  return p;
+};
 
 let gen = 1, all = null, calls = [], busy = 0, peak = 0; const only = new Map(), extra = {}; // extra: truong rieng cua tung loai ban ghi
 const J = (o) => new Response(JSON.stringify(o));
@@ -41,13 +53,14 @@ const LOGIN = st(302, 'https://admin.propertyplus.com.vn/admin/Login/Index');
 let held = []; const hang = () => new Promise((_, rej) => { held.push(rej); });
 globalThis.fetch = async (url, init) => {
   calls.push(String(url).replace(/^https?:\/\/[^/]+\//, '')); peak = Math.max(peak, ++busy);
-  try { await sleep(LAG); for (const [k, f] of only) if (String(url).includes(k)) return await f(url, init); return await all(url, init); } finally { busy--; }
+  try { await sleep(1); await gate; for (const [k, f] of only) if (String(url).includes(k)) return await f(url, init); return await all(url, init); } finally { busy--; }
 };
 const title = (r) => (r?.result?.data || r?.apartmentDetail || r?.dataSelected)?.title;
 let base = 100, units = new Map(), api, s0;
 setUnitOf((id) => units.get(id) || null);
 const since = () => { const s = earlyStats(); return Object.fromEntries(['memory', 'disk', 'asked', 'failed', 'skipped'].map((k) => [k, s[k] - s0[k]])); };
 beforeEach(async () => {
+  for (const rej of held) rej(new TypeError('dut')); held = []; // bai truoc truot giua chung: dung de luot treo lam ket bai sau
   only.clear(); for (const k of Object.keys(extra)) delete extra[k]; all = good; gen = 1; base += 100; later(48);
   api = await restart(); await api.getProject('vi', base); await api.getBlog('vi', base, 'bai'); await api.getReference('vi', 'ha-noi', `q${base}`); await api.getHeader('vi'); await settle();
   assert.equal(apiState().state, 'ok'); calls = []; peak = 0; units = new Map(); s0 = earlyStats();
@@ -126,13 +139,13 @@ test('luot nen loi: giu ban cu, tuoi khong duoc gia han', async () => {
 test('Admin treo: khach khong doi; qua moc cho thi bao cham va ve luat cu; 3 dia chi khong tra loi -> nghi goi', async () => {
   for (const i of [1, 2, 3, 4]) await api.getProject('vi', base + i);
   later(1); all = hang; calls = [];
-  await now(() => api.getProject('vi', base + 1)); assert.equal(apiState().state, 'ok'); await sleep(260);
-  assert.equal(apiState().state, 'slow'); const m = since().memory;
+  await now(() => api.getProject('vi', base + 1)); assert.equal(apiState().state, 'ok');
+  assert.ok(await until(() => apiState().state === 'slow')); const m = since().memory;
   assert.equal(title(await now(() => api.getProject('vi', base + 2))), 'doi 1'); assert.equal(since().memory, m, 'dang cham: luat cu, khong tinh la tra som');
   all = st(503); await api.getProject('vi', base + 3); await api.getProject('vi', base + 4); await api.getProject('vi', base + 5); assert.equal(apiState().state, 'down');
   calls = []; await now(() => api.getProject('vi', base + 1)); assert.equal(calls.length, 0, 'dang nghi: khong goi'); assert.equal(since().memory, m);
   for (const rej of held) rej(new TypeError('dut')); held = []; await sleep(10);
-  all = good; skew += 400; await api.getProject('vi', base + 9); assert.equal(apiState().state, 'ok');
+  all = good; skew += 61_000; await api.getProject('vi', base + 9); assert.equal(apiState().state, 'ok');
 });
 
 test('toa bi go: luot dau con ban cu, luot sau 404. Bao "khong ton tai" hang loat qua luot nen: tra lai ban cu, khong 404', async () => {
