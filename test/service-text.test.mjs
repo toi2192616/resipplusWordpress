@@ -70,8 +70,8 @@ test('tu dien: cau cu da bo, cau moi co ca trong cong cu sinh tu dien (chay lai 
 // Viec 61 (27/12/2026, Loi tra loi cau 67): ban dem co hotline nghe may, viec khan cap co nguoi den; sua thuong trong gio lam viec.
 // Khong cho nao tren web ghi sua chua / bao tri / ho tro 24/7 nhu mot dich vu; "hotline 24/7" thi duoc.
 test('khong noi nao trong ma nguon con hua sua chua 24/7', () => {
-  const BAD = /(sửa chữa|bảo dưỡng|bảo trì|hỗ trợ)( và hỗ trợ)? 24\/7|24\/7 (repairs?|maintenance|support)|around the clock|24時間(サポート|体制|365日)|24時間[^。、「」']{0,6}(修理|メンテナンス)|(?<!ngoại )trừ trường hợp đặc biệt|except in special cases|特別な場合を除/i;
-  for (const x of ['sửa chữa, bảo dưỡng 24/7 khi cần', 'bảo trì và hỗ trợ 24/7', 'TV, repairs and 24/7 support', '24時間365日の修理対応', '24時間体制で修理']) assert.match(x, BAD);
+  const BAD = /(sửa chữa|bảo dưỡng|bảo trì|hỗ trợ)( và hỗ trợ)? 24\/7|24\/7 (repairs?|maintenance|support)|around the clock|24時間(サポート|体制|365日)|24時間[^。、「」']{0,6}(修理|メンテナンス)|chăm sóc khách hàng[^.'"\n]{0,60}24\/7|care team[^.'"\n]{0,60}24\/7|カスタマーサービス[^。'"\n]{0,30}24時間|(?<!ngoại )trừ trường hợp đặc biệt|except in special cases|特別な場合を除/i;
+  for (const x of ['sửa chữa, bảo dưỡng 24/7 khi cần', 'bảo trì và hỗ trợ 24/7', 'TV, repairs and 24/7 support', '24時間365日の修理対応', '24時間体制で修理', 'Our customer care team helps in Japanese, English and Vietnamese, 24/7', 'カスタマーサービスが日本語・英語・ベトナム語で24時間対応']) assert.match(x, BAD);
   const root = new URL('../', import.meta.url), files = fs.readdirSync(new URL('src/', root), { recursive: true }).filter((f) => f.endsWith('.mjs')).map((f) => `src/${f.replace(/\\/g, '/')}`);
   assert.ok(files.length > 30 && files.includes('src/pages/home.mjs'));
   for (const f of [...files, 'data/i18n-static.json', 'tools/build-static-i18n.mjs']) {

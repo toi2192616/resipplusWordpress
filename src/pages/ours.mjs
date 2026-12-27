@@ -181,7 +181,7 @@ export default async function ours({ lang }) {
     [t('Giá thuê đã gồm những gì?', 'What does the rent include?', '賃料には何が含まれますか？'),
       t('Các dịch vụ bạn chọn trong mục "Dịch vụ đi kèm giá thuê" ở trên, gộp vào một khoản thuê mỗi tháng. Mỗi căn ghi rõ dịch vụ ở trang chi tiết; khi bạn quan tâm một căn, chuyên viên sẽ gửi thông tin đầy đủ.', 'The services you choose from "Services that come with the rent" above, in one monthly rent. Each home’s page shows exactly what its rent covers, and a consultant will send full details for any home you like.', '上記「賃料に含められるサービス」からお選びいただいたサービスを、毎月ひとつの賃料にまとめております。各お部屋の内容はお部屋のページに明記しており、気になるお部屋がございましたら担当者が詳しいご案内をお送りいたします。')],
     [t('Có hỗ trợ tiếng Nhật không?', 'Is there support in Japanese?', '日本語でのサポートはありますか？'),
-      t('Có. Đội ngũ chăm sóc khách hàng hỗ trợ tiếng Nhật, tiếng Anh và tiếng Việt 24/7.', 'Yes. Our customer care team helps in Japanese, English and Vietnamese, 24/7.', 'はい。カスタマーサービスが日本語・英語・ベトナム語で24時間対応いたします。')],
+      t('Có. Hotline nghe máy 24/7 bằng tiếng Nhật, tiếng Anh và tiếng Việt. Trong giờ làm việc, đội chăm sóc khách hàng hỗ trợ bạn bằng cả ba thứ tiếng.', 'Yes. Our hotline answers 24/7 in Japanese, English and Vietnamese. During office hours, our customer care team helps you in all three languages.', 'はい。24時間ホットラインを日本語・英語・ベトナム語で承っております。営業時間内は、カスタマーサービスが三か国語でお手伝いいたします。')],
     [t('Làm sao để xem căn hộ?', 'How do I arrange a viewing?', '内見はどのように申し込めますか？'),
       t('Gửi yêu cầu ở cuối trang hoặc gọi hotline. Chuyên viên sẽ xác nhận lịch và đi cùng bạn đến xem.', 'Send a request at the bottom of this page or call us. A consultant will confirm the time and come with you.', 'ページ下部のフォームまたはお電話でお申し込みください。担当者が日時を確認し、内見にご同行いたします。')],
   ];
