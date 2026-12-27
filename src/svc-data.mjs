@@ -29,9 +29,9 @@ const DESC = {
     ja: '5つ星基準のハウスキーピングサービスです。お洗濯、ゴミ処理、寝室の清掃とシーツ交換、浴室・トイレの除菌、食器洗いを含むキッチン清掃、掃除機がけを承ります。',
   },
   'service-3': {
-    vi: 'Dịch vụ kỹ thuật - bảo dưỡng căn hộ: kiểm tra trước khi nhận phòng, bảo dưỡng định kỳ 3–12 tháng (nước, điều hòa, thiết bị...), sửa chữa 24/7.',
-    en: 'Apartment maintenance: a full check before move-in, scheduled servicing every 3 to 12 months (water, air conditioning and more) and 24/7 repairs.',
-    ja: 'メンテナンスサービスをご紹介いたします。ご入居前の設備確認、給水設備やエアコンなどの定期メンテナンス（3～12ヶ月ごと）、24時間365日の修理対応を行っております。',
+    vi: 'Bảo dưỡng căn hộ: kiểm tra trước khi nhận phòng, bảo dưỡng định kỳ 3–12 tháng, hotline 24/7. Vỡ ống nước, ngập nước: có người đến cả ban đêm.',
+    en: 'Apartment maintenance in Hanoi: a full check before move-in, servicing every 3 to 12 months and a 24/7 hotline. Burst pipe or flooding? We come at night too.',
+    ja: 'ご入居前の設備確認、3～12ヶ月ごとの定期メンテナンス、24時間ホットラインをご用意しております。水漏れや浸水などの緊急時は、夜間でもスタッフがお伺いいたします。',
   },
   'service-4': {
     vi: 'Đăng ký dịch vụ cho căn hộ đang ở: chọn số buổi dọn phòng mỗi tuần, internet, truyền hình (có kênh Nhật, Hàn), nước uống và ngôn ngữ hỗ trợ.',

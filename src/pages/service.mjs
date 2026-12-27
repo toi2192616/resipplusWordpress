@@ -129,7 +129,8 @@ function body3(L) {
       <h2 id="svc-p2" class="svc__h3"><span class="num">02</span>${esc(L('Quy trình xử lý sự cố phát sinh'))}</h2>
       ${steps([
         ['phone', L('Tiếp nhận thông tin'), L('Tiếp nhận các vấn đề phát sinh tại căn hộ qua hotline.')],
-        ['clock', L('Kiểm tra và đưa phương án xử lý'), L('Nhân viên kỹ thuật đến căn hộ kiểm tra và đưa ra phương án xử lý trong vòng 2 giờ, tính trong giờ làm việc (trừ trường hợp đặc biệt).')],
+        ['clock', L('Kiểm tra và đưa phương án xử lý'), L('Nhân viên kỹ thuật đến căn hộ kiểm tra và đưa ra phương án xử lý trong vòng 2 giờ, tính trong giờ làm việc.')],
+        ['people', L('Sự cố khẩn cấp ban đêm'), L('Hotline nghe máy 24/7. Việc không thể đợi đến sáng, như vỡ ống nước trên trần hay nước ngập vào nhà, chúng tôi sắp xếp nhân viên đến trong đêm. Các việc sửa chữa khác làm trong giờ làm việc.')],
       ], ' steps--stack')}
     </section>
   </div>

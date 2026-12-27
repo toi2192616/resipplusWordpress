@@ -46,6 +46,7 @@
 
 /* Lich bao duong dinh ky */
 .svc__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); }
+@media (min-width: 1025px) { .svc__two > .svc__sec { margin-top: 0; } } /* 27/12: hai cot thang hang, truoc do cot phai tut xuong ~77px */
 .sched { display: grid; }
 .sched__r { display: grid; grid-template-columns: minmax(130px, 38%) 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
 .sched__r:last-child { border-bottom: 1px solid var(--line); }

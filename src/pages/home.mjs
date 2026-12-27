@@ -213,7 +213,7 @@ function careBlocks(lang, t, p) {
     [1, 'quan-ly', CARE_ICONS.key, t('Dịch vụ quản lý', 'Property management', '管理サービス'),
       t('Quy trình quản lý được tối ưu, một đầu mối chăm sóc bạn suốt thời gian ở, bằng tiếng Nhật, tiếng Anh hoặc tiếng Việt.', 'A streamlined management process and one point of contact for your whole stay, in Japanese, English or Vietnamese.', '最適化した管理体制のもと、ご入居中は専任の担当者が日本語・英語・ベトナム語でお世話いたします。')],
     [3, 'ky-thuat', CARE_ICONS.tool, t('Kỹ thuật – bảo dưỡng', 'Maintenance', 'メンテナンスサービス'),
-      t('Kiểm tra, bảo dưỡng toàn bộ căn hộ trước ngày bạn nhận nhà; sửa chữa, bảo dưỡng 24/7 khi cần.', 'A full inspection and service of the apartment before you move in, and repairs around the clock when you need them.', 'ご入居前に室内設備を念入りに点検・整備し、ご入居後も24時間体制で修理・メンテナンスに対応いたします。')],
+      t('Kiểm tra, bảo dưỡng toàn bộ căn hộ trước ngày bạn nhận nhà. Khi bạn đang ở, hotline nghe máy 24/7, việc khẩn cấp có người đến cả ban đêm.', 'A full inspection and service of the apartment before you move in. During your stay the hotline is open 24/7, and in an emergency we send someone even at night.', 'ご入居前に室内設備を念入りに点検・整備いたします。ご入居後は24時間ホットラインで承り、緊急時は夜間でもスタッフがお伺いいたします。')],
     [2, 'don-phong', CARE_ICONS.spark, t('Dọn phòng', 'Housekeeping', 'ハウスキーピング'),
       t('Dọn phòng theo quy trình tiêu chuẩn 5 sao, đến cả cách bấm chuông cửa cũng có quy tắc riêng.', 'Housekeeping to a five-star routine, down to how our staff ring your doorbell.', '五つ星基準の手順で清掃いたします。ドアベルの鳴らし方にまで決まりがございます。')],
   ];

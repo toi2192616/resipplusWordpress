@@ -21,11 +21,14 @@ const S1 = {
 };
 const S2 = { vi: 'Bạn có thể đặt riêng dịch vụ dọn phòng, không cần dùng kèm dịch vụ khác.', en: 'You can book housekeeping on its own, without any other service.', ja: 'ハウスキーピングのみのお申込みも承っております。' };
 const S3 = {
-  vi: ['Tiếp nhận các vấn đề phát sinh tại căn hộ qua hotline.', 'Nhân viên kỹ thuật đến căn hộ kiểm tra và đưa ra phương án xử lý trong vòng 2 giờ, tính trong giờ làm việc (trừ trường hợp đặc biệt).'],
-  en: ['Call our hotline to report any problem in the apartment.', 'A technician comes to the apartment, checks the problem and proposes a solution within 2 hours during office hours (except in special cases).'],
-  ja: ['お部屋で問題が生じた際は、ホットラインにてご連絡を承ります。', '技術スタッフがお部屋にお伺いして状況を確認し、営業時間内は2時間以内に対応方法をご提案いたします（特別な場合を除きます）。'],
+  vi: ['Tiếp nhận các vấn đề phát sinh tại căn hộ qua hotline.', 'Nhân viên kỹ thuật đến căn hộ kiểm tra và đưa ra phương án xử lý trong vòng 2 giờ, tính trong giờ làm việc.',
+    'Hotline nghe máy 24/7. Việc không thể đợi đến sáng, như vỡ ống nước trên trần hay nước ngập vào nhà, chúng tôi sắp xếp nhân viên đến trong đêm. Các việc sửa chữa khác làm trong giờ làm việc.'],
+  en: ['Call our hotline to report any problem in the apartment.', 'A technician comes to the apartment, checks the problem and proposes a solution within 2 hours during office hours.',
+    'Our hotline answers 24/7. If it cannot wait until morning, such as a burst pipe in the ceiling or water flooding your home, we arrange for staff to come that night. Other repairs are done during office hours.'],
+  ja: ['お部屋で問題が生じた際は、ホットラインにてご連絡を承ります。', '技術スタッフがお部屋にお伺いして状況を確認し、営業時間内は2時間以内に対応方法をご提案いたします。',
+    'ホットラインは24時間承っております。天井の水道管の破裂や室内への浸水など、朝までお待ちいただけない緊急時には、夜間でもスタッフの訪問を手配いたします。その他の修理は営業時間内に対応いたします。'],
 };
-const H3 = { vi: ['Tiếp nhận thông tin', 'Kiểm tra và đưa phương án xử lý'], en: ['Receiving information', 'Check and give solution'], ja: ['ホットラインへ連絡', '問題確認と解決'] };
+const H3 = { vi: ['Tiếp nhận thông tin', 'Kiểm tra và đưa phương án xử lý', 'Sự cố khẩn cấp ban đêm'], en: ['Receiving information', 'Check and give solution', 'Urgent problems at night'], ja: ['ホットラインへ連絡', '問題確認と解決', '夜間の緊急対応'] };
 const FORM = { vi: 'Trong giờ làm việc, chuyên viên thường gọi lại trong vòng 2 giờ.', en: 'During office hours, a consultant usually calls back within 2 hours.', ja: '営業時間内は、通常2時間以内に担当者よりお電話を差し上げます。' };
 const READY = { vi: 'Sẵn sàng 24/7', en: '24/7', ja: '24' };
 
@@ -40,7 +43,7 @@ for (const l of LANGS) {
     const h = await page(l, 'service', 2);
     assert.equal(h.split(S2[l]).length, 2); assert.ok(h.includes(`<p class="svc__lead">${S2[l]}</p><ol class="steps steps--3">`)); assert.equal(steps(h).length, 6 + 3);
   });
-  test(`${l}: trang ky thuat, hai buoc xu ly su co; tieu de khong tu mang so vi buoc da co 01, 02`, async () => {
+  test(`${l}: trang ky thuat, ba buoc xu ly su co (buoc 3: khan cap ban dem, viec 61); tieu de khong tu mang so vi buoc da co 01, 02, 03`, async () => {
     const s = steps(await page(l, 'service', 3));
     assert.deepEqual(s.map((x) => x[1]), S3[l]); assert.deepEqual(s.map((x) => x[0]), H3[l]);
   });
@@ -61,5 +64,26 @@ test('tu dien: cau cu da bo, cau moi co ca trong cong cu sinh tu dien (chay lai 
   assert.deepEqual(Object.keys(d.en), Object.keys(d.ja));
   for (const l of ['en', 'ja']) for (const v of Object.values(d[l])) assert.doesNotMatch(v, /^\d+[.．]/);
   for (const l of ['en', 'ja']) assert.doesNotMatch(JSON.stringify(d[l]), /ứng dụng|\bapp\b|mobile application|アプリ|02 tiếng|hai giờ|liên hệ ngay với bạn/i);
-  for (const vi of [...S1.vi, S2.vi, ...S3.vi, FORM.vi]) assert.ok(tool.includes(`${JSON.stringify(vi)}, ${JSON.stringify(d.en[vi])}, ${JSON.stringify(d.ja[vi])}]`), vi);
+  for (const vi of [...S1.vi, S2.vi, ...S3.vi, H3.vi[2], FORM.vi]) assert.ok(tool.includes(`${JSON.stringify(vi)}, ${JSON.stringify(d.en[vi])}, ${JSON.stringify(d.ja[vi])}]`), vi);
+});
+
+// Viec 61 (27/12/2026, Loi tra loi cau 67): ban dem co hotline nghe may, viec khan cap co nguoi den; sua thuong trong gio lam viec.
+// Khong cho nao tren web ghi sua chua / bao tri / ho tro 24/7 nhu mot dich vu; "hotline 24/7" thi duoc.
+test('khong noi nao trong ma nguon con hua sua chua 24/7', () => {
+  const BAD = /(sửa chữa|bảo dưỡng|bảo trì|hỗ trợ)( và hỗ trợ)? 24\/7|24\/7 (repairs?|maintenance|support)|around the clock|24時間(サポート|体制|365日)|24時間[^。、「」']{0,6}(修理|メンテナンス)|(?<!ngoại )trừ trường hợp đặc biệt|except in special cases|特別な場合を除/i;
+  for (const x of ['sửa chữa, bảo dưỡng 24/7 khi cần', 'bảo trì và hỗ trợ 24/7', 'TV, repairs and 24/7 support', '24時間365日の修理対応', '24時間体制で修理']) assert.match(x, BAD);
+  const root = new URL('../', import.meta.url), files = fs.readdirSync(new URL('src/', root), { recursive: true }).filter((f) => f.endsWith('.mjs')).map((f) => `src/${f.replace(/\\/g, '/')}`);
+  assert.ok(files.length > 30 && files.includes('src/pages/home.mjs'));
+  for (const f of [...files, 'data/i18n-static.json', 'tools/build-static-i18n.mjs']) {
+    const m = BAD.exec(fs.readFileSync(new URL(f, root), 'utf8')); assert.equal(m && m[0], null, f);
+  }
+});
+
+test('mo ta trang ky thuat: hotline 24/7, khan cap co nguoi den ca ban dem; du ngan cho ket qua tim', async () => {
+  const want = { vi: [/hotline 24\/7/, /có người đến cả ban đêm/], en: [/24\/7 hotline/, /We come at night too/], ja: [/24時間ホットライン/, /夜間でもスタッフがお伺い/] };
+  for (const l of LANGS) {
+    const d = /<meta name="description" content="([^"]*)"/.exec(await page(l, 'service', 3))[1];
+    for (const w of want[l]) assert.match(d, w);
+    assert.ok([...d].length <= (l === 'ja' ? 90 : 160), `${l} ${[...d].length}`);
+  }
 });
