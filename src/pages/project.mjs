@@ -123,10 +123,14 @@ export default async function project({ lang, params, rawPath, url }) {
     `You are viewing our residences at ${m.name}: run by Property Plus, with housekeeping, internet, TV and a 24/7 hotline included in the rent.`,
     `${m.name}の自社運営物件を表示しております。プロパティプラスが運営し、清掃・インターネット・テレビ・24時間ホットラインが賃料に含まれております。`))}</span></p>` : '';
   const photos = m.photos.length || isResting(m.id) ? m.photos : unitPhotos(lang, m.units); // toa chua co anh rieng -> anh cac can dang trong (viec 71)
-  const body = `${gallery(lang, photos, m.video, m.videoMobile)}
+  // Chi co dung mot anh can co nho: may tinh dat anh trong cot noi dung, rong toi da 640 (keo het trang thi mo); dien thoai nhu cu.
+  const one = photos.length === 1 && photos[0].soft && !m.video && !m.videoMobile;
+  const gal = gallery(lang, photos, m.video, m.videoMobile, false, one ? { cls: 'gal--one' } : {});
+  const body = `${one ? '' : gal}
 <div class="paper dpage">
   <div class="wrap dpage__in">
-    <div class="dmain">
+    <div class="dmain">${one ? `
+      ${gal}` : ''}
       <header class="dhead">
         ${crumbsHtml(lang, crumbs)}
         <h1 class="dhead__h1">${esc(h1Main)}<span class="dhead__tail"><span class="sr"> | </span>${esc(h1Tail)}</span></h1>

@@ -16,6 +16,12 @@
 .gal__grid--4 .gal__i:nth-child(3), .gal__grid--3 .gal__i:nth-child(2) { border-top-right-radius: var(--r); }
 .gal__grid--3 .gal__i:nth-child(3), .gal__grid--2 .gal__i:nth-child(2) { border-bottom-right-radius: var(--r); }
 .gal__grid--2 .gal__i:first-child { grid-row: auto; }
+/* Mot anh nho duy nhat (project.mjs): nam trong cot noi dung */
+@media (min-width: 1025px) {
+  .gal--one { max-width: 640px; padding: 28px 0 0; background: none; }
+  .gal--one .gal__grid { height: auto; margin: 0; }
+  .gal--one .gal__i { aspect-ratio: 4 / 3; }
+}
 .gal__a { display: block; width: 100%; height: 100%; }
 .gal__a img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease), opacity .3s var(--ease); }
 .gal__a:hover img { transform: scale(1.025); }
@@ -262,6 +268,7 @@
 
 @media (max-width: 1024px) {
   .gal { padding: 0; }
+  .gal--one { margin: 0 -20px; } /* .wrap chua 20px hai ben */
   .gal__grid, .gal__grid--1, .gal__grid--2, .gal__grid--3, .gal__grid--4, .gal__grid--5 { display: flex; height: auto; gap: 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .gal__grid::-webkit-scrollbar { display: none; }
   .gal__i, .gal__i:first-child { flex: 0 0 88%; aspect-ratio: 4 / 3; border-radius: 0 !important; scroll-snap-align: start; }

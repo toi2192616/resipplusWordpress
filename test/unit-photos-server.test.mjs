@@ -9,7 +9,7 @@ import { unitPhotos } from '../src/detail-parts.mjs';
 import { restingTowers } from '../src/resting.mjs';
 
 const P = 'https://app.propertyplus.com.vn/back4resi/Photos/', ROOT = { vi: 'cho-thue-can-ho', en: 'rental-apartment', ja: 'rental-apartment' };
-const ALONE = 4901, OWN = 4902, ONE = 4903, NONE = 4904, REST = 283; // REST: toa doi chung
+const ALONE = 4901, OWN = 4902, ONE = 4903, NONE = 4904, SMALL = 4905, TWO = 4906, REST = 283; // REST: toa doi chung
 const unit = (id, pid, o) => ({ id, pid, order: id, project: `Toa Đẹp ${pid}`, building: '', floor: '3', dslug: 'ba-dinh-district', dname: 'Ba Đình District', price: 900 + id, priceTo: 0, area: 55, beds: 1, baths: 1, type: 1,
   lat: 21.03, lng: 105.81, photo: `${P}can-${id}%20(p701)_800x600.webp`, photoSmall: `${P}can-${id}%20(p701)_400x300.webp`, addr: '', href: `rental-apartment/ha-noi/ba-dinh-district/toa-dep-${pid}/${id}`, ...o });
 const items = [
@@ -17,6 +17,7 @@ const items = [
   unit(80, ALONE, { price: 100, photo: '', photoSmall: '' }), // re nhat nhung khong co anh
   unit(81, ALONE, { price: 101, photo: `${P}can-70%20(p701)_800x600.webp`, photoSmall: `${P}can-70%20(p701)_400x300.webp`, floor: '20' }), // trung anh voi can 70: anh do chi hien mot lan
   unit(90, OWN), unit(91, ONE, { beds: 0, area: 32.5, floor: '' }), unit(92, NONE, { photo: '', photoSmall: '' }), unit(93, REST),
+  ...[[94, SMALL], [95, TWO], [96, TWO]].map(([id, pid]) => unit(id, pid, { photo: `${P}can%20${id}.jpg`, photoSmall: `${P}can%20${id}.jpg` })), // anh cu, khong co ban 800x600
 ];
 let site;
 const admin = (q, s) => {
@@ -60,6 +61,10 @@ test('toa khong co anh rieng: 5 o + hop xem 8 anh, moi can mot anh, khong trung;
 test('mot anh thi mot o, khong nut xem them; khong anh nao thi khong co khung anh', async () => {
   const g = gal(await page('en', ONE)); assert.equal(imgs(g).length, 1); assert.ok(g.includes('gal__grid--1') && !g.includes('data-gal-open')); assert.match(imgs(g)[0].alt, /^Studio apartment, 32\.5 m², at /);
   assert.equal(gal(await page('en', NONE)), '');
+});
+test('mot anh can co nho: khung anh nam trong cot noi dung (gal--one); hai anh, mot anh 800 thi nhu cu', async () => {
+  for (const l of ['vi', 'en', 'ja']) { const b = await page(l, SMALL); assert.match(b, /<div class="dmain">\s*<section class="gal gal--one"/); assert.equal(b.match(/data-gallery/g).length, 1); assert.match(b, /fetchpriority="high"/); }
+  for (const pid of [TWO, ONE, OWN]) { const b = await page('en', pid); assert.ok(!b.includes('gal--one') && b.indexOf('<section class="gal"') < b.indexOf('class="dmain"') && b.includes('<section class="gal"'), String(pid)); }
 });
 test('toa co anh rieng va toa doi chung: khong lay anh can', async () => {
   const g = gal(await page('en', OWN)); assert.deepEqual(imgs(g).map((x) => [x.src, x.alt]), [[`${P}mat-ngoai_800x600.webp`, 'Front of the building']]);

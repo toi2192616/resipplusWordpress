@@ -77,12 +77,13 @@ export async function contactPhone(lang) {
   return p ? { label: p.label, num: p.num, tel: '+84' + p.num.replace(/\D/g, '').replace(/^0/, '') } : { label: '', num: '085 666 2566', tel: '+84856662566' };
 }
 
-/** Toa chua co anh rieng (viec 71, 28/12/2026): lay anh dai dien cua cac can dang hien tren trang, moi can mot anh, bo anh trung dia chi. Cung dang voi m.photos. */
+/** Toa chua co anh rieng (viec 71, 28/12/2026): lay anh dai dien cua cac can dang hien tren trang, moi can mot anh, bo anh trung dia chi. Cung dang voi m.photos;
+ *  soft: ten tep khong co ban 800x600 -> gan nhu luon la anh nho 400x300 (do 28/12: 30/32), khong keo rong ca trang tren may tinh. */
 export function unitPhotos(lang, units, max = 8) {
   const seen = new Set();
   const list = units.filter((u) => u.photo && !seen.has(u.photo) && seen.add(u.photo)).slice(0, max);
   const texts = unitPhotoAlts(lang, list, (u) => (u.area ? num(u.area, lang) : ''));
-  return list.map((u, i) => ({ big: u.photo, small: u.photoSmall || u.photo, alt: texts[i], caption: texts[i] }));
+  return list.map((u, i) => ({ big: u.photo, small: u.photoSmall || u.photo, alt: texts[i], caption: texts[i], soft: !u.photoSmall || u.photoSmall === u.photo }));
 }
 
 /**
@@ -91,7 +92,7 @@ export function unitPhotos(lang, units, max = 8) {
  * bam moi nap trinh phat youtube-nocookie, khong lam cham trang), 4 o con lai la anh. Hop xem anh van chi co anh.
  * videoMobile (06/12, Loi): link rieng cho dien thoai (man <= 1024px). Trong thi dung chung link may tinh va nguoc lai.
  * Dien thoai bam phat => mo trinh phat toan man hinh (video doc / ngang deu vua), xem public/js/detail.js.
- * labels: { play, tag } - nhan rieng cho o video (trang "Du an cua chung toi": phim gioi thieu Property Plus).
+ * labels: { play, tag } - nhan rieng cho o video (trang "Du an cua chung toi": phim gioi thieu Property Plus); cls: lop them cho ca khung.
  */
 export function gallery(lang, photos, video = '', videoMobile = '', isUnit = false, labels = {}) {
   const vid = youtubeId(video) || youtubeId(videoMobile);
@@ -111,7 +112,7 @@ export function gallery(lang, photos, video = '', videoMobile = '', isUnit = fal
   const mSource = vidM !== vid ? `<source media="(max-width: 1024px)" srcset="${yt(vidM, 'hqdefault')}">` : '';
   const videoTile = vid ? `<li class="gal__i gal__i--video"><button type="button" class="gal__v${base ? ' has-base' : ''}" data-yt="${esc(vid)}" data-yt-m="${esc(vidM)}" data-title="${esc(vLabel)}"><span class="sr">${esc(vLabel)}: </span>${base ? `<picture class="gal__vbase" aria-hidden="true"><source media="(max-width: 1024px)" srcset="${esc(base.small)}"><img src="${esc(base.big)}" alt="${esc(base.alt)}" width="800" height="600" fetchpriority="high" decoding="async"></picture>` : ''}<picture>${mSource}<img class="gal__vyt" src="${yt(vid, 'maxresdefault')}" data-fallback="${yt(vid, 'hqdefault')}" alt="" width="800" height="450" fetchpriority="${base ? 'low' : 'high'}" decoding="async"></picture><span class="gal__play">${icon.play}</span><span class="gal__vtag">${vTag}</span></button></li>` : '';
   const big = (i) => i === 0 && !vid;
-  return `<section class="gal" aria-label="${t('Ảnh', 'Photos', '写真')}" data-gallery>
+  return `<section class="gal${labels.cls ? ` ${labels.cls}` : ''}" aria-label="${t('Ảnh', 'Photos', '写真')}" data-gallery>
   <ul class="gal__grid gal__grid--${tiles}">${videoTile}${shown.map((p, i) => `<li class="gal__i"><a class="gal__a" href="${esc(p.big)}" data-i="${i}" aria-label="${esc(t(`Mở ảnh ${i + 1}`, `Open photo ${i + 1}`, `写真${i + 1}を開く`))}"><img src="${esc(big(i) ? p.big : p.small)}" alt="${esc(p.alt)}" width="${big(i) ? 800 : 400}" height="${big(i) ? 600 : 300}"${big(i) ? ' fetchpriority="high"' : ' loading="lazy" data-keep'} decoding="async"></a></li>`).join('')}</ul>
   ${photos.length > 1 ? `<button type="button" class="gal__all" data-gal-open>${icon.expand}<span>${t(`Xem ${photos.length} ảnh`, `All ${photos.length} photos`, `写真${photos.length}枚`)}</span></button>` : ''}
   <script type="application/json" data-gal-data>${safeJson(photos.map((p) => ({ s: p.big, a: p.alt, c: p.caption })))}</script>
