@@ -2,6 +2,7 @@
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
 import { adminProvince, provinceFallback } from './province-fallback.mjs';
+import { splitServices } from './service-split.mjs';
 import { unitById, unitsOfProject, unitType, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath, nameTaken } from './apt-index.mjs';
 import { noteProjectRobots, noteIndexOff, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
@@ -112,7 +113,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     area: Number(a.area) || 0, beds: Number(a.bedRoomQty) || 0, baths: Number(a.bathRoomQty) || 0,
     bathtub: !!a.hasBathtub, type: isResting(pid) ? Number(a.apartmentType) || 0 : unitType(id, pid), furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
     photos: photosOf(a.photoList, a.photoList2, name, lang, unitAlts(lang, { beds: Number(a.bedRoomQty) || 0, area: Number(a.area) || 0, project: name, district: dname }, a.photoList, texts), texts),
-    included: services(a.serviceIncludedList), excluded: services(a.serviceNotIncludedList), amenities: services(a.utilityList),
+    ...splitServices(services(a.serviceIncludedList), services(a.serviceNotIncludedList), pid), amenities: services(a.utilityList),
     near: nearby(withSchools(a.specialLocationList, lat, lng, lang), lat, lng, lang),
     // description cua can chi cong khai khi biet chac can dang dang web (voi can khac do la ghi chu noi bo) - publicDescription, src/unit-listing.mjs
     about: cleanHtml(a.projectDesc || publicDescription(a, { ticked, inIndex: !!it }) || ''),
@@ -206,7 +207,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
       size: trimValue(pd.projectSize), priceInfo: String(pd.priceInfo || '').trim(), owner: String(pd.ownerInfo || '').trim(),
     },
     photos: photosOf(pd.photoList, null, name, lang, buildingAlts(lang, { name, district: dname }, pd.photoList, texts), texts),
-    included: services(pd.serviceIncludedList), excluded: services(pd.serviceNotIncludedList), amenities: services(pd.utilityList),
+    ...splitServices(services(pd.serviceIncludedList), services(pd.serviceNotIncludedList), id), amenities: services(pd.utilityList),
     near: nearby(withSchools(pd.specialLocationList, lat, lng, lang), lat, lng, lang),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),
     // heading (H1): Title Admin chi lap lai ten toa (sai dau) -> ten toa da chuan theo ngon ngu (seo-auto.mjs projectHeading, 23/12/2026).

@@ -11,6 +11,7 @@ import { vndHtml } from './fx.mjs';
 import { unitAlt, unitPhotoAlts } from './image-alt.mjs';
 import { VET, NEAREST, nearestShop, nearestCare } from './place-types.mjs';
 import { isResting } from './resting.mjs';
+import { saysNo } from './service-split.mjs';
 
 /**
  * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
@@ -177,9 +178,6 @@ export function serviceItems(lang, arr) {
 }
 /** Gia tri chi la co/khong (khong dang hien canh ten dich vu). */
 export const svcFlag = (v) => /^(yes|có|co|はい|あり|有り|true|1|0|no)$/i.test(String(v || '').trim());
-/** Gia tri chi co nghia "khong". Chi bo o hai muc "chua gom" (viec 75, y 2): "Hoa chat giat la: Khong" ngay duoi "dat them duoc" bi doc nguoc.
- *  Cot "Da gom" giu nguyen: bo chu "Khong" o do thi thanh ra noi la co. */
-const SVC_NO = /^(không|không có|no|none|なし|無し|無)$/i;
 /** Viec 66 (Loi duyet 28/12/2026): dich vu khach dat them duoc, theo ma dich vu cua Admin: 3 internet, 4 don phong, 5 giat la, 6 hoa chat giat, 9 nuoc uong,
  *  12 dich vu quan ly cua Property Plus.
  *  Viec 75 (Loi duyet 28/12/2026, cau 74): phan chua gom tach hai muc. Nhom nay o muc tren "Chua gom trong gia, dat them duoc"; moi dong khac (dien nuoc,
@@ -193,7 +191,9 @@ export function servicesHtml(lang, { included: inc = [], excluded: exc = [], ame
   const included = fix(inc), excluded = fix(exc), amenities = fix(amen);
   // Han muc dien nuoc ghi 0 (o cot nao cung vay): mot dong cuoi cot "Chua gom trong gia", chu co dinh cua web.
   if ([...inc, ...exc].some(flexPower)) excluded.push({ name: t('Điện nước', 'Electricity and water', '電気・水道'), value: t('Linh hoạt, tùy mức giá thuê bạn chọn', 'Flexible, depending on the rent you choose', 'お選びいただく家賃の内容により異なります') });
-  const val = (s, out) => (s.value && !svcFlag(s.value) && !(out && SVC_NO.test(String(s.value).normalize('NFC').trim())) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
+  // Chu "Khong" chi bo o hai muc "chua gom" (viec 75): "Hoa chat giat la: Khong" ngay duoi "dat them duoc" bi doc nguoc. O cot "Da gom" thi giu: bo di
+  // thanh ra noi la co (dong nhu vay da chuyen cot o src/service-split.mjs, tru phi quan ly va 9 toa doi chung).
+  const val = (s, out) => (s.value && !svcFlag(s.value) && !(out && saysNo(s.value)) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
   const list = (arr, ic, cls) => `<ul class="svcl ${cls}">${arr.map((s) => `<li>${ic}<span>${esc(s.name)}${val(s, cls === 'is-out')}</span></li>`).join('')}</ul>`;
   const isExtra = (s) => SVC_EXTRA.has(s.id) && !isResting(pid);
   const outs = [
