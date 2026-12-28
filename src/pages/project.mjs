@@ -5,7 +5,7 @@
 import { esc, usd, plainText, roomsUnknown } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldModified, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldModified, ldCity, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
 import { projectModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, unavailableBody } from '../page-parts.mjs';
@@ -152,9 +152,9 @@ ${mobileBar(lang, { price: s.min, priceMax: s.max, phone, fee: true })}`;
 
   const ld = [ldBreadcrumb(crumbs), {
     '@context': 'https://schema.org', '@type': 'ApartmentComplex', '@id': abs(m.canonical) + '#building', name: m.name, url: abs(m.canonical),
-    address: m.address ? { '@type': 'PostalAddress', streetAddress: m.address, addressLocality: 'Hà Nội', addressCountry: 'VN' } : undefined,
+    address: m.address ? { '@type': 'PostalAddress', streetAddress: m.address, addressLocality: ldCity(lang, m.id), addressCountry: 'VN' } : undefined,
     geo: m.lat && m.lng ? { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } : undefined,
-    image: m.photos.slice(0, 6).map((x) => x.big),
+    image: photos.slice(0, 6).map((x) => x.big), // toa chua co anh rieng: anh cac can dang hien tren trang (viec 69)
     numberOfAvailableAccommodationUnits: s.total ? { '@type': 'QuantitativeValue', value: s.total } : undefined,
   }];
   // 22/12/2026: khoang gia theo so phong ngu (chi khi co bang gia, tuc tu 2 can) - cung so lieu voi bang dang hien.

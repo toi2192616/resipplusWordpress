@@ -2,6 +2,7 @@
 // JSON-LD, breadcrumb. GIU NGUYEN quy uoc cua theme WordPress Resi (inc/seo-head.php, inc/language-route.php).
 import { esc } from './util.mjs';
 import { tFor, LOCALE } from './i18n.mjs';
+import { isResting } from './resting.mjs';
 
 export const ORIGIN = String(process.env.PP_ORIGIN || 'https://propertyplus.com.vn').replace(/\/+$/, '');
 export const SITE_NAME = 'Property Plus';
@@ -127,7 +128,11 @@ export function ldOrganization(lang) {
 }
 
 // GEO 11/12/2026: cac trang tinh truoc chi co BreadcrumbList. Nay noi vao thuc the Property Plus de AI/Google biet trang thuoc ai.
-const ORG_REF = () => ({ '@type': 'Organization', '@id': ORIGIN + '/#organization', name: SITE_NAME, url: ORIGIN + '/' });
+export const ORG_REF = () => ({ '@type': 'Organization', '@id': ORIGIN + '/#organization', name: SITE_NAME, url: ORIGIN + '/' });
+/** Tac gia / nha xuat ban cua bai viet (viec 69): trang bai khong in nut cong ty nen phai ghi du ten, link, logo, khong chi @id. */
+export const ldPublisher = () => ({ ...ORG_REF(), logo: { '@type': 'ImageObject', url: ORIGIN + '/assets/img/logo.png' } });
+/** Ten thanh pho trong dia chi JSON-LD theo ngon ngu trang; toa doi chung giu nhu cu toi het 20/01/2027. */
+export const ldCity = (lang, pid) => (lang === 'vi' || isResting(pid) ? 'Hà Nội' : lang === 'ja' ? 'ハノイ' : 'Hanoi');
 
 /** Trang tong hop / lien he: type = 'ContactPage' | 'CollectionPage'; items [{ path, name }] -> ItemList (vd. danh sach bai viet). */
 export function ldPage(type, { url, name, desc, lang, items }) {
@@ -191,7 +196,7 @@ export function ldApartment(a, lang, url) {
     '@context': 'https://schema.org', '@type': 'Apartment', name: a.name, url: abs(url),
     numberOfRooms: a.beds || undefined, numberOfBedrooms: a.beds || undefined, numberOfBathroomsTotal: a.baths || undefined,
     floorSize: a.area ? { '@type': 'QuantitativeValue', value: a.area, unitCode: 'MTK' } : undefined,
-    address: a.address ? { '@type': 'PostalAddress', streetAddress: a.address, addressLocality: 'Hà Nội', addressCountry: 'VN' } : undefined,
+    address: a.address ? { '@type': 'PostalAddress', streetAddress: a.address, addressLocality: ldCity(lang, a.pid), addressCountry: 'VN' } : undefined,
     geo: a.lat && a.lng ? { '@type': 'GeoCoordinates', latitude: a.lat, longitude: a.lng } : undefined,
     image: (a.photos || []).slice(0, 6).map((p) => abs(p)),
     inLanguage: LANG_TAG[lang],

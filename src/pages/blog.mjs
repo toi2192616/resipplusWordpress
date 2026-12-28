@@ -5,7 +5,7 @@
 import { esc, img, fmtDate, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, parseAliasId } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
-import { ROBOTS_NOINDEX, ldBreadcrumb, ldDate, ldLatest, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
+import { ROBOTS_NOINDEX, ldBreadcrumb, ldDate, ldLatest, crumbsHtml, abs, ORG_REF, ldPublisher } from '../seo.mjs';
 import { getBlog } from '../api.mjs';
 import { cleanArticle, structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
@@ -130,8 +130,8 @@ export default async function blog({ lang, params, url, req }) {
     mainEntityOfPage: abs(canonical), url: abs(canonical), image: d.img ? [img(d.img)] : undefined,
     // 23/12/2026: ngay API khong kem mui gio -> noi +07:00 (ldDate); dateModified khong som hon datePublished (ldLatest).
     datePublished: ldDate(d.dateCreate) || undefined, dateModified: ldLatest(d.dateUpdate, d.dateCreate) || undefined, inLanguage: lang,
-    author: author ? { '@type': 'Person', name: author.title } : { '@id': ORIGIN + '/#organization' },
-    publisher: { '@id': ORIGIN + '/#organization' },
+    author: author ? { '@type': 'Person', name: author.title } : ORG_REF(),
+    publisher: ldPublisher(),
   };
   const html = await layout({
     lang, title: String(d.metaTitle || '').trim() || title, desc, canonical, alts,

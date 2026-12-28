@@ -2,7 +2,7 @@
 // 22/12/2026: rong hon 60 (chu Nhat tinh 2) -> bo dan tung phan, dung ngay khi vua; ten toa va ma ID luon con nguyen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectTitle, apartmentTitle, apartmentDescription, projectDescription, latinName, titleWidth } from '../src/seo-auto.mjs';
+import { projectTitle, apartmentTitle, apartmentDescription, projectDescription, latinName, titleWidth, bedsList, bedsShort, placeBeyondName } from '../src/seo-auto.mjs';
 
 const pd = (o) => ({ provinceName: 'Hà Nội', districtNameEn: 'Tay Ho District', districtName: 'Quận Tây Hồ', ...o });
 const ja = (o) => ({ provinceName: 'ハノイ', districtNameEn: 'Tay Ho District', districtName: 'タイホ区', ...o });
@@ -115,7 +115,54 @@ test('trang can EN / JA: title va mo ta tu sinh khong con dau tieng Viet; ban VI
 
 test('trang toa EN / JA: mo ta tu sinh cung khong dau', () => {
   const pd = { projectName: '46 Ngõ Yết Kiêu Apt', beedRoom: '2 phòng ngủ' };
-  assert.match(projectDescription(pd, 'en', { total: 2, min: 800, max: 900 }, 'No. 46 Alley Yet Kieu'), /^Apartments for rent at 46 Ngo Yet Kieu Apt, No\. 46 Alley Yet Kieu\./);
+  assert.match(projectDescription(pd, 'en', { total: 2, min: 800, max: 900 }, 'No. 46 Alley Yet Kieu'), /^Apartments for rent at 46 Ngo Yet Kieu Apt, Hanoi\./); // 28/12: so nha da co trong ten toa
   assert.match(projectDescription(pd, 'ja', { total: 2, min: 800, max: 900 }), /^46 Ngo Yet Kieu Aptの賃貸アパート情報です。/);
   assert.match(projectDescription(pd, 'vi', { total: 2, min: 800, max: 900 }), /tại 46 Ngõ Yết Kiêu Apt/);
+});
+
+// 28/12/2026 (viec 69 muc 4): API ban Nhat tra loai phong bang chu Nhat; dia chi lap so nha da co trong ten toa lam het cho cho loai phong.
+test('loai phong: hieu chu Nhat, dau phay Nhat, LDK; chu la thi bo ca chuoi', () => {
+  assert.equal(bedsList('スタジオ、1ベッドルーム', 'ja'), 'スタジオ、1ベッドルーム');
+  assert.equal(bedsList('スタジオ、1ベッドルーム'.normalize('NFD'), 'ja'), 'スタジオ、1ベッドルーム');
+  assert.equal(bedsList('1LDK、2LDK', 'ja'), '1LDK、2LDK');
+  assert.equal(bedsList('Studio, 1 bedroom', 'en'), 'Studio, 1 bedroom');
+  assert.equal(bedsList('スタジオ、2ベッドルーム', 'en'), 'Studio, 2 bedrooms');
+  assert.equal(bedsList('Studio, 1 phòng ngủ', 'ja'), 'スタジオ、1ベッドルーム');
+  assert.equal(bedsList('スタジオ、ペントハウス', 'ja'), '');
+});
+test('loai phong viet gon: so lien nhau thanh khoang, khong lien nhau thi ke ra', () => {
+  assert.equal(bedsShort('Studio, 1 bedroom, 2 bedrooms, 3 bedrooms', 'en'), 'Studio, 1–3 bedrooms');
+  assert.equal(bedsShort('1 phòng ngủ, 3 phòng ngủ', 'vi'), '1 và 3 phòng ngủ');
+  assert.equal(bedsShort('Studio, 1 bedroom, 2 bedrooms, 4 bedrooms', 'en'), 'Studio, 1, 2 and 4 bedrooms');
+  assert.equal(bedsShort('スタジオ、1ベッドルーム、2ベッドルーム', 'ja'), 'スタジオ、1〜2ベッドルーム');
+  assert.equal(bedsShort('1ベッドルーム、3ベッドルーム', 'ja'), '1・3ベッドルーム');
+  assert.equal(bedsShort('Studio, 1 bedroom', 'en'), 'Studio, 1 bedroom');
+  assert.equal(bedsShort('1LDK、2LDK', 'ja'), '1LDK、2LDK');
+  assert.equal(bedsShort('', 'en'), '');
+});
+test('dia chi trong mo ta: bo so nha + duong da co trong ten toa, con lai giu nguyen', () => {
+  const q = { districtName: 'Quận Ba Đình', districtNameEn: 'Ba Dinh District' }, v = (a, n, l = 'en') => placeBeyondName(a, n, q, l);
+  assert.equal(v('No. 1/19 Lieu Giai, Ba Dinh District, Hanoi', '1/19 Lieu Giai Apt'), 'Ba Dinh District, Hanoi');
+  assert.equal(v('No. 20 Lane 69 Thuy Khue, Tay Ho District, Hanoi', '20/69 Thuy Khue Apt'), 'Tay Ho District, Hanoi');
+  assert.equal(v('Số 14, Ngõ 31 Xuân Diệu, Tây Hồ, Hà Nội', '14/31 Xuân Diệu Apt', 'vi'), 'Tây Hồ, Hà Nội');
+  assert.equal(v('ハノイ市バーディン区 1/19 Lieu Giai', '1/19 Lieu Giai Apt', 'ja'), 'ハノイ市バーディン区');
+  assert.equal(v('No. 1/19 Lieu Giai', '1/19 Lieu Giai Apt'), 'Ba Dinh District, Hanoi'); // dia chi chi co so nha
+  for (const [a, n, l] of [['No. 76 Yen Phu, Tay Ho District, Hanoi', 'The Hanoi Club Hotel & Residences'], ['ハノイ市タイホー区 76 Yen Phu', 'The Hanoi Club', 'ja'], ['No. 134 P Tu Hoa, Tay Ho District, Hanoi', '13 Tu Hoa Apt'],
+    ['Phạm Hùng, Nam Từ Liêm, Hà Nội', 'Vinhomes Phạm Hùng', 'vi'], ['Số 5, Kim Mã, Ba Đình, Hà Nội', '535 Liễu Giai Apt', 'vi'], ['', '1/19 Lieu Giai Apt']]) assert.equal(v(a, n, l), a);
+});
+test('mo ta trang toa 2375, ba thu tieng: co loai phong va dien tich, khong lap so nha', () => {
+  const f = { total: 2, min: 712, max: 712 }, q = { projectName: '1/19 Liễu Giai Apt', districtName: 'Quận Ba Đình', districtNameEn: 'Ba Dinh District' };
+  assert.equal(projectDescription({ ...q, beedRoom: 'Studio, 1 bedroom', areas: '50 m²' }, 'en', f, 'No. 1/19 Lieu Giai, Ba Dinh District, Hanoi'),
+    'Apartments for rent at 1/19 Lieu Giai Apt, Ba Dinh District, Hanoi. 2 apartments available, $712/month. Studio, 1 bedroom, 50 m².');
+  assert.equal(projectDescription({ ...q, beedRoom: 'スタジオ、1ベッドルーム', areas: '50㎡' }, 'ja', f, 'ハノイ市バーディン区 1/19 Lieu Giai'),
+    '1/19 Lieu Giai Aptの賃貸アパート情報です。所在地はハノイ市バーディン区です。現在2件を掲載しております（月額$712）。間取りはスタジオ、1ベッドルーム、面積は50㎡です。');
+  assert.match(projectDescription({ ...q, beedRoom: 'Studio, 1 phòng ngủ', areas: '50 m²' }, 'vi', f, 'Số 1/19 Liễu Giai, Ba Đình, Hà Nội'),
+    /^Cho thuê căn hộ tại 1\/19 Liễu Giai Apt, Ba Đình, Hà Nội\. Hiện có 2 căn .*Studio, 1 phòng ngủ, diện tích 50 m²\.$/);
+});
+test('mo ta trang toa: chuoi day du khong vua thi viet gon, van trong gioi han; toa doi chung (keep) giu cau cu', () => {
+  const q = { projectName: 'Central Westlake Residence 1', districtNameEn: 'Tay Ho District', beedRoom: '1 bedroom, 2 bedrooms, 3 bedrooms, 4 bedrooms', areas: '55–230 m²' };
+  const f = { total: 3, min: 1100, max: 2200 }, a = '21C To Ngoc Van, Tay Ho District, Hanoi', old = 'Apartments for rent at Central Westlake Residence 1, 21C To Ngoc Van, Tay Ho District, Hanoi. 3 apartments available, from $1,100 to $2,200/month.';
+  const s = projectDescription(q, 'en', f, a);
+  assert.equal(s, `${old} 1–4 bedrooms.`); assert.ok(s.length <= 160);
+  assert.equal(projectDescription(q, 'en', f, a, true), old);
 });

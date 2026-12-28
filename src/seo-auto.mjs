@@ -147,18 +147,36 @@ export function addressFor(lang, own, other = '') {
   return trimValue(own ? romanizeAddress(own) : '');
 }
 
-/** Chuoi loai phong cua du an ("Studio, 1 phòng ngủ", CSDL chi co tieng Viet) -> ngon ngu trang; gap token la -> ''. */
+/** Chuoi loai phong cua du an -> ngon ngu trang; gap token la -> ''. CSDL ghi tieng Viet ("Studio, 1 phòng ngủ"), API ban Nhat tra san chu Nhat
+ *  ("スタジオ、1ベッドルーム", 28/12/2026 viec 69: truoc day khong hieu nen mo ta ban Nhat thieu loai phong). "1LDK" tren trang Nhat giu nguyen. */
 export function bedsList(raw, lang) {
-  const r = trimValue(raw);
+  const r = trimValue(raw).normalize('NFC');
   if (!r || lang === 'vi') return r;
   const out = [];
-  for (const tok of r.split(/\s*,\s*/u).filter(Boolean)) {
+  for (const tok of r.split(/\s*[,，、]\s*/u).filter(Boolean)) {
     let m;
-    if (/^studio$/iu.test(tok)) out.push(lang === 'ja' ? 'スタジオ' : 'Studio');
-    else if ((m = tok.match(/^(\d+)\s*(?:phòng ngủ|pn|bedrooms?)$/iu))) { const n = Number(m[1]); out.push(lang === 'ja' ? `${n}ベッドルーム` : `${n} ${n === 1 ? 'bedroom' : 'bedrooms'}`); }
+    if (/^(?:studio|スタジオ)$/iu.test(tok)) out.push(lang === 'ja' ? 'スタジオ' : 'Studio');
+    else if (lang === 'ja' && (m = tok.match(/^(\d+)\s*LDK$/iu))) out.push(`${Number(m[1])}LDK`);
+    else if ((m = tok.match(/^(\d+)\s*(?:phòng ngủ|pn|bedrooms?|ベッドルーム|LDK)$/iu))) { const n = Number(m[1]); out.push(lang === 'ja' ? `${n}ベッドルーム` : `${n} ${n === 1 ? 'bedroom' : 'bedrooms'}`); }
     else return '';
   }
   return out.join(lang === 'ja' ? '、' : ', ');
+}
+
+/** Loai phong viet gon cho mo ta khi chuoi day du khong vua (viec 69): "Studio, 1 bedroom, 2 bedrooms, 3 bedrooms" -> "Studio, 1–3 bedrooms";
+ *  so khong lien nhau: "1 and 3 bedrooms". Co chu la / "LDK" / chi mot loai phong ngu -> nhu bedsList. */
+export function bedsShort(raw, lang) {
+  const full = bedsList(raw, lang), nums = [];
+  let studio = false;
+  for (const tok of full.split(/\s*[,、]\s*/u).filter(Boolean)) {
+    const m = tok.match(/^(\d+)\s*(?:phòng ngủ|bedrooms?|ベッドルーム)$/iu);
+    if (m) nums.push(Number(m[1])); else if (/^(?:studio|スタジオ)$/iu.test(tok)) studio = true; else return full;
+  }
+  const list = [...new Set(nums)].sort((a, b) => a - b), last = list[list.length - 1];
+  if (list.length < 2) return full;
+  const ja = lang === 'ja', run = last - list[0] === list.length - 1;
+  const n = run ? `${list[0]}${ja ? '〜' : '–'}${last}` : ja ? list.join('・') : `${list.slice(0, -1).join(', ')} ${lang === 'en' ? 'and' : 'và'} ${last}`;
+  return `${studio ? (ja ? 'スタジオ、' : 'Studio, ') : ''}${n}${ja ? 'ベッドルーム' : lang === 'en' ? ' bedrooms' : ' phòng ngủ'}`;
 }
 
 /** "Số 458 Minh Khai, Hai Bà Trưng, Hà Nội" -> "458 Minh Khai"; '' khi khong co so nha hoac ten toa da chua dia chi ("11 Tôn Thất Thiệp"). */
@@ -167,6 +185,23 @@ function viStreet(address, name) {
   if (!s || !/\d/.test(s) || [...s].length > 30) return '';
   const n = (x) => deaccent(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
   return n(name).includes(n(s)) ? '' : s;
+}
+
+/** Dia chi dung trong mo ta trang toa: ten toa da chua so nha + ten duong ("1/19 Lieu Giai Apt", "No. 1/19 Lieu Giai, Ba Dinh District, Hanoi")
+ *  thi chi con quan + thanh pho, nhuong cho cho loai phong va dien tich (viec 69). So nhu viStreet, bo them chu chi ngo / pho
+ *  ("20/69 Thuy Khue Apt" = "No. 20 Lane 69 Thuy Khue"). Ban Nhat dia chi viet nguoc: "ハノイ市バーディン区 1/19 Lieu Giai". */
+const ROAD_WORD = /\b(?:lane|alley|street|st|road|ngo|ngach|hem|pho|duong|p)\b/g;
+const bare = (s) => deaccent(s).toLowerCase().replace(ROAD_WORD, ' ').replace(/[^a-z0-9]+/g, '');
+export function placeBeyondName(address, name, pd, lang) {
+  const a = trimValue(address), parts = a.split(/\s*,\s*/), ja = lang === 'ja' && /^([^\x00-\x7F]+[市区県])\s+(.+)$/u.exec(a);
+  const known = (street) => { // co so nha + ten duong, va ten toa da chua ca cum
+    const key = bare(street.replace(/^\s*(?:số|so|no\.?)\s+/iu, ''));
+    return /\d/.test(key) && /[a-z]{2}/.test(key) && bare(name).includes(key);
+  };
+  if (ja) return known(ja[2]) ? ja[1] : a;
+  // "No. 30 Lane 184, Hoang Quoc Viet, Cau Giay District, Hanoi": so nha va ten duong nam o hai phan
+  const n = [2, 1].find((k) => parts.length >= k && known(parts.slice(0, k).join(' ')));
+  return n ? parts.slice(n).join(', ') || [districtLabel(pd, lang), provinceLabel(pd, lang)].filter(Boolean).join(', ') : a;
 }
 
 export function projectTitle(pd, lang) {
@@ -207,40 +242,44 @@ export function projectTitle(pd, lang) {
   return buildTitle(forms, render, 70, [(o) => { o.brand = false; }, ...steps]);
 }
 
-/** facts: { total, min, max } (tu chi muc, day du nen co khoang gia that). */
-export function projectDescription(pd, lang, facts = {}, address = '') {
+/** facts: { total, min, max } (tu chi muc, day du nen co khoang gia that). keep: toa doi chung (isResting) -> giu cau truoc viec 69.
+ *  Cau loai phong + dien tich: lay kieu dau tien con cho - day du, viet gon (bedsShort), chi loai phong, chi dien tich (viec 69). */
+export function projectDescription(pd, lang, facts = {}, address = '', keep = false) {
   const name = latinName(pd.projectName, lang);
   if (!name) return '';
-  const addr = address;
-  const beds = bedsList(pd.beedRoom, lang), areas = trimValue(pd.areas);
+  const addr = keep ? address : placeBeyondName(address, name, pd, lang);
+  const beds = bedsList(pd.beedRoom, lang), short = bedsShort(pd.beedRoom, lang), areas = trimValue(pd.areas);
   const { total = 0, min = 0, max = 0 } = facts;
   const range = total > 0 && max > 0 ? (min > 0 && min < max ? [money(min, lang), money(max, lang)] : [money(max, lang)]) : null;
+  const pick = (render, spec) => {
+    const forms = (keep ? [[beds, areas]] : [[beds, areas], [short, areas], [short, ''], ['', areas]]).map(([b, a]) => spec(b, a));
+    for (const f of forms) { const out = f && render(f); if (out && out.includes(f)) return out; }
+    return render(forms[0]);
+  };
   if (lang === 'en') {
-    return fitSentences([
+    return pick((spec) => fitSentences([
       `Apartments for rent at ${name}${addr ? ', ' + addr : ''}.`,
       total > 0 ? `${total} ${total === 1 ? 'apartment' : 'apartments'} available${range ? (range.length === 2 ? `, from $${range[0]} to $${range[1]}/month` : `, $${range[0]}/month`) : ''}.` : '',
-      [beds, areas].filter(Boolean).join(', ') ? [beds, areas].filter(Boolean).join(', ') + '.' : '',
+      spec,
       'Real photos, free advice and fast quotes - Property Plus.',
-    ], 160);
+    ], 160), (b, a) => (b || a ? [b, a].filter(Boolean).join(', ') + '.' : ''));
   }
   if (lang === 'ja') {
-    const spec = [beds ? '間取りは' + beds : '', areas ? '面積は' + areas : ''].filter(Boolean);
-    return fitSentences([
+    return pick((spec) => fitSentences([
       `${name}の賃貸アパート情報です。${addr ? '所在地は' + addr + 'です。' : ''}`,
       total > 0 ? `現在${total}件を掲載しております${range ? (range.length === 2 ? `（月額$${range[0]}〜$${range[1]}）` : `（月額$${range[0]}）`) : ''}。` : '',
-      spec.length ? spec.join('、') + 'です。' : '',
+      spec,
       '無料のご相談・お見積もりを承っております（Property Plus）。',
-    ], 130, '');
+    ], 130, ''), (b, a) => (b || a ? [b ? '間取りは' + b : '', a ? '面積は' + a : ''].filter(Boolean).join('、') + 'です。' : ''));
   }
-  const spec = [beds, areas ? 'diện tích ' + areas : ''].filter(Boolean);
   const stock = (extra) => (total > 0 ? `Hiện có ${total} căn đang cho thuê${range ? (range.length === 2 ? `, giá từ $${range[0]} đến $${range[1]}/tháng` : `, giá $${range[0]}/tháng`) : ''}${extra}.` : '');
   const dong = range ? vndText(range.length === 2 ? min : max, max, 'vi') : '';
-  return fitWithExtra([
+  return pick((spec) => fitWithExtra([
     `Cho thuê căn hộ tại ${name}${addr ? ', ' + addr : ''}.`,
     stock(''),
-    spec.length ? spec.join(', ') + '.' : '',
+    spec,
     'Ảnh thật, tư vấn miễn phí, báo giá nhanh - Property Plus.',
-  ], 1, dong ? stock(` (${dong})`) : '', 160);
+  ], 1, dong ? stock(` (${dong})`) : '', 160), (b, a) => (b || a ? [b, a ? 'diện tích ' + a : ''].filter(Boolean).join(', ') + '.' : ''));
 }
 
 export function apartmentTitle(d, lang) {

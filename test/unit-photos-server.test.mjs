@@ -24,8 +24,9 @@ const admin = (q, s) => {
   const J = (o) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
   if (/sitemap/.test(u.pathname)) { s.writeHead(200, { 'Content-Type': 'text/xml' }); return s.end('<urlset></urlset>'); }
   if (/GetLogUrlSite/.test(u.pathname)) return J({ result: [{ alias: '/vi/cu', aliasRedirect: '/vi/moi' }] });
-  if (/Project\/Detail/.test(u.pathname)) return J({ result: { projectDetail: { projectId: id, projectName: `Toa Đẹp ${id}`, lat: 21.03, lng: 105.81, photoList: id === OWN ? [{ url: `${P}mat-ngoai_800x600.webp`, alt: 'Front of the building' }] : [] },
+  if (/Project\/Detail/.test(u.pathname)) return J({ result: { projectDetail: { projectId: id, projectName: `Toa Đẹp ${id}`, lat: 21.03, lng: 105.81, address: 'So 5 Kim Ma', photoList: id === OWN ? [{ url: `${P}mat-ngoai_800x600.webp`, alt: 'Front of the building' }] : [] },
     dataSelected: { id: 1, title: `Toa Đẹp ${id}`, content: `<p>${'Bai viet. '.repeat(40)}</p>` } } });
+  if (/Blogs\/GetDetail/.test(u.pathname)) return J({ result: { data: { id, title: 'Bai thu', alias: 'bai', aliasVi: 'bai', aliasEn: 'bai', aliasJa: 'bai', content: `<p>${'Noi dung bai. '.repeat(20)}</p>`, dateCreate: '2026-12-20T09:00:00' } } });
   return J({ result: {} });
 };
 before(async () => {
@@ -69,4 +70,22 @@ test('unitPhotos: hai can cung loai, dien tich, tang van khac cau; thieu ban nho
   const u = (n) => ({ id: n, photo: `a${n}.jpg`, photoSmall: '', beds: 2, area: 80, floor: '5', project: 'X', district: 'Ba Dinh' });
   const r = unitPhotos('en', [u(1), u(2)]); assert.equal(r[0].small, 'a1.jpg'); assert.notEqual(r[0].alt, r[1].alt); assert.match(r[1].alt, /, photo 2$/);
   assert.deepEqual(unitPhotos('ja', []), []);
+});
+// Viec 69 muc 5: du lieu co cau truc cua trang toa.
+test('JSON-LD trang toa: thieu anh rieng thi lay toi da 6 anh can dang hien; ten thanh pho theo ngon ngu; toa doi chung giu nhu cu', async () => {
+  const ld = async (l, pid) => [...(await page(l, pid)).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((o) => o['@type'] === 'ApartmentComplex');
+  for (const [l, city] of [['vi', 'Hà Nội'], ['en', 'Hanoi'], ['ja', 'ハノイ']]) {
+    const o = await ld(l, ALONE); assert.equal(o.address.addressLocality, city);
+    assert.equal(o.image.length, 6); assert.ok(o.image.every((u) => /can-\d+.*_800x600\.webp$/.test(u)));
+  }
+  assert.deepEqual((await ld('en', OWN)).image, [`${P}mat-ngoai_800x600.webp`]);
+  const { rest } = JSON.parse(fs.readFileSync(new URL('../data/blog-homes.json', import.meta.url), 'utf8'));
+  if (restingTowers(rest).includes(REST)) { const o = await ld('en', REST); assert.equal(o.address.addressLocality, 'Hà Nội'); assert.deepEqual(o.image, []); }
+});
+test('JSON-LD bai viet: tac gia va nha xuat ban ghi du ten, link, logo', async () => {
+  for (const l of ['vi', 'en', 'ja']) {
+    const b = (await site.get(`/${l}/blog/bai-5`)).body, o = [...b.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((x) => x['@type'] === 'BlogPosting');
+    for (const k of ['author', 'publisher']) { assert.equal(o[k]['@type'], 'Organization'); assert.match(o[k]['@id'], /\/#organization$/); assert.equal(o[k].name, 'Property Plus'); assert.match(o[k].url, /^https:.*\/$/); }
+    assert.match(o.publisher.logo.url, /\/assets\/img\/logo\.png$/); assert.equal(o.author.logo, undefined);
+  }
 });

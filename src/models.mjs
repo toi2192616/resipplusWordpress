@@ -214,7 +214,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     videoMobile: String(pd.videoUrlMobile || '').trim(),
     units: sorted.map((x) => unitView(x, lang)), stats: facts,
     title: ownTitle(pd.seoTitle, name) || ownTitle(ds.metaTitle, name) || ownTitle(ds.title, name) || projectTitle(pd, lang),
-    desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || ownDescription(ds.description, lang) || projectDescription(pd, lang, facts, address),
+    desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || ownDescription(ds.description, lang) || projectDescription(pd, lang, facts, address, isResting(id)),
     noindex: shell || adminNoindex || rule.off,
   };
 }
