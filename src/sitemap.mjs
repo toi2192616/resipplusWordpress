@@ -57,7 +57,8 @@ async function raw(name) {
 // /buildings: web chinh (WP) cung tu them 3 trang nay vao sitemap_pages (Admin chua liet ke).
 // 11/12/2026 (site-audit I002): them trang chu /vi, /ja (Admin chi liet ke "/") va 3 trang Lien he - deu index duoc, co hreflang.
 // 18/12/2026 (sau go-live, kiem tra link menu vs sitemap tren web chinh): 24 trang co link trong menu, 200, tu tro canonical, khong noindex
-// nhung Admin khong liet ke - trang chu de tieng Viet, 2 trang danh sach EN/JA, trang /vi/cho-thue-can-ho, 9 trang chinh sach.
+// nhung Admin khong liet ke - trang chu de tieng Viet, 9 trang chinh sach.
+// 28/12/2026 (viec 72): ba trang danh sach goc /{lang}/{goc} thoi khong them nua, canonical cua chung la trang Ha Noi.
 // (Trang tong quan toa nha canonical sang du an: CO Y khong them.)
 // 24/12/2026: trang khu vuc / loai hinh ban Viet lay them tu data/area-pages.json (tools/area-pages.mjs) - Admin chi liet ke trang bat "Hien thi", nen
 // Dao Tan, Ciputra, Times City bi sot. Trang nao Admin da co trong sitemap_quan / sitemap_type thi khong them lan nua.
@@ -70,7 +71,7 @@ const EXTRA_LANDINGS_VI = [...new Set(['be-boi-gym', 'can-ho-cao-cap', 'can-ho-c
 const EXTRA_POLICY = ['Chinh-sach-cho-thue-can-ho-46', 'dieu-khoan-su-dung-44'].flatMap((a) => [`/vi/ve-chung-toi/${a}`, `/en/about-us/${a}`, `/ja/about-us/${a}`])
   .concat(['/vi/ve-chung-toi/chinh-sach-bao-mat-41', '/en/about-us/privacy-policy-41', '/ja/about-us/privacy-policy-41']);
 const EXTRA_PAGES = ['/vi', '/ja', '/vi/lien-he', '/en/contact', '/ja/contact', '/vi/du-an-cua-chung-toi', '/en/our-residences', '/ja/our-residences', '/vi/buildings', '/en/buildings', '/ja/buildings',
-  '/vi/cho-thue-can-ho', '/en/rental-apartment', '/ja/rental-apartment', ...EXTRA_LANDINGS_VI, ...EXTRA_POLICY];
+  ...EXTRA_LANDINGS_VI, ...EXTRA_POLICY];
 async function withExtra(xml) {
   const listed = [xml, ...await Promise.all(['quan', 'type'].map((n) => raw(n).catch(() => '')))];
   const add = EXTRA_PAGES.filter((p) => !listed.some((x) => x?.includes(`${MAIN}${p}<`)));

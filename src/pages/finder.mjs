@@ -64,7 +64,10 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const filtered = hasUserFilter(f);
   // 15/12/2026: trang tong quan 1 toa nha (trang 1, khong loc) -> canonical + hreflang = trang du an (src/models.mjs landingProjectCanon).
   const toProject = !filtered && r.page === 1 && land?.projectCanon ? land.projectCanon : null;
-  const canonical = toProject?.path || `${base}${r.page > 1 ? '/page/' + r.page : ''}`;
+  // 28/12/2026 (viec 72): trang goc /{lang}/{goc} liet ke dung nhung can cua trang Ha Noi -> canonical + hreflang = trang Ha Noi cung ngon ngu.
+  // Trang goc van mo, van index, follow; co bo loc hoac tu trang 2 thi nhu cu.
+  const toHub = !params.province && !filtered && r.page === 1;
+  const canonical = toProject?.path || (toHub ? p.province(HANOI.alias) : `${base}${r.page > 1 ? '/page/' + r.page : ''}`);
   const now = new Date();
   const monthYear = `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
   const dsTitle = String(ds?.title || '').trim();
@@ -97,7 +100,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const robots = filtered || closed || pg ? ROBOTS_NOINDEX : ROBOTS_INDEX;
   if (params.alias && ds?.id) noteAreaPage(lang, { id: ds.id, index: !closed && !land.projectCanon, scope }); // dong link chu o trang khac theo trang that (src/area-links.mjs)
   const altOf = (l) => {
-    if (!params.province) return paths(l).list;
+    if (!params.province) return toHub ? paths(l).province(HANOI.alias) : paths(l).list;
     if (!params.alias) return paths(l).province(params.province);
     const a = l === 'vi' ? ds?.aliasVi : l === 'en' ? ds?.aliasEn : ds?.aliasJa;
     return a ? paths(l).landing(params.province, encAlias(a)) : '';

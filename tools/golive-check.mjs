@@ -164,6 +164,7 @@ for (const p of ['/wp-json/', '/wp-login.php', '/xmlrpc.php', '/wp-admin/']) {
     const r = await get(from), loc = String(r.h.location || '').replace(ORIGIN, ''), d = r.s === 301 ? await get(loc) : r;
     ok(r.s === 301 && loc === to && d.s === 200, `Link cu ${from} -> ${r.s} ${loc || '-'} (${d.s})`);
   }
+  for (const p of [V, E, J]) { const r = await get(p); ok(r.s === 200 && idxOk(r) && canonicalOf(r.b) === `${ORIGIN}${p}/ha-noi`, `${p}: canonical = trang Ha Noi (viec 72)`); }
   const f = await get(`${V}/ha-noi/quan-tay-ho?bedroom_qty=2`); ok(f.s === 200, `Bo loc cua khach khong bi chuyen: ${f.s}`);
   for (const [p, no] of [[`${V}/ha-noi/can-ho-chung-cu`, 'Trang 2'], [`${E}/ha-noi/condo`, 'Page 2'], [`${J}/ha-noi/condo`, '2ページ目']]) {
     const one = await get(p), r = await get(`${p}/page/2`), h1 = attr(r.b, /<h1[^>]*>([\s\S]*?)<\/h1>/);
