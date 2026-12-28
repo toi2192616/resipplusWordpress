@@ -34,11 +34,11 @@ function langSwitch(lang, alts, cls) {
   }).join('')}</div>`;
 }
 
-// Mega "Can ho tai Ha Noi": giong menu web chinh (quan, loai/vung can ho, so phong ngu, toa nha pho bien, toa nha cao cap) - moi link in ra HTML.
+// Mega "Cho thue can ho Ha Noi" (chu doi o viec 77, 28/12/2026: link o moi trang phai co "for rent" / 賃貸): giong menu web chinh (quan, loai/vung can ho, so phong ngu, toa nha pho bien, toa nha cao cap) - moi link in ra HTML.
 function megaAreas(lang, nav) {
   const t = tFor(lang), p = paths(lang);
   const col = (h, items, extra = '', cls = '') => items.length ? `<div class="mega__col${cls}"><p class="mega__h">${h}</p><ul>${items.map((x) => `<li><a href="${esc(x.href)}">${esc(x.label)}</a></li>`).join('')}</ul>${extra}</div>` : '';
-  return `<div class="mega" id="mega-areas" role="region" aria-label="${t('Căn hộ tại Hà Nội', 'Apartments in Hanoi', 'ハノイのアパートメント')}">
+  return `<div class="mega" id="mega-areas" role="region" aria-label="${t('Cho thuê căn hộ Hà Nội', 'Apartments for rent in Hanoi', 'ハノイの賃貸アパート')}">
     <div class="mega__in">
       ${col(t('Theo quận', 'By district', '区から探す'), nav.districts, `<a class="mega__all" href="${p.province('ha-noi')}">${t('Xem tất cả', 'See all', 'すべてを見る')} ${icon.arrow}</a>`)}
       ${col(t('Loại căn hộ & khu vực', 'Type & neighbourhood', 'タイプ・エリア'), nav.kinds)}
@@ -73,7 +73,7 @@ function header({ lang, nav, alts, menu }) {
     <a class="brand" href="${p.home}"><img src="/assets/img/logo-pin.png" alt="" width="30" height="36"><span>Property Plus</span></a>
     <nav class="hdr__nav" id="hdr-nav" aria-label="${t('Điều hướng chính', 'Main', 'メイン')}">
       <ul class="nav">
-        <li class="has-mega"><a class="nav__a" href="${p.province('ha-noi')}"${cur('areas', 'finder')}>${t('Căn hộ tại Hà Nội', 'Apartments in Hanoi', 'ハノイのアパートメント')}</a>${caret('mega-areas', t('Mở danh mục căn hộ', 'Open apartments menu', 'アパートメニューを開く'))}${megaAreas(lang, menu)}</li>
+        <li class="has-mega"><a class="nav__a" href="${p.province('ha-noi')}"${cur('areas', 'finder')}>${t('Cho thuê căn hộ Hà Nội', 'Apartments for rent in Hanoi', 'ハノイの賃貸アパート')}</a>${caret('mega-areas', t('Mở danh mục căn hộ', 'Open apartments menu', 'アパートメニューを開く'))}${megaAreas(lang, menu)}</li>
         <li class="nav__opt"><a class="nav__a" href="${p.buildings}"${cur('buildings')}>${t('Tòa nhà', 'Buildings', '建物一覧')}</a></li>
         <li><a class="nav__a" href="${p.ours}"${cur('ours')}>${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</a></li>
         <li class="has-mega has-drop"><a class="nav__a" href="${esc(svc[0].href)}"${cur('service')}>${esc(L('Dịch vụ'))}</a>${caret('drop-svc', t('Mở menu dịch vụ', 'Open services menu', 'サービスメニューを開く'))}${dropMenu('drop-svc', L('Dịch vụ'), svc)}</li>

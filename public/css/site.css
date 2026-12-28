@@ -339,6 +339,38 @@ body.nav-open .cc { display: none; }
   .nav__a[aria-current="page"]::after { left: 5px; right: 5px; }
   .langs a { padding: 0 6px; }
 }
+/* Viec 77 (28/12/2026): muc dau tien dai hon ("Apartments for rent in Hanoi", "Cho thuê căn hộ Hà Nội") -> ban Anh, Viet thu khoang cach som hon mot bac,
+   de mui ten mo menu khong bi ep mat va "Contact" khong de len nut trai tim. Tinh ca thanh cuon 15px cua Windows. Ban Nhat ngan hon: giu nguyen. */
+@media (min-width: 1025px) and (max-width: 1199px) {
+  .hdr:not(:lang(ja)) .hdr__in { gap: 10px; padding: 0 12px; }
+  .hdr:not(:lang(ja)) .hdr__nav { gap: 10px; }
+  .hdr:not(:lang(ja)) .hdr__end { gap: 4px; }
+  .hdr:not(:lang(ja)) .brand span { font-size: 1rem; }
+  .hdr:not(:lang(ja)) .nav__a { padding: 0 5px; font-size: .8125rem; }
+  .hdr:not(:lang(ja)) .nav__a[aria-current="page"]::after { left: 5px; right: 5px; }
+  .hdr:not(:lang(ja)) .langs a { padding: 0 6px; }
+}
+@media (min-width: 1025px) and (max-width: 1059px) {
+  .hdr:not(:lang(ja)) .hdr__in { gap: 8px; }
+  .hdr:not(:lang(ja)) .nav { gap: 0; }
+  .hdr:not(:lang(ja)) .nav__a { padding: 0 4px; }
+  .hdr:not(:lang(ja)) .nav__a[aria-current="page"]::after { left: 4px; right: 4px; }
+}
+@media (min-width: 1200px) and (max-width: 1299px) {
+  .hdr:not(:lang(ja)) .brand span { font-size: 1.1rem; }
+}
+@media (min-width: 1200px) and (max-width: 1279px) {
+  .hdr:not(:lang(ja)) .nav__a { padding: 0 6px; font-size: .8125rem; }
+  .hdr:not(:lang(ja)) .nav__a[aria-current="page"]::after { left: 6px; right: 6px; }
+}
+@media (min-width: 1380px) and (max-width: 1479px) {
+  .hdr:not(:lang(ja)) .hdr__in { gap: 18px; padding: 0 20px; }
+  .hdr:not(:lang(ja)) .hdr__end { gap: 8px; }
+  .hdr:not(:lang(ja)) .nav__a { padding: 0 8px; }
+  .hdr:not(:lang(ja)) .nav__a[aria-current="page"]::after { left: 8px; right: 8px; }
+  .hdr:not(:lang(ja)) .nav__caret { margin-left: -6px; padding: 6px 2px; }
+  .hdr:not(:lang(ja)) .langs a { padding: 0 8px; }
+}
 @media (max-width: 1024px) {
   :root { --hdr: 58px; }
   .hdr__in { padding: 0 16px; gap: 12px; }
@@ -350,7 +382,7 @@ body.nav-open .cc { display: none; }
   body.nav-open { overflow: hidden; }
   .nav { flex-direction: column; align-items: stretch; }
   .nav > li { flex-wrap: wrap; border-bottom: 1px solid var(--road); }
-  .nav__a { height: 56px; flex: 1; font-size: 1.0625rem; padding: 0 4px; }
+  .nav__a { height: 56px; flex: 1; min-width: 0; font-size: 1.0625rem; line-height: 1.25; padding: 0 4px; white-space: normal; }
   .nav__a[aria-current="page"]::after { left: 4px; right: auto; width: 32px; bottom: 12px; }
   .nav__caret { width: 48px; height: 48px; margin: 0; display: grid; place-items: center; }
   .mega { position: static; width: 100%; display: none; visibility: visible; opacity: 1; transform: none; box-shadow: none; border: 0; background: transparent; }
