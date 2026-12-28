@@ -243,11 +243,26 @@ export async function landingModel(lang, province, alias, wait = false) {
     const want = lang === 'en' ? vi?.dataSelected?.aliasEn : vi?.dataSelected?.aliasJa;
     if (want && want !== alias) return { redirect: `/${lang}/${ROOT[lang]}/${province}/${encodeURIComponent(want).replace(/%2F/gi, '/')}` };
   }
-  if (!ds) { if (alias) noteLandingCanon(lang, province, alias, false); return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' }; }
+  if (!ds) { if (alias && landingCanonKnown(lang, province, alias) === null) noteLandingCanon(lang, province, alias, false); return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' }; }
   if (String(ds.loai) === '8') { noteLandingCanon(lang, province, alias, false); return { status: 410 }; }
   const projectCanon = landingProjectCanon(lang, ds, r.filter);
-  noteLandingCanon(lang, province, alias, !!projectCanon);
+  const closed = landingClosed(ds, r.filter, alias);
+  // Ban ghi khong co ma, hoac thieu ca bo loc lan bai = Admin tra thieu: khong ghi, giu dieu da biet (viec 74).
+  if (!closed || (Number(ds.id) > 0 && (ds.isIndex === false || r.filter))) noteLandingCanon(lang, province, alias, !!projectCanon || closed);
   return { status: 200, ds, filter: r.filter || null, alias, projectCanon };
+}
+
+/** Trang khu vuc dang noindex khong. Dung chung cho the robots (finder.mjs) va sitemap quan / type (viec 74, 28/12/2026):
+ *  - Admin tat o Index;
+ *  - bai tin noi bo/video Admin luu chung bang voi trang dich (loai 90-92: "silent-connection", JA "12345"...) ma chua co bai viet that (< 200 ky tu),
+ *    du Admin de isIndex = true (giong theme WP inc/landing-hygiene.php, 20/11/2026). Viet bai >= 200 ky tu -> tu index lai;
+ *  - 23/12/2026: trang quan (loai 1) Admin chua gan quan trong bo loc va chua co bai (vd /quan-ha-dong): dang liet ke ca Ha Noi duoi ten quan do.
+ *    Admin gan quan hoac viet bai thi tu index lai. */
+export function landingClosed(ds, filter, alias) {
+  if (ds?.isIndex === false) return true;
+  const kind = Number(ds?.loai);
+  if (!(kind >= 90 || (alias && kind === 1 && !filter?.district))) return false;
+  return stripHtml(`${ds.content || ''} ${ds.description || ''}`).length < 200;
 }
 
 /**
@@ -259,11 +274,12 @@ export async function landingModel(lang, province, alias, wait = false) {
  * Bo qua khi: Admin tat index, bo loc cua trang gom du an khac, trang du an dang noindex (vo / Admin tat), URL du an rac.
  */
 // 16/12/2026: so do 'lang|tinh|alias' -> true khi trang tong quan da canonical sang trang du an -> src/sitemap.mjs bo URL do khoi sitemap quan/type
-// (sitemap chi nen liet ke URL chinh tac). Ghi khi trang duoc mo hoac khi sitemap cho lam nong (warmLandingCanon); chua biet -> giu URL.
+// (sitemap chi nen liet ke URL chinh tac). 28/12/2026 (viec 74): trang dang noindex (landingClosed) cung ghi true.
+// Ghi khi trang duoc mo hoac khi sitemap cho lam nong (warmLandingCanon); chua biet -> giu URL.
 const landingCanon = new Map();
 const lcKey = (lang, province, alias) => `${lang}|${String(province || '').toLowerCase()}|${String(alias || '').toLowerCase()}`;
 function noteLandingCanon(lang, province, alias, toProject) { if (alias) landingCanon.set(lcKey(lang, province, alias), toProject); }
-/** true = canonical sang trang du an, false = tu canonical, null = chua biet. */
+/** true = khong dua vao sitemap (canonical sang trang du an, hoac dang noindex), false = dua vao, null = chua biet. */
 export function landingCanonKnown(lang, province, alias) { const v = landingCanon.get(lcKey(lang, province, alias)); return v === undefined ? null : v; }
 let landWarm = null;
 /** list: [{ lang, province, alias }] chua biet -> hoi Admin (2 luong, cache API dung chung), chay nen; moi lan chi 1 dot. */

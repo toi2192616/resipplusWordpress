@@ -8,7 +8,7 @@ import { layout, siteFooter } from '../layout.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, ldModified, crumbsHtml, safeJson } from '../seo.mjs';
 import { parseQuery, runFinder, landingScope, onlyDistrict, hasUserFilter, districtCounts, filterQs } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
-import { landingModel, adminAlias } from '../models.mjs';
+import { landingModel, landingClosed, adminAlias } from '../models.mjs';
 import { noteHubTitle } from '../hub-title.mjs';
 import { districtFaq } from '../faq.mjs';
 import { index as aptIndex, districtName as dName } from '../apt-index.mjs';
@@ -88,14 +88,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
     `${r.total} serviced apartments and condominiums for rent in Hanoi with real prices and photos, on a map.`,
     `ハノイの賃貸サービスアパート・コンドミニアム${r.total}件を、実際の賃料と写真で地図からお探しいただけます。`);
   const desc = pg ? pageDescription(lang, { name: h1Main, page: pg, pages: r.pages, total: r.total, buildings: r.buildings }) : desc0;
-  // Bai tin noi bo/video Admin luu chung bang voi trang dich (loai 90-92: "silent-connection", JA "12345"...) ma chua co bai viet that
-  // (< 200 ky tu) -> noindex du Admin de isIndex = true (giong theme WP inc/landing-hygiene.php, 20/11/2026). Viet bai >= 200 ky tu -> tu index lai.
-  const noArticle = stripHtml(`${ds?.content || ''} ${ds?.description || ''}`).replace(/\s+/g, ' ').trim().length < 200;
-  const newsShell = Number(ds?.loai) >= 90 && noArticle;
-  // 23/12/2026: trang quan (loai 1) Admin chua gan quan trong bo loc va chua co bai (vd /quan-ha-dong) -> dang liet ke ca Ha Noi duoi ten quan do
-  // -> noindex; Admin gan quan hoac viet bai thi tu index lai.
-  const districtShell = !!params.alias && Number(ds?.loai) === 1 && !rf?.district && noArticle;
-  const closed = ds?.isIndex === false || newsShell || districtShell;
+  const closed = landingClosed(ds, rf, params.alias);
   // 24/12/2026 (viec 35): trang /page/N chi la danh sach noi tiep (khong bai viet, khong gioi thieu) -> noindex, follow de khong tranh hang voi trang dau.
   const robots = filtered || closed || pg ? ROBOTS_NOINDEX : ROBOTS_INDEX;
   if (params.alias && ds?.id) noteAreaPage(lang, { id: ds.id, index: !closed && !land.projectCanon, scope }); // dong link chu o trang khac theo trang that (src/area-links.mjs)

@@ -244,6 +244,7 @@ export async function tidy(name, xml, redirectOf) {
       const d = /\/(vi|en|ja)\/[^/]+\/[^/]+\/([^/]+?)\/?$/.exec(key);
       if (d && DENY_SET[d[1]]?.has(d[2])) continue;
       // 16/12/2026: trang tong quan toa nha da canonical sang trang du an (src/models.mjs) -> URL du an da co trong sitemap_products, bo o day.
+      // 28/12/2026 (viec 74): trang dang noindex cung bo. Ca hai lay tu mot so ghi, khong hoi Admin them.
       const lp = /^\/(vi|en|ja)\/[^/]+\/([^/]+)\/([^/]+?)\/?$/.exec(pathFromLoc(loc));
       if (lp) {
         const known = landingCanonKnown(lp[1], lp[2], lp[3]);
