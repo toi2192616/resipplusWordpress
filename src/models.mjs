@@ -2,14 +2,14 @@
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
 import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
 import { adminProvince, provinceFallback } from './province-fallback.mjs';
-import { unitById, unitsOfProject, unitType, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath } from './apt-index.mjs';
+import { unitById, unitsOfProject, unitType, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath, nameTaken } from './apt-index.mjs';
 import { noteProjectRobots, noteIndexOff, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
 import { isResting } from './resting.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
-import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading, unitHeading } from './seo-auto.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, normTitle, ownTitle, ownDescription, projectHeading, unitHeading, streetBeside } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
@@ -191,6 +191,9 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const rule = projectRobotsRule(pd, ds, units.length);
   const shell = indexReady && rule.shell;
   const adminNoindex = rule.adminNoindex;
+  // Viec 73: toa khac dang co can trong cung ten -> tieu de tu sinh va H1 chi co ten toa duoc them so nha, ten duong. Toa doi chung giu nguyen.
+  const heading = projectHeading(ds.title, pd.projectName, lang);
+  const street = !isResting(id) && nameTaken(id, lang, normTitle(name)) ? streetBeside(address, name) : '';
   const texts = photoTexts(lang, id, pd.photoList);
   if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
   noteIndexOff(id, rule.off);
@@ -207,13 +210,13 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     near: nearby(withSchools(pd.specialLocationList, lat, lng, lang), lat, lng, lang),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),
     // heading (H1): Title Admin chi lap lai ten toa (sai dau) -> ten toa da chuan theo ngon ngu (seo-auto.mjs projectHeading, 23/12/2026).
-    article, intro: String(ds.description || '').trim(), heading: projectHeading(ds.title, pd.projectName, lang),
+    article, intro: String(ds.description || '').trim(), heading: street && heading === name ? `${name}, ${street}` : heading,
     // Ngay sua that (23/12/2026): moi hon giua bai toa nha (Admin) va du lieu du an (back4resi). API chua tra -> '' (khong in dateModified).
     modified: ldLatest(ds.dateUpdate, pd.lastModificationTime),
     video: String(pd.videoUrl || '').trim(),
     videoMobile: String(pd.videoUrlMobile || '').trim(),
     units: sorted.map((x) => unitView(x, lang)), stats: facts,
-    title: ownTitle(pd.seoTitle, name) || ownTitle(ds.metaTitle, name) || ownTitle(ds.title, name) || projectTitle(pd, lang),
+    title: ownTitle(pd.seoTitle, name) || ownTitle(ds.metaTitle, name) || ownTitle(ds.title, name) || projectTitle(pd, lang, street),
     desc: String(pd.seoDescription || '').trim() || String(ds.metaDescription || '').trim() || ownDescription(ds.description, lang) || projectDescription(pd, lang, facts, address, isResting(id)),
     noindex: shell || adminNoindex || rule.off,
   };

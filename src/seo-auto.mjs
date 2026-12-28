@@ -204,11 +204,32 @@ export function placeBeyondName(address, name, pd, lang) {
   return n ? parts.slice(n).join(', ') || [districtLabel(pd, lang), provinceLabel(pd, lang)].filter(Boolean).join(', ') : a;
 }
 
-export function projectTitle(pd, lang) {
+/** Viec 73 (28/12/2026): "so nha + ten duong" de phan biet cac toa trung ten; '' khi dia chi khong co so nha hoac ten toa da chua dia chi.
+ *  address: dia chi theo ngon ngu trang (addressFor): "No. 146 Trieu Viet Vuong, Hai Ba Trung District, Hanoi" / "ハノイ市ハイバーチュン区 146 Trieu Viet Vuong". */
+export function streetBeside(address, name) {
+  const parts = trimValue(address).replace(/^[^\x00-\x7F]+[市区県]\s+/u, '').replace(/^\s*(?:số|so|no\.?)\s+/iu, '').split(/\s*,\s*/);
+  const s = (/[a-z]{2}/.test(bare(parts[0])) ? parts[0] : parts.slice(0, 2).join(' ')).replace(/\s+/g, ' ').trim(); // "30 Lane 184, Hoang Quoc Viet, ..."
+  const key = bare(s);
+  if (!/\d/.test(key) || !/[a-z]{2}/.test(key) || [...s].length > 40 || bare(name).includes(key)) return '';
+  return s.replace(/(?<=\s)\p{Ll}[\p{L}\p{M}]*/gu, (w) => (bare(w) ? w[0].toUpperCase() + w.slice(1) : w)); // Admin: "20 Phạm huy Thông"
+}
+
+/** Do rong (px) cua chu Latin khong dau o tieu de Google tren may tinh (Arial 20px); ky tu la tinh nhu chu so. */
+const ARIAL = [[/[ijl']/, 4.4], [/[ tfI.,:/|]/, 5.6], [/[r()-]/, 6.7], [/[ckszvxyJ]/, 10], [/[FTZ]/, 12.2], [/[ABEKPSVXY&]/, 13.3], [/[CDHNRUw]/, 14.4], [/[GOQ]/, 15.6], [/[mM]/, 16.7], [/W/, 18.9]];
+export const titlePx = (s) => [...String(s || '')].reduce((n, c) => n + (ARIAL.find(([re]) => re.test(c))?.[1] ?? 11.1), 0);
+
+/** street: chi truyen khi toa trung ten voi toa khac (viec 73). Tieu de ban Viet san co so nha va duong nen khong doi. */
+export function projectTitle(pd, lang, street = '') {
   // 15/12/2026 (= theme WP 0d31e0a): en/ja bo dau tieng Viet trong ten ("1/19 Liễu Giai Apt"); ten da co "Apartment(s)"/"Apt" -> khong ghep them "Apartments".
   const name = latinName(pd.projectName, lang);
   if (!name) return '';
   const dist = districtLabel(pd, lang), prov = provinceLabel(pd, lang);
+  if (street && lang === 'ja') return `${name}（${street}）賃貸アパート - ${[prov, dist].filter(Boolean).join(' ')}`;
+  if (street && lang === 'en') { // rong hon 600px thi bo dan: chu "District", ten thanh pho, ten quan
+    const short = dist.replace(/ District$/, ''), at = (...loc) => `${name}, ${street} for Rent${loc.some(Boolean) ? ` - ${loc.filter(Boolean).join(', ')}` : ''}`;
+    const list = [at(dist, prov), at(short, prov), at(short), at()];
+    return list.find((x) => titlePx(x) <= 600) || list[3];
+  }
   // locs: dia diem tu day den gon, moi kieu la mang cac phan; lead(o): phan dau, luon co ten toa.
   let lead, locs, glue = ', ', steps;
   if (lang === 'en') {
