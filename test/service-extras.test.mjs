@@ -47,3 +47,13 @@ test('9 toa doi chung giu mot muc, ten cu het 20/01/2027, tu 21/01 moi tach', (t
   clock.mock.restore(); at(t, '2027-01-21');
   for (const l of LANGS) for (const pid of RESTING) assert.deepEqual(groups(l, m, pid), [[EXTRA[l], names(4, 5)], [OUT[l], names(8)]], `${l} ${pid}`);
 });
+
+test('gia tri chi co nghia "khong": hai muc chua gom chi con ten dich vu; gia tri that giu nguyen; cot da gom giu chu', () => {
+  const NO = { vi: 'Không', en: 'No', ja: 'なし' }, vals = (h) => [...h.matchAll(/<span class="svcl__v">(.*?)<\/span>/g)].map((x) => x[1]);
+  const it = (id, value) => ({ id, name: NAME[id], value, unit: '' });
+  for (const l of LANGS) {
+    const h = servicesHtml(l, { excluded: [it(6, NO[l]), it(10, ` ${NO[l]} `), it(4, 'USD 50')] }, 725);
+    assert.deepEqual(vals(h), ['USD 50'], l); assert.deepEqual(groups(l, { excluded: [it(6, NO[l]), it(10, NO[l])] }, 725), [[EXTRA[l], names(6)], [OUT[l], names(10)]], l);
+  }
+  for (const l of ['vi', 'ja']) assert.deepEqual(vals(servicesHtml(l, { included: [it(10, NO[l])] }, 760)), [NO[l]], l);
+});

@@ -110,7 +110,7 @@
 .pinfo p { padding-bottom: 16px; color: var(--ink-2); font-size: .9375rem; }
 
 /* Dich vu */
-.svcg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 40px; }
+.svcg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 40px; } /* 26px = khoang truoc .dsec__h3: dien thoai xep mot cot van cach deu */
 .svcl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 24px; }
 .svcg .svcl { grid-template-columns: 1fr; }
 .svcl li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
