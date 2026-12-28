@@ -10,7 +10,7 @@ import { ADMIN } from './util.mjs';
 import { getReference } from './api.mjs';
 import { guarded, checkStatus } from './api-health.mjs';
 import { ORIGIN, ldLatest } from './seo.mjs';
-import { index, unitsOfProject, aptPath } from './apt-index.mjs';
+import { index, unitsOfProject, aptPath, viBuildingPath } from './apt-index.mjs';
 import { projectNoindex, indexOff } from './project-robots.mjs';
 import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models.mjs';
 import { isChildPost } from './blog-rows.mjs';
@@ -217,6 +217,11 @@ export async function tidy(name, xml, redirectOf) {
     const m = /<loc>\s*([^<]+?)\s*<\/loc>/.exec(b);
     if (!m) { keep.push(b); continue; }
     let loc = xmlUnesc(m[1]).replace(/[\t\r\n]+/g, '').replace(ODD_SPACE, (c) => encodeURIComponent(c));
+    // 28/12/2026 (viec 69): Admin ghi dia chi toa theo ten moi, trang ban Viet giu dia chi co dinh trong danh ba -> ghi theo danh ba, khong dua URL bi 301.
+    if (name === 'products') {
+      const v = /^((?:https?:\/\/[^/]+)?)\/vi\/.*-(\d+)\/?$/i.exec(loc), own = v && viBuildingPath(v[2]);
+      if (own) loc = v[1] + own;
+    }
     const pathOnly = loc.replace(/^https?:\/\/[^/]+/i, '');
     if (redirectOf) {
       let to = null;

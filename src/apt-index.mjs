@@ -119,11 +119,14 @@ async function sitemapProjectPaths() {
   }
   return out;
 }
-/** Duong dan du an trong sitemap Admin (cung URL web chinh dang dung), '' neu khong co. */
+/** Dia chi ban Viet co dinh cua toa trong danh ba, '' neu toa chua co trong danh ba. */
+export const viBuildingPath = (pid) => { const p = directory().viPath.get(Number(pid)); return p ? `/vi/${p}` : ''; };
+/** Duong dan du an trong sitemap Admin (cung URL web chinh dang dung), '' neu khong co. 28/12/2026 (viec 69): ban Viet cua toa co trong danh ba thi theo
+ *  danh ba nhu projectPath, de toa vua het can khong doi dia chi khi ten trong Admin da khac. */
 export function sitemapProjectPath(pid, lang) {
   if (!state) state = load();
   const p = state?.smPath?.[lang]?.[pid] || (lang === 'ja' ? state?.jaPath?.[pid] : '');
-  return p ? `/${lang}/${p}` : '';
+  return p ? (lang === 'vi' && viBuildingPath(pid)) || `/${lang}/${p}` : '';
 }
 
 // ---------- Dung chi muc ----------

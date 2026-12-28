@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unitAlt, unitAlts, buildingAlts } from '../src/image-alt.mjs';
+import { unitRows } from '../src/detail-parts.mjs';
+import { isResting } from '../src/resting.mjs';
 
 const U = { vi: { beds: 2, project: '31/92 Đào  Tấn Apt', district: 'Quận Ba Đình' }, en: { beds: 2, project: '31/92 Đào  Tấn Apt', district: 'Ba Dinh' }, ja: { beds: 2, project: '31/92 Đào  Tấn Apt', district: 'バーディン区' } };
 const L = ['vi', 'en', 'ja'];
@@ -10,6 +12,14 @@ test('anh the can: so phong ngu, studio, thieu quan; ten gop dau cach, EN / JA k
   assert.deepEqual(L.map((l) => unitAlt(l, U[l])), ['Căn hộ 2 phòng ngủ tại 31/92 Đào Tấn Apt, Quận Ba Đình', '2-bedroom apartment at 31/92 Dao Tan Apt, Ba Dinh', '31/92 Dao Tan Apt 2ベッドルームのお部屋（バーディン区）']);
   assert.deepEqual(L.map((l) => unitAlt(l, { ...U[l], beds: 0 })), ['Căn hộ studio tại 31/92 Đào Tấn Apt, Quận Ba Đình', 'Studio apartment at 31/92 Dao Tan Apt, Ba Dinh', '31/92 Dao Tan Apt スタジオのお部屋（バーディン区）']);
   assert.deepEqual(L.map((l) => unitAlt(l, { beds: 1, project: 'Hibiki' })), ['Căn hộ 1 phòng ngủ tại Hibiki', '1-bedroom apartment at Hibiki', 'Hibiki 1ベッドルームのお部屋']);
+});
+
+test('danh sach can trong trang toa: them dien tich, tang; thieu so nao bo so do, thieu ca hai giu cau cu', () => {
+  const S = { vi: { m2: '112,4', floor: '4' }, en: { m2: '112.4', floor: '4' }, ja: { m2: '112.4', floor: '4' } };
+  assert.deepEqual(L.map((l) => unitAlt(l, U[l], null, S[l])), ['Căn hộ 2 phòng ngủ, 112,4 m², tầng 4, tại 31/92 Đào Tấn Apt, Quận Ba Đình', '2-bedroom apartment, 112.4 m², floor 4, at 31/92 Dao Tan Apt, Ba Dinh', '31/92 Dao Tan Apt 4階、112.4 m²の2ベッドルームのお部屋（バーディン区）']);
+  assert.deepEqual(L.map((l) => unitAlt(l, { ...U[l], beds: 0 }, null, { m2: '35' })), ['Căn hộ studio, 35 m², tại 31/92 Đào Tấn Apt, Quận Ba Đình', 'Studio apartment, 35 m², at 31/92 Dao Tan Apt, Ba Dinh', '31/92 Dao Tan Apt 35 m²のスタジオのお部屋（バーディン区）']);
+  assert.deepEqual(L.map((l) => unitAlt(l, { ...U[l], beds: 0, area: 180 }, null, { floor: '1' })), ['Căn hộ, tầng 1, tại 31/92 Đào Tấn Apt, Quận Ba Đình', 'Apartment, floor 1, at 31/92 Dao Tan Apt, Ba Dinh', '31/92 Dao Tan Apt 1階のお部屋（バーディン区）']);
+  for (const l of L) assert.equal(unitAlt(l, U[l], null, { m2: '', floor: '' }), unitAlt(l, U[l]));
 });
 
 test('khung anh trang can: ten tep theo mau thi noi ro phong; ten kieu cu chi noi ve can; tam dau khong danh so', () => {
@@ -33,4 +43,11 @@ test('khung anh trang toa: loai anh theo ten tep; "facilities" doc them dau cau 
   assert.deepEqual([ja[0], ja[3], ja[7]], ['Lotte Depの外観（バーディン区）', 'Lotte Depのプール', 'Lotte Dep（バーディン区） 写真8']);
   const en = buildingAlts('en', { name: 'Lotte Đẹp', district: 'Ba Dinh' }, list);
   assert.deepEqual([en[0], en[8], en[10]], ['English text', 'Swimming pool at Lotte Dep', 'Lotte Dep, Ba Dinh, photo 11']);
+});
+
+test('dong can trong trang toa: moi dong mot cau rieng; can cua toa doi chung giu cau cu toi het ngay hen', () => {
+  const u = (pid, area, floor) => ({ id: 1, pid, beds: 1, baths: 1, area, floor, price: 900, project: 'Hibiki', district: 'Ba Dinh', path: '/en/x', photo: '/a.jpg' });
+  const at = (list) => [...unitRows('en', list).matchAll(/ alt="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(at([u(11, 50, '4'), u(11, 55.5, '5'), u(11, 0, '')]), ['1-bedroom apartment, 50 m², floor 4, at Hibiki, Ba Dinh', '1-bedroom apartment, 55.5 m², floor 5, at Hibiki, Ba Dinh', '1-bedroom apartment at Hibiki, Ba Dinh']);
+  assert.deepEqual(at([u(1, 50, '4')]), [isResting(1) ? '1-bedroom apartment at Hibiki, Ba Dinh' : '1-bedroom apartment, 50 m², floor 4, at Hibiki, Ba Dinh']);
 });

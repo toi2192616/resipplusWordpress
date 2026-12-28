@@ -23,7 +23,7 @@ export default async function aboutSub({ lang, params }) {
   const alts = Object.fromEntries(['vi', 'en', 'ja'].filter((l) => others[l]?.title && aliasFor(l)).map((l) => [l, paths(l).aboutSub(aliasFor(l), id)]));
   const canonical = alts[lang] || p.aboutSub(alias, id);
   const crumbs = [{ name: t('Trang chủ', 'Home', 'ホーム'), url: p.home }, { name: t('Về chúng tôi', 'About us', '企業情報'), url: p.about }, { name: m.title, url: canonical }];
-  const content = cleanArticle(m.content || '');
+  const content = cleanArticle(m.content || '', { title: m.title });
   const body = `<div class="paper ppage">
   <article class="wrap art art--narrow">
     <header class="art__head">${crumbsHtml(lang, crumbs)}<h1 class="art__h1">${esc(m.title)}</h1></header>

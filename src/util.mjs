@@ -105,6 +105,10 @@ export const floorNo = (s, keep = false) => {
   return keep ? cut(f) : cut(f.replace(/\s*-\s*PP$/i, '')).replace(/^0$/, '');
 };
 
+/** Ma video YouTube 11 ky tu tu link (embed/, watch?v=, youtu.be/, shorts/, live/). Link khac (vd toa do nhap nham vao o video) => ''. */
+export const youtubeId = (url) =>
+  (/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?(?:[^#]*&)?v=|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i.exec(String(url || '')) || [])[1] || '';
+
 /** Doan alias du an rac (JA: ten Nhat -> slug rong "--" / "-" / ""). */
 export const junkAlias = (s) => !s || /^-+$/.test(s);
 

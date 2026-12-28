@@ -1,5 +1,5 @@
 // Lam sach HTML tu CKEditor (mo ta toa nha, bai viet SEO): bo script/style/iframe/form, thuoc tinh on*, url javascript:, chuan hoa anh.
-import { ADMIN } from './util.mjs';
+import { ADMIN, esc, youtubeId } from './util.mjs';
 import { extractInlineImages } from './inline-img.mjs';
 import { knownImgSize } from './img-size.mjs';
 
@@ -62,8 +62,20 @@ function tableCols(s, at) {
   return Math.max(0, ...t.split(/<tr\b/i).slice(1).map((row) => (row.match(/<t[dh]\b[^>]*>/gi) || []).reduce((n, c) => n + (Number((/\scolspan\s*=\s*["']?(\d+)/i.exec(c) || [])[1]) || 1), 0)));
 }
 
-/** Bai blog: nhu cleanHtml nhung giu video YouTube/Vimeo (khung 16:9), bang cuon ngang trong khung, bo doan rong cua CKEditor. */
-export function cleanArticle(html) {
+/** Dong chu tro "Link: https://www.youtube.com/watch?v=..." ngay duoi video cung ma (khong bam duoc) -> an. Dong co the <a>, video khac, video chua nhung o tren -> giu. */
+function dropVideoLines(s, vids) {
+  const ids = vids.map(youtubeId);
+  return s.replace(/<p\b[^>]*>((?:(?!<\/?p\b)[\s\S])*)<\/p>/gi, (m, inner, at) => {
+    if (/<(?:a|img)\b|%%VIDEO/i.test(inner)) return m;
+    const id = youtubeId((/^(?:(?:link|video)[^:：]{0,12}[:：]\s*)?(https?:\/\/\S+)$/i.exec(plainText(inner).trim()) || [])[1]);
+    const i = id ? ids.indexOf(id) : -1, up = i < 0 ? -1 : s.indexOf(`%%VIDEO${i}%%`);
+    return up >= 0 && up < at ? '' : m;
+  });
+}
+
+/** Bai blog: nhu cleanHtml nhung giu video YouTube/Vimeo (khung 16:9), bang cuon ngang trong khung, bo doan rong cua CKEditor.
+ *  title: ten bai -> ten khung video (viec 69, truoc do moi khung deu la "Video"); tu video thu hai them so thu tu. */
+export function cleanArticle(html, { title = '' } = {}) {
   const vids = [];
   let s = String(html || '').replace(/<iframe\b([^>]*)>(?:\s*<\/iframe>)?/gi, (m, attrs) => {
     const src = (attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
@@ -72,10 +84,11 @@ export function cleanArticle(html) {
     return `%%VIDEO${vids.length - 1}%%`;
   });
   s = cleanHtml(s);
+  if (vids.length) s = dropVideoLines(s, vids);
   s = s.replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '');
   // Bang tu 2 cot tro xuong vua man hinh dien thoai -> khong ep rong toi thieu 520px (viec 39).
   s = s.replace(/<table\b/gi, (m, at, all) => `<div class="table-scroll${tableCols(all, at) <= 2 ? ' table-scroll--fit' : ''}"><table`).replace(/<\/table>/gi, '</table></div>');
-  return s.replace(/%%VIDEO(\d+)%%/g, (m, i) => `<div class="video-embed"><iframe src="${vids[Number(i)].replace(/"/g, '&quot;')}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe></div>`);
+  return s.replace(/%%VIDEO(\d+)%%/g, (m, i) => `<div class="video-embed"><iframe src="${vids[Number(i)].replace(/"/g, '&quot;')}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(title || 'Video')}${Number(i) ? ` (${Number(i) + 1})` : ''}"></iframe></div>`);
 }
 
 // ---------- Cau truc bai viet chuan SEO (8/12/2026): muc luc + neo tieu de + phan cap tieu de dung ----------

@@ -31,9 +31,9 @@ before(async () => {
 after(() => site?.close());
 
 const T = {
-  vi: { u: 'Căn hộ 2 phòng ngủ tại 6 Quảng Khánh Apt, Quận Tây Hồ', s: 'Căn hộ studio tại 6 Quảng Khánh Apt, Quận Tây Hồ', b: ['Mặt ngoài 6 Quảng Khánh Apt, Quận Tây Hồ', 'Sảnh và lối vào 6 Quảng Khánh Apt', 'Tòa nhà 6 Quảng Khánh Apt, Quận Tây Hồ, ảnh 3'], g: ['Phòng khách căn hộ 2 phòng ngủ tại 6 Quảng Khánh Apt, Quận Tây Hồ', 'Căn hộ 2 phòng ngủ tại 6 Quảng Khánh Apt, Quận Tây Hồ, ảnh 2'] },
-  en: { u: '2-bedroom apartment at 6 Quang Khanh Apt, Tay Ho', s: 'Studio apartment at 6 Quang Khanh Apt, Tay Ho', b: ['Living room at 6 Quang Khanh Apt with a sofa', 'Living room at 6 Quang Khanh Apt with a sofa', '6 Quang Khanh Apt, Tay Ho, photo 3'], g: ['Living room at 6 Quang Khanh Apt with a sofa', '2-bedroom apartment at 6 Quang Khanh Apt, Tay Ho, photo 2'] },
-  ja: { u: '6 Quang Khanh Apt 2ベッドルームのお部屋（タイホー区）', s: '6 Quang Khanh Apt スタジオのお部屋（タイホー区）', b: ['6 Quang Khanh Aptの外観（タイホー区）', '6 Quang Khanh Aptのロビー・エントランス', '6 Quang Khanh Apt（タイホー区） 写真3'], g: ['6 Quang Khanh Apt 2ベッドルームのお部屋のリビング（タイホー区）', '6 Quang Khanh Apt 2ベッドルームのお部屋（タイホー区） 写真2'] },
+  vi: { s: 'Căn hộ studio tại 6 Quảng Khánh Apt, Quận Tây Hồ', rows: ['Căn hộ studio, 35 m², tầng 7, tại 6 Quảng Khánh Apt, Quận Tây Hồ', 'Căn hộ 2 phòng ngủ, 80 m², tầng 7, tại 6 Quảng Khánh Apt, Quận Tây Hồ'], u: 'Căn hộ 2 phòng ngủ tại 6 Quảng Khánh Apt, Quận Tây Hồ', b: ['Mặt ngoài 6 Quảng Khánh Apt, Quận Tây Hồ', 'Sảnh và lối vào 6 Quảng Khánh Apt', 'Tòa nhà 6 Quảng Khánh Apt, Quận Tây Hồ, ảnh 3'], g: ['Phòng khách căn hộ 2 phòng ngủ tại 6 Quảng Khánh Apt, Quận Tây Hồ', 'Căn hộ 2 phòng ngủ tại 6 Quảng Khánh Apt, Quận Tây Hồ, ảnh 2'] },
+  en: { s: 'Studio apartment at 6 Quang Khanh Apt, Tay Ho', rows: ['Studio apartment, 35 m², floor 7, at 6 Quang Khanh Apt, Tay Ho', '2-bedroom apartment, 80 m², floor 7, at 6 Quang Khanh Apt, Tay Ho'], u: '2-bedroom apartment at 6 Quang Khanh Apt, Tay Ho', b: ['Living room at 6 Quang Khanh Apt with a sofa', 'Living room at 6 Quang Khanh Apt with a sofa', '6 Quang Khanh Apt, Tay Ho, photo 3'], g: ['Living room at 6 Quang Khanh Apt with a sofa', '2-bedroom apartment at 6 Quang Khanh Apt, Tay Ho, photo 2'] },
+  ja: { s: '6 Quang Khanh Apt スタジオのお部屋（タイホー区）', rows: ['6 Quang Khanh Apt 7階、35 m²のスタジオのお部屋（タイホー区）', '6 Quang Khanh Apt 7階、80 m²の2ベッドルームのお部屋（タイホー区）'], u: '6 Quang Khanh Apt 2ベッドルームのお部屋（タイホー区）', b: ['6 Quang Khanh Aptの外観（タイホー区）', '6 Quang Khanh Aptのロビー・エントランス', '6 Quang Khanh Apt（タイホー区） 写真3'], g: ['6 Quang Khanh Apt 2ベッドルームのお部屋のリビング（タイホー区）', '6 Quang Khanh Apt 2ベッドルームのお部屋（タイホー区） 写真2'] },
 };
 const open = async (p) => { const r = await site.get(p), to = r.h.get('location'); return to ? site.get(to) : r; }; // theo mot lan chuyen huong ve duong dan chuan
 const imgs = (html, cls) => [...html.matchAll(new RegExp(`<(?:span|a|picture|li|figure)[^>]*class="${cls}[^"]*"[^>]*>[\\s\\S]*?<img[^>]*>`, 'g'))].map((m) => ({ alt: /<img[^>]*\salt="([^"]*)"/.exec(m[0])[1], hidden: /^<[^>]*aria-hidden="true"/.test(m[0]) }));
@@ -46,7 +46,7 @@ test('ba ngon ngu: the can, dong can, khung anh trang toa va trang can', async (
     assert.deepEqual(imgs(toa.body, 'gal__a').map((x) => x.alt), T[l].b, l);
     assert.deepEqual(imgs(toa.body, 'gal__vbase'), [{ alt: T[l].b[0], hidden: true }], l);
     assert.match(toa.body, /class="gal__vyt"[^>]*alt=""/); // anh bia YouTube giu alt trong
-    const rows = imgs(toa.body, 'urow__ph'); assert.equal(rows.length, 4); assert.ok(rows.every((x) => x.hidden)); assert.deepEqual([rows[0].alt, rows[2].alt], [T[l].s, T[l].u], l); // xep theo so phong ngu: studio, 1, 2, 3
+    const rows = imgs(toa.body, 'urow__ph'); assert.equal(rows.length, 4); assert.ok(rows.every((x) => x.hidden)); assert.deepEqual([rows[0].alt, rows[2].alt], T[l].rows, l); // xep theo so phong ngu: studio, 1, 2, 3
     // Hop xem anh, chu hien duoi anh (c): EN giu chu cua Admin; VI / JA chua co chu bot viet -> chinh cau alt (viec 48)
     const shown = JSON.parse(/data-gal-data>([^<]*)</.exec(toa.body)[1]).map((x) => x.c);
     assert.deepEqual(shown, l === 'en' ? [T.en.b[0], T.en.b[1], '6 Quang  Khanh Apt – 3'] : T[l].b);

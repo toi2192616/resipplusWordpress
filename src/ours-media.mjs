@@ -7,7 +7,7 @@
 //   va phim "Five-star service of Property Plus" (Loi se thay bang TVC + anh dich vu rieng).
 import { apiGet } from './api.mjs';
 import { img } from './util.mjs';
-import { youtubeId } from './detail-parts.mjs';
+import { youtubeId } from './util.mjs';
 
 export const OURS_LIST = Number(process.env.PP_OURS_LIST || 5);
 const TVC = '5dwCYdjxOqM'; // "FIVE-STAR SERVICE OF PROPERTY PLUS" (YouTube kenh PP)

@@ -62,7 +62,7 @@ export default async function blog({ lang, params, url, req }) {
 
   // 23/12/2026: bai co tu 4 tieu de cap cao nhat -> muc luc gon dau bai (toi da 6 muc mo san, nhieu hon thi thu lai 1 dong). Chi gan id cho
   // tieu de + sinh muc luc, khong doi trinh bay bai (base: null, tidy: false).
-  const st = structureArticle(await fixLinks(cleanArticle(d.content), lang), { lang, base: null, tidy: false, tocMin: 4, tocDepth: 1, fold: 6, reserve: ['rel-h', 'areas-h', 'bh-h', 'bh-line', 'bh-contact', 'bh-tel'] });
+  const st = structureArticle(await fixLinks(cleanArticle(d.content, { title: cleanTitle(d.title) }), lang), { lang, base: null, tidy: false, tocMin: 4, tocDepth: 1, fold: 6, reserve: ['rel-h', 'areas-h', 'bh-h', 'bh-line', 'bh-contact', 'bh-tel'] });
   let content = st.html;
   const title = cleanTitle(d.title);
   const sub = cleanTitle(d.subTitle) === title ? '' : String(d.subTitle || '').trim();

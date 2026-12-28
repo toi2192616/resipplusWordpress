@@ -9,9 +9,16 @@ const at = (lang, d) => (d ? (lang === 'ja' ? `（${d}）` : `, ${d}`) : '');
 const nth = (lang, n) => (n > 1 ? { vi: `, ảnh ${n}`, en: `, photo ${n}`, ja: ` 写真${n}` }[lang] : '');
 const fileOf = (p) => String(p?.name || p?.url || p || '').split(/[\\/]/).pop();
 
-/** Anh can ho. beds 0 = Studio, tru khi area cho biet can chua ro so phong (isStudio): luc do khong ghi loai can. room: [vi, ja] cua ROOMS khi biet anh chup phong nao. */
-export function unitAlt(lang, { beds, area, project, district }, room = null) {
+/** Anh can ho. beds 0 = Studio, tru khi area cho biet can chua ro so phong (isStudio): luc do khong ghi loai can. room: [vi, ja] cua ROOMS khi biet anh chup phong nao.
+ *  spec { m2, floor }: dien tich (da viet theo ngon ngu) va tang, cho danh sach can cung mot toa - de moi dong mot cau rieng (viec 69). */
+export function unitAlt(lang, { beds, area, project, district }, room = null, { m2 = '', floor = '' } = {}) {
   const name = tidy(project, lang), tail = at(lang, tidy(district, lang)), studio = isStudio({ beds, area });
+  if (m2 || floor) {
+    const size = m2 ? `${m2} m²` : '';
+    if (lang === 'ja') return `${name} ${[floor && `${floor}階`, size].filter(Boolean).join('、')}の${beds ? `${beds}ベッドルームの` : studio ? 'スタジオの' : ''}お部屋${tail}`;
+    if (lang === 'en') return `${[beds ? `${beds}-bedroom apartment` : studio ? 'Studio apartment' : 'Apartment', size, floor && `floor ${floor}`].filter(Boolean).join(', ')}, at ${name}${tail}`;
+    return `${[`Căn hộ${beds ? ` ${beds} phòng ngủ` : studio ? ' studio' : ''}`, size, floor && `tầng ${floor}`].filter(Boolean).join(', ')}, tại ${name}${tail}`;
+  }
   if (lang === 'ja') return `${name}${beds ? ` ${beds}ベッドルーム` : studio ? ' スタジオ' : ''}のお部屋${room ? 'の' + room[1] : ''}${tail}`;
   if (lang === 'en') return `${beds ? `${beds}-bedroom apartment` : studio ? 'Studio apartment' : 'Apartment'} at ${name}${tail}`;
   return `${room ? room[0] + ' căn' : 'Căn'} hộ ${beds ? `${beds} phòng ngủ ` : studio ? 'studio ' : ''}tại ${name}${tail}`;
