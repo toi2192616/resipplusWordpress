@@ -14,3 +14,7 @@ let table;
 const conf = () => { if (table === undefined) { try { table = JSON.parse(fs.readFileSync(FILE, 'utf8')).rest || null; } catch (e) { console.warn('[resting]', e.message); table = null; } } return table; };
 /** Toa nay co dang giu nguyen khong. */
 export const isResting = (pid, now = Date.now()) => restingTowers(conf(), now).includes(Number(pid));
+
+// Trang da sua 23/12/2026 dang cho do ngay 21-22/01/2027 (Web Resi 28/12): giu nguyen H1, het ngay `until` tu ap dung viec 73.
+export const HOLD = { until: '2027-01-22', pids: ['vi:328'] };
+export const h1OnHold = (lang, pid, now = Date.now()) => restingTowers(HOLD, now).includes(`${lang}:${Number(pid)}`);

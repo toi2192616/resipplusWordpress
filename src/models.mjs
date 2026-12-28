@@ -5,11 +5,11 @@ import { adminProvince, provinceFallback } from './province-fallback.mjs';
 import { unitById, unitsOfProject, unitType, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath, nameTaken } from './apt-index.mjs';
 import { noteProjectRobots, noteIndexOff, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
-import { isResting } from './resting.mjs';
+import { isResting, h1OnHold } from './resting.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
-import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, normTitle, ownTitle, ownDescription, projectHeading, unitHeading, streetBeside } from './seo-auto.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading, unitHeading, streetBeside } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
@@ -191,9 +191,9 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const rule = projectRobotsRule(pd, ds, units.length);
   const shell = indexReady && rule.shell;
   const adminNoindex = rule.adminNoindex;
-  // Viec 73: toa khac dang co can trong cung ten -> tieu de tu sinh va H1 chi co ten toa duoc them so nha, ten duong. Toa doi chung giu nguyen.
+  // Viec 73: toa khac trong danh ba cung ten -> tieu de tu sinh va H1 chi co ten toa duoc them so nha, ten duong. Toa doi chung giu nguyen.
   const heading = projectHeading(ds.title, pd.projectName, lang);
-  const street = !isResting(id) && nameTaken(id, lang, normTitle(name)) ? streetBeside(address, name) : '';
+  const street = !isResting(id) && !h1OnHold(lang, id) && nameTaken(id, lang, name) ? streetBeside(address, name) : '';
   const texts = photoTexts(lang, id, pd.photoList);
   if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
   noteIndexOff(id, rule.off);

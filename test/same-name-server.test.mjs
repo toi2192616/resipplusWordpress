@@ -1,14 +1,15 @@
 // Viec 73 (28/12/2026): nhieu toa khac dia chi dung chung mot ten -> tieu de tu sinh va H1 co them so nha, ten duong. Toa khong trung ten, toa doi chung
-// (data/blog-homes.json "rest"), tieu de va H1 viet tay trong Admin giu nguyen. Web that ben canh Admin gia. Chay: node --test
+// (data/blog-homes.json "rest"), tieu de va H1 viet tay trong Admin giu nguyen. So ten voi danh ba (data/building-directory.json), khong theo can trong. Web that ben canh Admin gia. Chay: node --test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { testSite } from '../tools/test-site.mjs';
 import { projectTitle, streetBeside, titlePx } from '../src/seo-auto.mjs';
+import { isResting, h1OnHold } from '../src/resting.mjs';
 
 const ROOT = { vi: 'cho-thue-can-ho', en: 'rental-apartment', ja: 'rental-apartment' }, DIST = { vi: 'quan-hai-ba-trung', en: 'hai-ba-trung-district', ja: 'hai-ba-trung-district' };
-const DNAME = { vi: 'Quận Hai Bà Trưng', en: 'Hai Bà Trưng', ja: 'ハイバーチュン区' }, REST = 283; // REST: toa doi chung
+const HOLD = 328, DNAME = { vi: 'Quận Hai Bà Trưng', en: 'Hai Bà Trưng', ja: 'ハイバーチュン区' }, REST = 283; // REST: toa doi chung; HOLD: ban Viet giu H1 toi het 22/01/2027
 // ten: ban Viet khac nhau (1, 2) thi ban Viet khong tinh la trung
 const T = {
   5001: { vi: 'Bảo Châu Building 1', x: 'Bao Chau Building', street: '146 Triệu Việt Vương' },
@@ -17,8 +18,10 @@ const T = {
   5004: { vi: 'Grand Spring', x: 'Grand Spring', street: '20 Phạm huy Thông' },
   5005: { vi: 'Grand Spring', x: 'Grand Spring', street: '114 Xuân Diệu' },
   5006: { vi: 'Rieng Mot Minh', x: 'Rieng Mot Minh', street: '9 Tây Hồ' },
-  5007: { vi: 'Het Can', x: 'Het Can', street: '7 Kim Mã' }, // cung ten voi 5008 nhung 5008 da het can (khong con trong chi muc)
+  5007: { vi: 'Het Can', x: 'Het Can', street: '7 Kim Mã' }, // cung ten voi 5008, 5008 da het can (khong con trong chi muc)
   5008: { vi: 'Het Can', x: 'Het Can', street: '8 Kim Mã' },
+  5009: { vi: 'Rieng Mot Minh', x: 'Rieng Mot Minh', street: '15 Kim Mã' }, // toa moi, chua co trong danh ba
+  [HOLD]: { vi: 'Grand Spring', x: 'Grand Spring', street: '114 Xuân Diệu' },
   [REST]: { vi: 'Grand Spring', x: 'Grand Spring', street: '3 Kim Mã' },
 };
 const latin = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
@@ -41,6 +44,8 @@ before(async () => {
   site = await testSite(admin, { PP_INDEX: '', PP_COPY_MB: '0' });
   const smPath = Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, Object.fromEntries(Object.keys(T).map((id) => [id, url(l, id)]))]));
   fs.writeFileSync(path.join(site.data, 'apt-index.json'), JSON.stringify({ built: Date.now(), total: items.length, items, viFallback: {}, jaPath: smPath.ja, smPath }));
+  const row = (l) => Object.keys(T).filter((id) => id !== '5009').map((id) => [Number(id), l === 'vi' ? T[id].vi : T[id].x, DNAME[l], url(l, id)]);
+  fs.writeFileSync(path.join(site.data, 'building-directory.json'), JSON.stringify({ built: '2026-11-25', vi: row('vi'), en: row('en'), ja: row('ja'), shell: { vi: [], en: [], ja: [] } }));
   await site.start();
 });
 after(() => site?.close());
@@ -70,11 +75,21 @@ test('tieu de Admin giu nguyen, H1 van them dia chi; H1 viet tay giu nguyen', as
   const a = await head('en', 5002); assert.match(a.title, /^Tieu de rieng cua Admin/); assert.equal(a.h1, 'Bao Chau Building, 85 Bui Thi Xuan');
   const b = await head('en', 5003); assert.equal(b.h1, 'Bao Chau Building near Thien Quang Lake'); assert.match(b.title, /^Bao Chau Building near Thien Quang Lake/);
 });
-test('khong them dia chi: ten rieng, ten khac nhau o ban Viet, toa kia het can, toa doi chung', async () => {
+test('khong them dia chi: ten rieng, ten khac nhau o ban Viet, toa doi chung, trang dang cho do', async () => {
   for (const l of ['vi', 'en', 'ja']) { const r = await head(l, 5006); assert.equal(r.h1, 'Rieng Mot Minh', l); if (l !== 'vi') assert.doesNotMatch(r.title, /9 Tay Ho/); }
   assert.equal((await head('vi', 5001)).h1, 'Bảo Châu Building 1');
-  assert.equal((await head('en', 5007)).h1, 'Het Can');
-  for (const l of ['vi', 'en', 'ja']) assert.equal((await head(l, REST)).h1, 'Grand Spring', l);
+  for (const l of ['vi', 'en', 'ja']) assert.equal((await head(l, REST)).h1, isResting(REST) ? 'Grand Spring' : `Grand Spring, 3 Kim ${l === 'vi' ? 'Mã' : 'Ma'}`, l);
+  assert.equal((await head('vi', HOLD)).h1, h1OnHold('vi', HOLD) ? 'Grand Spring' : 'Grand Spring, 114 Xuân Diệu');
+  assert.equal((await head('en', HOLD)).h1, 'Grand Spring, 114 Xuan Dieu'); // chi ban Viet dang cho do
+});
+test('trang dang cho do: het ngay 22/01/2027 gio Ha Noi thi ap dung nhu toa khac', () => {
+  assert.equal(h1OnHold('vi', 328, Date.parse('2027-01-22T23:59:00+07:00')), true);
+  assert.equal(h1OnHold('vi', 328, Date.parse('2027-01-23T00:00:00+07:00')), false);
+  assert.equal(h1OnHold('ja', 328, Date.parse('2027-01-10T00:00:00+07:00')), false); assert.equal(h1OnHold('vi', 552, Date.parse('2027-01-10T00:00:00+07:00')), false);
+});
+test('khong doi theo can trong: mot toa het can thi ca hai trang van co dia chi; toa moi trung ten voi danh ba cung co', async () => {
+  assert.equal((await head('en', 5007)).h1, 'Het Can, 7 Kim Ma'); assert.equal((await head('en', 5008)).h1, 'Het Can, 8 Kim Ma');
+  assert.equal((await head('en', 5009)).h1, 'Rieng Mot Minh, 15 Kim Ma');
 });
 test('khong goi them Admin: chi hoi dung toa dang mo', async () => {
   calls = []; await site.stop(); await site.start(); await head('en', 5001);

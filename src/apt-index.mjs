@@ -10,6 +10,7 @@ import { ADMIN, img, imgSmall, districtShort, priceTop } from './util.mjs';
 import { WIDE_BOX } from './api.mjs';
 import { setListed } from './api-gone.mjs';
 import { setUnitOf } from './api-early.mjs';
+import { normTitle } from './seo-auto.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const FILE = path.join(DATA, 'apt-index.json');
@@ -25,11 +26,12 @@ let retryAt = 0, buildFails = 0; // dung chi muc loi -> cho 2, 4, 8... toi da 60
 let dir = null;
 function directory() {
   if (dir) return dir;
-  dir = { viPath: new Map(), district: new Map(), viSlug: new Map(), enSlug: new Map() };
+  dir = { viPath: new Map(), district: new Map(), viSlug: new Map(), enSlug: new Map(), names: {} };
   try {
     const j = JSON.parse(fs.readFileSync(path.join(DATA, 'building-directory.json'), 'utf8'));
     const by = (lang) => new Map((j[lang] || []).map((r) => [Number(r[0]), r]));
     const vi = by('vi'), en = by('en'), ja = by('ja');
+    for (const l of ['vi', 'en', 'ja']) dir.names[l] = (j[l] || []).map((r) => [Number(r[0]), normTitle(r[1])]);
     for (const [id, r] of en) {
       const enSlug = String(r[3]).split('/')[2];
       const v = vi.get(id), jr = ja.get(id);
@@ -41,6 +43,12 @@ function directory() {
     }
   } catch (e) { console.warn('[index] building-directory.json:', e.message); }
   return dir;
+}
+/** Viec 73: danh ba co toa KHAC mang dung ten nay o cung ngon ngu khong. So voi danh ba (tep dung yen trong goi), khong so voi cac toa dang co can:
+ *  toa kia het can thi tieu de toa nay khong duoc doi. Khong lay sitemap Admin: o do con ma cu cua chinh toa do (Imperia Garden 12, 2904; Sky Lake 148). */
+export function nameTaken(pid, lang, name) {
+  const key = normTitle(name);
+  return !!key && (directory().names[lang] || []).some(([p, k]) => k === key && p !== Number(pid));
 }
 /** Ten quan theo ngon ngu tu slug EN (vd "tay-ho-district"). */
 export function districtName(enSlug, lang, fallback = '') {
@@ -258,19 +266,7 @@ export async function indexReady(ms = 0) {
 }
 
 // ---------- Tra cuu nhanh (dung lai Map khi chi muc khong doi) ----------
-/** Ten (bo dau, chu thuong, chi chu va so) -> ma cac toa dang co can trong. Chi muc chi co ten tieng Anh, nen lay tu slug cua sitemap Admin (smPath, du ba
- *  ngon ngu, do 28/12/2026: khop ten 1.821/1.838 toa). Slug roi mat chu Nhat ("--35", "tower-") thi bo: khong biet ten that. */
-function nameKeys(paths, pids, lang) {
-  const out = new Map();
-  for (const pid of pids) {
-    const slug = String(paths?.[pid] || '').split('/').pop().replace(new RegExp(`-${pid}$`), '');
-    if (!slug || /^-|--/.test(slug) || (lang === 'ja' && slug.endsWith('-'))) continue;
-    const key = slug.toLowerCase().replace(/-/g, '');
-    out.set(key, [...(out.get(key) || []), pid]);
-  }
-  return out;
-}
-let lookup = { built: 0, byId: new Map(), byPid: new Map(), names: {} };
+let lookup = { built: 0, byId: new Map(), byPid: new Map() };
 function lookups() {
   const s = index();
   if (!s) return null;
@@ -281,7 +277,7 @@ function lookups() {
       if (!byPid.has(x.pid)) byPid.set(x.pid, []);
       byPid.get(x.pid).push(x);
     }
-    lookup = { built: s.built, byId, byPid, names: Object.fromEntries(['vi', 'en', 'ja'].map((l) => [l, nameKeys(s.smPath?.[l], byPid.keys(), l)])) };
+    lookup = { built: s.built, byId, byPid };
   }
   return lookup;
 }
@@ -289,8 +285,6 @@ function lookups() {
 export const unitById = (id) => lookups()?.byId.get(Number(id)) || null;
 /** Cac can cua 1 du an (mang rong neu khong co). */
 export const unitsOfProject = (pid) => lookups()?.byPid.get(Number(pid)) || [];
-/** Viec 73: con toa KHAC dang co can trong mang dung ten nay (key: normTitle cua ten theo ngon ngu trang) khong. */
-export const nameTaken = (pid, lang, key) => !!key && (lookups()?.names[lang]?.get(key) || []).some((p) => p !== Number(pid));
 /** Loai can (1 can ho dich vu, 2 chung cu) theo chi muc: cua chinh can, khong co thi cua can khac cung toa (khong toa nao lan hai loai); 0 = chua biet.
  *  28/12/2026 (viec 64): _GetDetail tra apartmentType = 1 cho ca can chung cu (45 / 45 can mau), _GetApartmentInputDto cung vay (3 / 3 can) -> khong lay loai tu hai API do. */
 export const unitType = (id, pid) => unitById(id)?.type || unitsOfProject(pid).find((x) => x.type)?.type || 0;
