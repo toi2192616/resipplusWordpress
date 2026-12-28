@@ -12,6 +12,7 @@ import { unitAlt, unitPhotoAlts } from './image-alt.mjs';
 import { VET, NEAREST, nearestShop, nearestCare } from './place-types.mjs';
 import { isResting } from './resting.mjs';
 import { saysNo } from './service-split.mjs';
+import { svcHref } from './svc-data.mjs';
 
 /**
  * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
@@ -184,6 +185,9 @@ export const svcFlag = (v) => /^(yes|có|co|はい|あり|有り|true|1|0|no)$/i
  *  phi quan ly toa nha, an sang, truyen hinh, gui xe, dong la...) o muc duoi "Chua gom trong gia". Muc khong co dong thi khong hien.
  *  9 toa doi chung giu mot muc, ten cu toi het ngay trong src/resting.mjs. */
 const SVC_EXTRA = new Set([3, 4, 5, 6, 9, 12]);
+/** Viec 78 (28/12/2026): ten dich vu quan ly cua Property Plus (ma 12), o cot nao cung vay, dan toi trang giai thich cung thu tieng (SERVICES n = 1).
+ *  Chi bang dich vu; hoi dap va JSON-LD khong doi. 9 toa doi chung khong co link toi het ngay trong src/resting.mjs. */
+const SVC_MANAGE = 12;
 /** pid: ma toa nha (trang can: toa cua can do). */
 export function servicesHtml(lang, { included: inc = [], excluded: exc = [], amenities: amen = [] }, pid = 0) {
   const t = tFor(lang);
@@ -194,7 +198,8 @@ export function servicesHtml(lang, { included: inc = [], excluded: exc = [], ame
   // Chu "Khong" chi bo o hai muc "chua gom" (viec 75): "Hoa chat giat la: Khong" ngay duoi "dat them duoc" bi doc nguoc. O cot "Da gom" thi giu: bo di
   // thanh ra noi la co (dong nhu vay da chuyen cot o src/service-split.mjs, tru phi quan ly va 9 toa doi chung).
   const val = (s, out) => (s.value && !svcFlag(s.value) && !(out && saysNo(s.value)) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
-  const list = (arr, ic, cls) => `<ul class="svcl ${cls}">${arr.map((s) => `<li>${ic}<span>${esc(s.name)}${val(s, cls === 'is-out')}</span></li>`).join('')}</ul>`;
+  const label = (s, cls) => (s.id === SVC_MANAGE && cls !== 'is-amen' && !isResting(pid) ? `<a class="svcl__a" href="${esc(svcHref(lang, 'service', 1))}">${esc(s.name)}</a>` : esc(s.name));
+  const list = (arr, ic, cls) => `<ul class="svcl ${cls}">${arr.map((s) => `<li>${ic}<span>${label(s, cls)}${val(s, cls === 'is-out')}</span></li>`).join('')}</ul>`;
   const isExtra = (s) => SVC_EXTRA.has(s.id) && !isResting(pid);
   const outs = [
     [t('Chưa gồm trong giá, đặt thêm được', 'Not included, available as extras', '賃料に含まれないもの<span class="keep">（別途お申し込みいただけます）</span>'), excluded.filter(isExtra)],

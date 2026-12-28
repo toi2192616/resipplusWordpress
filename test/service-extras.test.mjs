@@ -57,3 +57,21 @@ test('gia tri chi co nghia "khong": hai muc chua gom chi con ten dich vu; gia tr
   }
   for (const l of ['vi', 'ja']) assert.deepEqual(vals(servicesHtml(l, { included: [it(10, NO[l])] }, 760)), [NO[l]], l);
 });
+
+test('viec 78: ten dich vu quan ly (ma 12) la link toi trang dich vu cung thu tieng, o ca hai cot; khong them chu', (t) => {
+  const TO = { vi: '/vi/service/dich-vu-quan-ly-cua-property-plus-1', en: '/en/service/the-management-of-property-plus-1', ja: '/ja/service/the-management-of-property-plus-1' };
+  const links = (h) => [...h.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((m) => [m[1], m[2]]), it = [{ id: 12, name: 'Management', value: 'English', unit: '' }];
+  const clock = at(t, '2027-01-20');
+  for (const l of LANGS) {
+    for (const m of [{ included: it, excluded: rows(4) }, { included: rows(3), excluded: [...rows(4, 11), ...it] }]) {
+      const h = servicesHtml(l, m, 740), old = servicesHtml(l, m, 32);
+      assert.deepEqual(links(h), [[TO[l], 'Management']], l);
+      assert.match(h, /<\/a><span class="svcl__v">English<\/span>/); // gia tri nam ngoai link
+      assert.equal(links(old).length, 0, l);
+    }
+    assert.equal(links(servicesHtml(l, { included: rows(4), amenities: it }, 740)).length, 0, 'tien ich toa nha khong gan link');
+    for (const pid of RESTING) assert.equal(links(servicesHtml(l, { included: it }, pid)).length, 0, `${l} ${pid}`);
+  }
+  clock.mock.restore(); at(t, '2027-01-21');
+  for (const pid of RESTING) assert.equal(links(servicesHtml('vi', { excluded: it }, pid)).length, 1, pid);
+});

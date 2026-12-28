@@ -119,6 +119,10 @@
 .svcl.is-out svg { color: var(--ink-2); }
 .svcl.is-out li { color: var(--ink-2); }
 .svcl__v { display: block; font-size: var(--fs-xs); color: var(--ink-2); }
+/* Viec 78: ten dich vu quan ly la link nhu link trong bai. Vung bam phu ca dong gia tri ben duoi va nua khoang trong hai ben (dong cach nhau 10px) -> khong de dong canh. */
+.svcl li > span { position: relative; }
+.svcl li .svcl__a { color: var(--brass); }
+.svcl__a::after { content: ''; position: absolute; inset: -5px 0; }
 
 /* Quanh toa nha */
 .near__keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
