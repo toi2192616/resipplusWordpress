@@ -13,7 +13,7 @@ test('du 5 diem, dung thu tu, dung ten ba thu tieng, ghi ro duong chim bay', () 
   const en = keyPlacesHtml('en', A), vi = keyPlacesHtml('vi', A), ja = keyPlacesHtml('ja', A);
   assert.deepEqual(rows(en).map((r) => r[0]), ['Hoan Kiem Lake', 'The Japanese School of Hanoi', 'Embassy of Japan', 'Keangnam (My Dinh)', 'Noi Bai Airport']);
   assert.deepEqual(rows(vi).map((r) => r[0]), ['Hồ Hoàn Kiếm', 'Trường Nhật Bản Hà Nội', 'Đại sứ quán Nhật Bản', 'Keangnam (Mỹ Đình)', 'Sân bay Nội Bài']);
-  assert.deepEqual(rows(ja).map((r) => r[0]), ['ホアンキエム湖', 'ハノイ日本人学校', '在ベトナム日本国大使館', '京南（ミーディン）', 'ノイバイ国際空港']);
+  assert.deepEqual(rows(ja).map((r) => r[0]), ['ホアンキエム湖', 'ハノイ日本人学校', '在ベトナム日本国大使館', 'Keangnam（ミーディン）', 'ノイバイ国際空港']);
   assert.match(vi, /Đường chim bay tới các điểm chính/); assert.match(en, /Straight-line distance to key places/); assert.match(ja, /主要スポットまでの直線距離/);
   assert.doesNotMatch(en, /<(a|img|script|link)\b/); // khong link, khong tai them gi
 });

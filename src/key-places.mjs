@@ -10,7 +10,7 @@ const PLACES = [
   { lat: 21.0287, lng: 105.8523, name: ['Hồ Hoàn Kiếm', 'Hoan Kiem Lake', 'ホアンキエム湖'] },
   { lat: 21.0347655, lng: 105.7686238, name: ['Trường Nhật Bản Hà Nội', 'The Japanese School of Hanoi', 'ハノイ日本人学校'] },
   { lat: 21.032949, lng: 105.815079, name: ['Đại sứ quán Nhật Bản', 'Embassy of Japan', '在ベトナム日本国大使館'] },
-  { lat: 21.017324, lng: 105.784054, name: ['Keangnam (Mỹ Đình)', 'Keangnam (My Dinh)', '京南（ミーディン）'] },
+  { lat: 21.017324, lng: 105.784054, name: ['Keangnam (Mỹ Đình)', 'Keangnam (My Dinh)', 'Keangnam（ミーディン）'] },
   { lat: 21.218892, lng: 105.804459, name: ['Sân bay Nội Bài', 'Noi Bai Airport', 'ノイバイ国際空港'] },
 ];
 const HANOI = 1, MAX_KM = 40, SAME_KM = 0.1; // duoi 100 m: toa chinh la diem do (toa Keangnam) -> bo dong
