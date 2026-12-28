@@ -8,7 +8,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OWN = /^(apt-index|our-units|project-robots|img-size|sitemap-lastmod)/; // server tu ghi: khong chep
+const OWN = /^(apt-index|our-units|project-robots|img-size|sitemap-lastmod|indexnow)/; // server tu ghi: khong chep
 // fs.cpSync cua Node 22 lam sap tien trinh tren Windows khi duong dan co dau tieng Viet -> chep tay.
 const copy = (from, to) => {
   if (!fs.statSync(from).isDirectory()) { fs.writeFileSync(to, fs.readFileSync(from)); return; }

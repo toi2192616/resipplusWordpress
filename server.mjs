@@ -9,6 +9,7 @@ import { splitLang, ROOT as LIST_ROOT, ABOUT, CONTACT, OURS } from './src/i18n.m
 import { getRedirectMap, redirectKey, redirectsUnknown } from './src/api.mjs';
 import { MERGED, requestTarget, dropOldListQuery } from './src/redirects.mjs';
 import { ORIGIN, SITE_NOINDEX } from './src/seo.mjs';
+import { startIndexNow, indexNowStats, keyPath, keyText } from './src/indexnow.mjs';
 import { staticEntry, compressed } from './src/assets.mjs';
 import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
 import crypto from 'node:crypto';
@@ -173,6 +174,14 @@ function canonicalPath(p) {
   return null;
 }
 
+// URL cu da chuyen huong (bang 301 + trang da gop) -> ghi thang URL dich trong sitemap (giong theme WP).
+// 23/12/2026: di het chuoi (Admin co dong A -> B va B -> C) - truoc chi 1 buoc nen B, cung la URL chuyen huong, co the lot vao sitemap.
+// 24/12/2026: tai bang MOT lan cho ca tep - Admin treo ma chua co bang thi moi dia chi deu cho Admin, tep 2.000 dong khong bao gio xong.
+async function sitemapXml(pathname) {
+  const table = getRedirectMap().catch(() => null);
+  return (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf: (p) => requestTarget(p, () => table) });
+}
+
 const server = http.createServer(async (req, res) => {
   const t0 = Date.now();
   let url = null;
@@ -213,6 +222,7 @@ const server = http.createServer(async (req, res) => {
       // 23/12: api = Admin co tra loi khong (src/api-health.mjs): ok / slow / down + lan tra loi, lan loi gan nhat. Theo luot goi that, khong goi rieng.
       // 23/12: diskCopies = ban luu tren dia (src/disk-copy.mjs); used > 0 = tu luc khoi dong da phai dung vi Admin loi.
       // 25/12: early = luot tra ban luu ngay, hoi Admin o nen (src/api-early.mjs).
+      // 28/12: indexNow = tu bao Bing (src/indexnow.mjs): bat / tat (ly do), so dia chi da gui hom nay, ma tra loi gan nhat.
       // 23/12: provinceTitle.default = ngon ngu ma Admin KHONG tra ban ghi trang tinh; fallback = trong so do, trang dang hien ban du phong di theo goi web
       //        (trang dep nhung Admin van hong); unseen = chua ai mo tu luc khoi dong.
       let built = ix ? ix.built : 0;
@@ -221,7 +231,7 @@ const server = http.createServer(async (req, res) => {
       const body = {
         ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
         indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
-        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), early: (await import('./src/api-early.mjs')).earlyStats(), photoText: (await import('./src/photo-text.mjs')).photoTextStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), early: (await import('./src/api-early.mjs')).earlyStats(), photoText: (await import('./src/photo-text.mjs')).photoTextStats(), indexNow: indexNowStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
       };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
@@ -229,13 +239,11 @@ const server = http.createServer(async (req, res) => {
     // Tai lieu cho AI (src/ai-discovery.mjs, giong inc/ai-discovery.php cua theme WP Resi): luon di theo code -> moi ban dong goi deu co.
     if (pathname === '/llms.txt') return send(req, res, 200, (await import('./src/ai-discovery.mjs')).llmsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     if (pathname === '/.well-known/ard.json' || pathname === '/.well-known/ai-catalog.json') return send(req, res, 200, (await import('./src/ai-discovery.mjs')).ardManifest(), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
+    // Tep xac nhan cua IndexNow (src/indexnow.mjs): "/{ma}.txt", chi co khi web.config dat PP_INDEXNOW_KEY.
+    if (keyPath() && pathname === keyPath()) return send(req, res, 200, keyText(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     if (pathname === '/robots.txt') return send(req, res, 200, robotsTxt(), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     if (/^\/(sitemap\.xml|sitemaps\/sitemap_(products|posts|pages|quan|type|villa|units_(vi|en|ja))\.xml)$/.test(pathname)) {
-      // URL cu da chuyen huong (bang 301 + trang da gop) -> ghi thang URL dich trong sitemap (giong theme WP).
-      // 23/12/2026: di het chuoi (Admin co dong A -> B va B -> C) - truoc chi 1 buoc nen B, cung la URL chuyen huong, co the lot vao sitemap.
-      // 24/12/2026: tai bang MOT lan cho ca tep - Admin treo ma chua co bang thi moi dia chi deu cho Admin, tep 2.000 dong khong bao gio xong.
-      const table = getRedirectMap().catch(() => null);
-      const xml = await (await import('./src/sitemap.mjs')).sitemapFor(pathname, { redirectOf: (p) => requestTarget(p, () => table) });
+      const xml = await sitemapXml(pathname);
       if (xml) return send(req, res, 200, xml, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       return send(req, res, 503, 'Sitemap temporarily unavailable', { 'Content-Type': 'text/plain', 'Retry-After': '300' });
     }
@@ -330,7 +338,7 @@ const server = http.createServer(async (req, res) => {
     const lang = /^\/vi(\/|$)/.test(p) ? 'vi' : /^\/ja(\/|$)/.test(p) ? 'ja' : 'en';
     send(req, res, 500, errorPage(lang, id), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
   } finally {
-    if (process.env.PP_LOG) console.log(req.method, req.url, Date.now() - t0 + 'ms');
+    if (process.env.PP_LOG) console.log(req.method, keyText() ? req.url.replaceAll(keyText(), '{ma}') : req.url, Date.now() - t0 + 'ms');
   }
 });
 
@@ -379,4 +387,6 @@ server.listen(...(IIS_PORT ? [PORT, '127.0.0.1'] : [PORT]), () => {
   import('./src/photo-text.mjs').then((m) => m.photoTextStats()).catch(() => {});
   // Ty gia USD/VND (gia VND quy doi tham khao): sang thang moi tu lay so ngay 1 cua Vietcombank, khong chan phuc vu (src/fx.mjs).
   import('./src/fx.mjs').then((m) => m.startFx()).catch(() => {});
+  // Tu bao Bing khi trang them / sua / go (viec 67). Mac dinh tat; dieu kien bat: src/indexnow.mjs.
+  try { startIndexNow({ sitemap: sitemapXml, base: `http://127.0.0.1:${PORT}`, origin: ORIGIN, noindex: SITE_NOINDEX }); } catch (e) { console.warn('[indexnow]', e.message); }
 });

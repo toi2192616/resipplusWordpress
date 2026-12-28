@@ -22,6 +22,9 @@ runtime/
 data/project-robots.json
 # Ngay moi nhat trong tung sitemap con (src/sitemap.mjs), server tu ghi khi tra sitemap
 data/sitemap-lastmod.json
+# So dia chi + lastmod lan truoc va cac trang cho bao Bing (src/indexnow.mjs), server tu ghi
+data/indexnow.json
+data/indexnow.json.tmp
 # Kich thuoc anh Admin trong bai (src/img-size.mjs), server tu do va ghi
 data/img-size.json
 # Ty gia USD/VND server tu lay moi thang (src/fx.mjs); so mac dinh nam o data/fx-usd-vnd.json (co commit)
