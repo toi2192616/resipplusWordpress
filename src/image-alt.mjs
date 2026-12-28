@@ -79,6 +79,8 @@ function alts(lang, list, make, texts) {
 }
 /** Khung anh trang toa. b: { name, district }. */
 export const buildingAlts = (lang, b, list, texts) => alts(lang, list, (p) => { const k = kindOf(p); return [buildingAlt(lang, b, k), !!k]; }, texts);
+/** Khung anh trang toa chua co anh rieng (viec 71): moi can mot anh -> noi ve can do (loai phong, dien tich, tang), khong goi la anh toa nha. sizeOf(u): dien tich da viet theo ngon ngu. */
+export const unitPhotoAlts = (lang, units, sizeOf) => alts(lang, units, (u) => [unitAlt(lang, u, null, { m2: sizeOf(u), floor: u.floor }), true]);
 /** Khung anh trang can. u: { beds, area, project, district }. */
 export const unitAlts = (lang, u, list, texts) => alts(lang, list, (p) => {
   const k = /-[0-9a-f]{6}-([a-z-]+)-id\d/i.exec(fileOf(p))?.[1].toLowerCase() || '';

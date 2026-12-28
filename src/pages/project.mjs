@@ -9,7 +9,7 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldModified, crumbsHtml, abs
 import { projectModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, unavailableBody } from '../page-parts.mjs';
-import { gallery, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine, mobileBar } from '../detail-parts.mjs';
+import { gallery, unitPhotos, factList, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine, mobileBar } from '../detail-parts.mjs';
 import { stripHtml } from '../util.mjs';
 import { structureArticle } from '../html-clean.mjs';
 import { fixLinks } from '../link-fix.mjs';
@@ -20,6 +20,7 @@ import { consultants } from '../concierge.mjs';
 import { vndHtml, fxNote } from '../fx.mjs';
 import { bedRows, priceTableHtml, rentId, PAGE_IDS, rentOffersLd } from '../price-table.mjs';
 import { index } from '../apt-index.mjs';
+import { isResting } from '../resting.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -120,7 +121,8 @@ export default async function project({ lang, params, rawPath, url }) {
     `Bạn đang xem các căn do Property Plus vận hành tại ${m.name}: giá thuê đã gồm dịch vụ buồng phòng, internet, truyền hình và hotline 24/7.`,
     `You are viewing our residences at ${m.name}: run by Property Plus, with housekeeping, internet, TV and a 24/7 hotline included in the rent.`,
     `${m.name}の自社運営物件を表示しております。プロパティプラスが運営し、清掃・インターネット・テレビ・24時間ホットラインが賃料に含まれております。`))}</span></p>` : '';
-  const body = `${gallery(lang, m.photos, m.video, m.videoMobile)}
+  const photos = m.photos.length || isResting(m.id) ? m.photos : unitPhotos(lang, m.units); // toa chua co anh rieng -> anh cac can dang trong (viec 71)
+  const body = `${gallery(lang, photos, m.video, m.videoMobile)}
 <div class="paper dpage">
   <div class="wrap dpage__in">
     <div class="dmain">

@@ -8,7 +8,7 @@ import { viSlugOf, districtCore } from './apt-index.mjs';
 import { getFooter } from './api.mjs';
 import { teamHtml } from './concierge.mjs';
 import { vndHtml } from './fx.mjs';
-import { unitAlt } from './image-alt.mjs';
+import { unitAlt, unitPhotoAlts } from './image-alt.mjs';
 import { VET, NEAREST, nearestShop, nearestCare } from './place-types.mjs';
 import { isResting } from './resting.mjs';
 
@@ -75,6 +75,14 @@ export async function contactPhone(lang) {
   const want = lang === 'ja' ? /japan|nhật|日本/i : lang === 'vi' ? /việt|viet/i : /english|anh|英/i;
   const p = list.find((x) => want.test(x.label)) || list[0];
   return p ? { label: p.label, num: p.num, tel: '+84' + p.num.replace(/\D/g, '').replace(/^0/, '') } : { label: '', num: '085 666 2566', tel: '+84856662566' };
+}
+
+/** Toa chua co anh rieng (viec 71, 28/12/2026): lay anh dai dien cua cac can dang hien tren trang, moi can mot anh, bo anh trung dia chi. Cung dang voi m.photos. */
+export function unitPhotos(lang, units, max = 8) {
+  const seen = new Set();
+  const list = units.filter((u) => u.photo && !seen.has(u.photo) && seen.add(u.photo)).slice(0, max);
+  const texts = unitPhotoAlts(lang, list, (u) => (u.area ? num(u.area, lang) : ''));
+  return list.map((u, i) => ({ big: u.photo, small: u.photoSmall || u.photo, alt: texts[i], caption: texts[i] }));
 }
 
 /**
