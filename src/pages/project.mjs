@@ -21,6 +21,7 @@ import { vndHtml, fxNote } from '../fx.mjs';
 import { bedRows, priceTableHtml, rentId, PAGE_IDS, rentOffersLd } from '../price-table.mjs';
 import { index } from '../apt-index.mjs';
 import { isResting } from '../resting.mjs';
+import { nearbyBuildingsHtml } from '../nearby-buildings.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -141,6 +142,7 @@ export default async function project({ lang, params, rawPath, url }) {
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
       ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
       ${art.html ? `<section class="dsec" aria-labelledby="s-art"><h2 id="s-art" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2>${art.toc}<div class="prose clamp" data-clamp>${art.html}</div></section>` : ''}
+      ${ours ? '' : nearbyBuildingsHtml(lang, m)}
       ${rel}
       ${faq}
       ${viewingBlock(lang, { subject: m.name, source: m.canonical, consultants: [] })}

@@ -177,6 +177,9 @@
     });
   }
 
+  /* ---------------- Toa nha gan day: anh hong -> con o nen tron */
+  document.querySelectorAll('.nearb__ph img').forEach(function (im) { im.addEventListener('error', function () { im.remove(); }); });
+
   /* ---------------- Thu gon bai viet dai */
   document.querySelectorAll('[data-clamp]').forEach(function (box) {
     if (box.scrollHeight < 560) return;
