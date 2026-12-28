@@ -198,7 +198,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
   noteIndexOff(id, rule.off);
   return {
-    status: 200, canonical, alts, id, name, address, lat, lng,
+    status: 200, canonical, alts, id, name, address, lat, lng, provinceId: Number(pd.provinceId) || 0,
     district: dname, dslug: u0?.dslug || enSlugOf(district),
     facts: {
       areas: trimValue(pd.areas), beds: bedsList(pd.beedRoom, lang) || trimValue(pd.beedRoom), power: trimValue(pd.powerBackup), water: trimValue(pd.hotWater),

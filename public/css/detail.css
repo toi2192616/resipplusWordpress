@@ -154,6 +154,18 @@
 .near__leg li { display: inline-flex; align-items: center; }
 .near__dot { display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; box-shadow: 0 0 0 1px rgba(13, 28, 39, .25); }
 .near__dot--me { width: 14px; height: 10px; border-radius: 3px; background: var(--lantern); box-shadow: 0 0 0 1px #0D1C27; }
+/* Bang khoang cach toi 5 diem chinh (viec 76): may tinh mot hang nhieu o, dien thoai moi diem mot dong */
+.near + .far { margin-top: 26px; }
+.far__l { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-block: 1px solid var(--line); }
+.far__l div { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 12px 12px 12px 0; }
+.far__l div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+.far__l dt { font-size: var(--fs-xs); line-height: 1.4; color: var(--ink-2); }
+.far__l dd { margin: 0; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) {
+  .far__l { grid-auto-flow: row; border-bottom: 0; }
+  .far__l div, .far__l div + div { flex-direction: row; align-items: baseline; gap: 16px; padding: 9px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  .far__l dt { font-size: .9375rem; color: var(--ink); }
+}
 /* Toa nha gan day (viec 70A): the giong khoi can gan dia diem; ca the bam duoc, chu cua link chi la ten toa */
 .nearb__l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .nearb__l li { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--white); transition: border-color .2s var(--ease); }

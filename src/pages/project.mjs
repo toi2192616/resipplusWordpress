@@ -22,6 +22,7 @@ import { bedRows, priceTableHtml, rentId, PAGE_IDS, rentOffersLd } from '../pric
 import { index } from '../apt-index.mjs';
 import { isResting } from '../resting.mjs';
 import { nearbyBuildingsHtml } from '../nearby-buildings.mjs';
+import { keyPlacesHtml } from '../key-places.mjs';
 
 const safeDecode = (s) => { try { return decodeURI(s); } catch { return s; } };
 
@@ -99,7 +100,7 @@ export default async function project({ lang, params, rawPath, url }) {
   const SHOW_PRICE_INFO = false;
   const priceInfo = SHOW_PRICE_INFO && f.priceInfo ? `<details class="pinfo"><summary>${t('Bảng giá tham khảo của tòa nhà', 'Building price notes', '建物の賃料の目安')}</summary><p>${esc(f.priceInfo).replace(/\n/g, '<br>')}</p></details>` : '';
   const svc = servicesHtml(lang, m, m.id);
-  const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
+  const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name }), far = keyPlacesHtml(lang, m); // far: bang 5 diem, co ca khi toa chua co dia diem quanh (viec 76)
   // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3, reserve: PAGE_IDS }) : { html: '', toc: '' };
   art.html = await fixLinks(art.html, lang); // src/link-fix.mjs
@@ -144,7 +145,7 @@ export default async function project({ lang, params, rawPath, url }) {
       <section class="dsec" id="homes" aria-labelledby="s-homes"><h2 id="s-homes" class="dsec__h">${ours ? t('Căn của Property Plus', 'Property Plus homes', 'プロパティプラスの物件') : t('Căn đang trống', 'Available homes', '空室一覧')}</h2>${homes}${ptab ? '' : fxLine}</section>
       ${facts || priceInfo ? `<section class="dsec" aria-labelledby="s-bld"><h2 id="s-bld" class="dsec__h">${t('Tòa nhà', 'The building', '建物の概要')}</h2>${facts}${priceInfo}</section>` : ''}
       ${svc ? `<section class="dsec" aria-labelledby="s-svc"><h2 id="s-svc" class="dsec__h">${t('Dịch vụ và tiện ích', 'Services and facilities', 'サービスと設備')}</h2>${svc}</section>` : ''}
-      ${near ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}</section>` : ''}
+      ${near || far ? `<section class="dsec" aria-labelledby="s-near"><h2 id="s-near" class="dsec__h">${t('Quanh tòa nhà', 'Around the building', '周辺環境')}</h2>${near}${far}</section>` : ''}
       ${art.html ? `<section class="dsec" aria-labelledby="s-art"><h2 id="s-art" class="dsec__h">${esc(t(`Về ${m.name}`, `About ${m.name}`, `${m.name}について`))}</h2>${art.toc}<div class="prose clamp" data-clamp>${art.html}</div></section>` : ''}
       ${ours ? '' : nearbyBuildingsHtml(lang, m)}
       ${rel}
