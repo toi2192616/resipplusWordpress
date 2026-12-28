@@ -10,6 +10,7 @@ import { teamHtml } from './concierge.mjs';
 import { vndHtml } from './fx.mjs';
 import { unitAlt } from './image-alt.mjs';
 import { VET, NEAREST, nearestShop, nearestCare } from './place-types.mjs';
+import { isResting } from './resting.mjs';
 
 /**
  * Van ban tieng Viet hien nham tren trang EN/JA (Admin chua dich, API tra ban VI) -> an CA MUC chua no.
@@ -171,7 +172,12 @@ export function serviceItems(lang, arr) {
 }
 /** Gia tri chi la co/khong (khong dang hien canh ten dich vu). */
 export const svcFlag = (v) => /^(yes|có|co|はい|あり|有り|true|1|0|no)$/i.test(String(v || '').trim());
-export function servicesHtml(lang, { included: inc = [], excluded: exc = [], amenities: amen = [] }) {
+/** Viec 66 (Loi duyet 28/12/2026): dich vu khach dat them duoc, theo ma dich vu cua Admin: 3 internet, 4 don phong, 5 giat la, 6 hoa chat giat, 9 nuoc uong,
+ *  12 dich vu quan ly cua Property Plus. Muc "Chua gom trong gia" chi mang ten moi khi MOI dong dang hien deu thuoc nhom nay; con dong khac (dien nuoc,
+ *  phi quan ly toa nha, an sang, truyen hinh, gym...) thi giu ten cu. 9 toa doi chung giu ten cu toi het ngay trong src/resting.mjs. */
+const SVC_EXTRA = new Set([3, 4, 5, 6, 9, 12]);
+/** pid: ma toa nha (trang can: toa cua can do). */
+export function servicesHtml(lang, { included: inc = [], excluded: exc = [], amenities: amen = [] }, pid = 0) {
   const t = tFor(lang);
   const fix = (arr) => serviceItems(lang, arr);
   const included = fix(inc), excluded = fix(exc), amenities = fix(amen);
@@ -179,11 +185,14 @@ export function servicesHtml(lang, { included: inc = [], excluded: exc = [], ame
   if ([...inc, ...exc].some(flexPower)) excluded.push({ name: t('Điện nước', 'Electricity and water', '電気・水道'), value: t('Linh hoạt, tùy mức giá thuê bạn chọn', 'Flexible, depending on the rent you choose', 'お選びいただく家賃の内容により異なります') });
   const val = (s) => (s.value && !svcFlag(s.value) ? `<span class="svcl__v">${esc(s.value)}</span>` : '');
   const list = (arr, ic, cls) => `<ul class="svcl ${cls}">${arr.map((s) => `<li>${ic}<span>${esc(s.name)}${val(s)}</span></li>`).join('')}</ul>`;
+  const outName = excluded.every((s) => SVC_EXTRA.has(s.id)) && !isResting(pid)
+    ? t('Chưa gồm trong giá, đặt thêm được', 'Not included, available as extras', '賃料に含まれないもの<span class="keep">（別途お申し込みいただけます）</span>')
+    : t('Chưa gồm trong giá', 'Not included', '賃料に含まれないもの');
   let out = '';
   if (included.length || excluded.length) {
     out += `<div class="svcg">
       ${included.length ? `<div><h3 class="dsec__h3">${t('Đã gồm trong giá thuê', 'Included in the rent', '賃料に含まれるもの')}</h3>${list(included, icon.check, 'is-in')}</div>` : ''}
-      ${excluded.length ? `<div><h3 class="dsec__h3">${t('Chưa gồm trong giá', 'Not included', '賃料に含まれないもの')}</h3>${list(excluded, icon.minus, 'is-out')}</div>` : ''}
+      ${excluded.length ? `<div><h3 class="dsec__h3">${outName}</h3>${list(excluded, icon.minus, 'is-out')}</div>` : ''}
     </div>`;
   }
   if (amenities.length) out += `<h3 class="dsec__h3">${t('Tiện ích tòa nhà', 'Building facilities', '建物の設備')}</h3>${list(amenities, icon.check, 'is-amen')}`;

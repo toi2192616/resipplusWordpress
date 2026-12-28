@@ -52,7 +52,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
     [t('Diện tích', 'Floor area', '面積'), m.area ? `${num(m.area, lang)} m²` : ''],
     [t('Mã căn', 'Reference', '物件ID'), `<span class="num">${m.id}</span>`],
   ]);
-  const svc = servicesHtml(lang, m);
+  const svc = servicesHtml(lang, m, m.pid);
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   // Mo ta toa nha: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const about = m.about && !wrongLang(lang, m.about) ? structureArticle(m.about, { lang, base: 3, reserve: ['homes', 'viewing'] }) : { html: '', toc: '' };

@@ -96,7 +96,7 @@ export default async function project({ lang, params, rawPath, url }) {
   // Bat lai: SHOW_PRICE_INFO = true.
   const SHOW_PRICE_INFO = false;
   const priceInfo = SHOW_PRICE_INFO && f.priceInfo ? `<details class="pinfo"><summary>${t('Bảng giá tham khảo của tòa nhà', 'Building price notes', '建物の賃料の目安')}</summary><p>${esc(f.priceInfo).replace(/\n/g, '<br>')}</p></details>` : '';
-  const svc = servicesHtml(lang, m);
+  const svc = servicesHtml(lang, m, m.id);
   const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name });
   // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3, reserve: PAGE_IDS }) : { html: '', toc: '' };

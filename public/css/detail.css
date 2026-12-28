@@ -86,6 +86,7 @@
 .dsec__h { font: 400 var(--fs-h2)/1.25 var(--f-display); margin-bottom: 22px; }
 .dsec__h3 { font: 600 1rem/1.4 var(--f-ui); margin: 26px 0 12px; }
 .dsec__h3:first-child { margin-top: 0; }
+.dsec__h3:has(.keep) { text-wrap: wrap; } .dsec__h3 .keep { display: inline-block; } /* ten muc Nhat dai: xuong dong ngay truoc dau ngoac (viec 66) */
 .dsec__more { margin-top: 18px; }
 .lang-ja .dhead__h1, .lang-ja .dsec__h { font-family: var(--f-ja); font-weight: 600; }
 

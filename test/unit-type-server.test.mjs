@@ -20,7 +20,7 @@ let site, calls = [];
 before(async () => {
   site = await testSite((q, s) => {
     const u = new URL(q.url, 'http://x'), id = Number(u.searchParams.get('id')), pid = Math.floor(id / 100); let result = {}; calls.push(u.pathname);
-    const base = (p) => ({ projectId: p, projectName: `Toa ${p}`, districtName: 'Quận Tây Hồ', districtNameEn: 'Tay Ho District', provinceName: 'Hanoi', lat: (AT[p] || [21.04])[0], lng: (AT[p] || [0, 105.89])[1] });
+    const base = (p) => ({ projectId: p, projectName: `Toa ${p}`, districtName: 'Quận Tây Hồ', districtNameEn: 'Tay Ho District', provinceName: 'Hanoi', lat: (AT[p] || [21.04])[0], lng: (AT[p] || [0, 105.89])[1], serviceNotIncludedList: [{ serviceId: 4, serviceName: 'Housekeeping', value: '3 times/week' }] });
     if (/GetLogUrlSite/.test(u.pathname)) result = [];
     else if (/_GetDetail/.test(u.pathname)) result = { apartmentDetail: { ...base(pid), apartmentId: id, apartmentType: 1, status: 1, webStatus: 1, price: 900, bedRoomQty: 2, bathRoomQty: 1, area: 80, floorNo: '3', photoList: [{ url: '/a.webp' }] } };
     else if (/Project\/Detail/.test(u.pathname)) result = { projectDetail: { ...base(id), projectResiType: 1 }, dataSelected: {} };
@@ -70,6 +70,14 @@ test('mo trang can khong goi them API nao', async () => {
   calls = []; await open('en', 2101);
   assert.deepEqual(calls.filter((x) => /_GetApartments|_GetApartmentInputDto/.test(x)), []);
   assert.equal(calls.filter((x) => /_GetDetail/.test(x)).length, 1);
+});
+
+test('trang can va trang toa truyen dung ma toa cho muc dich vu (viec 66): toa doi chung giu ten cu', async () => {
+  const head = (b) => [...b.matchAll(/<h3 class="dsec__h3">(Not included[^<]*)<\/h3>/g)].map((x) => x[1]), towers = Date.now() < Date.parse('2027-01-21T00:00:00+07:00') ? 'Not included' : 'Not included, available as extras';
+  for (const [pid, want] of [[21, 'Not included, available as extras'], [RESTING, towers]]) {
+    assert.deepEqual(head((await open('en', pid * 100)).main), [want], `can cua toa ${pid}`);
+    assert.deepEqual(head(await get(`/en/rental-apartment/ha-noi/tay-ho-district/toa-${pid}?pp=1`)), [want], `toa ${pid}`);
+  }
 });
 
 // De cuoi tep: bai nay nhay dong ho cua web toi 21/01/2027
