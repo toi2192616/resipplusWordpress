@@ -7,6 +7,7 @@ import { unitById, unitsOfProject, unitType, aptPath, projectPath, districtName,
 import { noteProjectRobots, noteIndexOff, projectNoindex } from './project-robots.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
 import { isResting, h1OnHold } from './resting.mjs';
+import { noteBuilding } from './new-buildings.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
@@ -150,7 +151,7 @@ export function warmProjectRobots(list) {
         const pd = d?.projectDetail;
         if (!pd?.projectId || Number(pd.projectResiType) === 3) { noteProjectRobots(x.lang, x.pid, true); noteIndexOff(x.pid, false); continue; } // khong co trang: khoi hoi lai o Index moi lan
         const r = projectRobotsRule(pd, d.dataSelected || {}, unitsOfProject(x.pid).length);
-        noteProjectRobots(x.lang, x.pid, r.shell || r.adminNoindex); noteIndexOff(x.pid, r.off);
+        noteProjectRobots(x.lang, x.pid, r.shell || r.adminNoindex); noteIndexOff(x.pid, r.off); noteBuilding(x.pid, pd);
       } catch (e) { console.warn('[project-robots] warm', x.lang, x.pid, e.message); }
     }
   };
@@ -198,6 +199,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
   const texts = photoTexts(lang, id, pd.photoList);
   if (indexReady) noteProjectRobots(lang, id, shell || adminNoindex); // cho sitemap_products (src/sitemap.mjs)
   noteIndexOff(id, rule.off);
+  noteBuilding(Number(id), pd); // khoi "Newest buildings" cua /en/buildings (viec 81)
   return {
     status: 200, canonical, alts, id, name, address, lat, lng, provinceId: Number(pd.provinceId) || 0,
     district: dname, dslug: u0?.dslug || enSlugOf(district),

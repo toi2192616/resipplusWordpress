@@ -11,6 +11,7 @@ import { index, districtName, projectPath } from '../apt-index.mjs';
 import { icon, num } from '../page-parts.mjs';
 import { latinName } from '../seo-auto.mjs';
 import { postsReady, postById } from '../post-list.mjs';
+import { newestHtml } from '../new-buildings.mjs';
 import { searchBox, cleanQuery, lookup, rowHtml, areaHtml, noneHtml, matchText } from '../search.mjs';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'building-directory.json');
@@ -29,7 +30,8 @@ function groups(lang) {
     for (const x of s.items) {
       if (!x.dslug) continue;
       let b = by.get(x.pid);
-      if (!b) by.set(x.pid, (b = { name: latinName(x.project, lang), dslug: x.dslug, dname: x.dname, n: 0, min: 0, path: projectPath(x, lang) }));
+      if (!b) by.set(x.pid, (b = { pid: x.pid, unit: x, name: latinName(x.project, lang), dslug: x.dslug, dname: x.dname, n: 0, min: 0, path: projectPath(x, lang) }));
+      if (!b.unit.photo && x.photo) b.unit = x;
       b.n++; if (x.price && (!b.min || x.price < b.min)) b.min = x.price;
     }
     const d = new Map();
@@ -100,6 +102,7 @@ export default async function buildings({ lang, query = {} }) {
       <p class="phead__lead">${esc(t(`${num(total, lang)} tòa nhà đang có căn trống, xếp theo quận. Bấm vào tên tòa nhà để xem giá và các căn.`, `${num(total, lang)} buildings with homes available now, by district. Choose one to see its rents and every free apartment.`, `空室のある${num(total, lang)}棟を区ごとにご紹介しております。建物名を選ぶと、賃料と空室をご覧いただけます。`))}</p>
       ${q ? '' : newLine(lang)}
     </header>
+    ${!q && index() ? newestHtml(lang, gs) : ''}
     <div class="bdir__tools">
       ${'' /* 24/12/2026 (viec 36): o loc theo ten (pages.js data-bdir-q) thay bang o tim ten hoac dia chi dung chung (src/search.mjs). */}
       <form action="${esc(p.buildings)}" method="get">${searchBox(lang, { cls: 'bdir__q' })}</form>

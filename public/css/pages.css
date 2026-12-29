@@ -202,6 +202,32 @@ a.cinfo__row:hover .cinfo__v { text-decoration: underline; text-decoration-thick
 .fav__empty { display: grid; justify-items: start; gap: 18px; padding: 32px; border: 1px dashed #B4C1CC; border-radius: var(--r-lg); background: var(--white); color: var(--ink-2); max-width: 620px; }
 .fav__send { padding-top: 8px; max-width: 620px; }
 
+/* ---------- Khoi toa moi nhat tren trang danh sach toa nha (viec 81, src/new-buildings.mjs). May tinh 5 toa, man hep 3 toa */
+.newb { margin-bottom: clamp(32px, 4vw, 44px); }
+.newb__h { font: 400 1.5rem/1.3 var(--f-display); color: var(--ink); }
+.newb__s { margin-top: 4px; font-size: var(--fs-small); color: var(--ink-2); }
+.newb__l { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; margin-top: 18px; }
+.paper .newb__l a { display: grid; gap: 12px; align-content: start; color: var(--ink); text-decoration: none; }
+.newb__ph { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--paper-2); }
+.newb__ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.newb__l a:hover img { transform: scale(1.03); }
+.newb__b { display: grid; gap: 2px; min-width: 0; }
+.newb__n { font-weight: 600; line-height: 1.35; }
+.newb__l a:hover .newb__n { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.newb__m, .newb__c { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+.newb__p { margin-top: 4px; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.newb__p b { font-size: 1.0625rem; font-weight: 600; }
+.newb__p small { font-size: var(--fs-xs); color: var(--ink-2); }
+@media (max-width: 1000px) {
+  .newb__l { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .newb__l li:nth-child(n+4) { display: none; } /* anh tai cham nen toa an khong tai anh */
+}
+@media (max-width: 700px) {
+  .newb__l { display: block; margin-top: 8px; }
+  .newb__l li + li { border-top: 1px solid var(--line); }
+  .paper .newb__l a { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 0; }
+}
+
 /* ---------- Danh sach toa nha */
 .bdir__tools { display: grid; gap: 18px; margin-bottom: 12px; }
 .bdir__q { max-width: 420px; }

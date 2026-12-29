@@ -107,6 +107,7 @@
   }
 
   /* ---------- Loc ten toa nha */
+  document.querySelectorAll('.newb__ph img').forEach(function (im) { im.addEventListener('error', function () { im.remove(); }); }); // anh hong: con o nen tron
   var q = document.querySelector('[data-bdir-q]');
   if (q) {
     var none = document.querySelector('[data-bdir-none]');
