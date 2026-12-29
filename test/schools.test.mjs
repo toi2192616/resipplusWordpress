@@ -1,4 +1,4 @@
-// Viec 54 (27/12/2026): khoi "Quanh toa nha" khong goi shop nho (loai 5) la truong hoc; nhom Truong hoc lay tu data/schools.json, toi da 4 truong trong 5 km.
+// Viec 54 (27/12/2026): khoi "Quanh toa nha" khong goi shop nho (loai 5) la truong hoc; nhom Truong hoc lay tu data/schools.json, toi da 4 truong trong 5 km (viec 80: khoi chi hien 3, test/near-places.test.mjs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -100,7 +100,7 @@ test('khoi Quanh toa nha: nhom, mau, chu giai; truong xa ghi km va khong keo ban
     const html = nearbyHtml(l, nearby(withSchools(ADMIN, ME.lat, ME.lng, l, far), ME.lat, ME.lng, l), { ...ME, name: 'Toa' });
     const group = (label) => new RegExp(`<h3><span class="near__dot near__dot--(\\w+)"></span>${label}</h3><ul>(.*?)</ul>`).exec(html);
     const g = group(WORD[i]); assert.equal(g[1], 'edu'); assert.ok(!g[2].includes('Piano')); assert.match(g[2], /4(,0|\.0)? km/); assert.match(g[2], /4 phút đi bộ|4 min walk|徒歩4分|5 phút đi bộ|5 min walk|徒歩5分/);
-    assert.equal(group(FACILITY[5][i])[1], 'svc'); assert.equal(group(FACILITY[10][i])[1], 'svc'); assert.ok(html.includes(['Dịch vụ khác', 'Other services', 'その他のサービス'][i]));
+    assert.equal(group(FACILITY[5][i])[1], 'svc'); assert.equal(group(FACILITY[10][i])[1], 'svc'); assert.ok(html.includes(['Tóc, móng', 'Hair & nails', 'ヘア・ネイル'][i].replace('&', '&amp;')));
     const near = JSON.parse(/id="near-data">(.*?)<\/script>/.exec(html)[1]).near; assert.deepEqual(near.filter((x) => x.far).map((x) => x.n), [far[0].name[i]]);
     const none = nearbyHtml(l, nearby(withSchools(ADMIN, ME.lat, ME.lng, l, []), ME.lat, ME.lng, l), { ...ME, name: 'Toa' }); assert.ok(!none.includes('dot--edu'));
   }
@@ -129,8 +129,8 @@ test('trang toa va trang can: nhom Truong hoc la truong that, khong goi API dia 
     let r = await site.get(p); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname);
     assert.equal(r.status, 200, `${p} ${r.h.get('location')}`);
     const g = new RegExp(`near__dot--edu"></span>${WORD[i]}</h3><ul>(.*?)</ul>`).exec(r.body);
-    assert.ok(g, p); assert.equal(g[1].match(/<li>/g).length, 4); assert.ok(!g[1].includes('Piano')); assert.match(g[1], /Singapore|シンガポール/);
-    assert.ok(r.body.includes(`</span>${FACILITY[5][i]}</h3>`), p);
+    assert.ok(g, p); assert.equal(g[1].match(/<li>/g).length, 3); assert.ok(!g[1].includes('Piano')); assert.match(g[1], /Singapore|シンガポール/);
+    assert.ok(r.body.includes(`</span>${FACILITY[10][i]}</h3>`) && !r.body.includes(`</span>${FACILITY[5][i]}</h3>`), p); // shop nho khong con hien (viec 80)
   }
   assert.deepEqual(asked, []);
 });

@@ -3,7 +3,7 @@
 window.PPMap = (function () {
   'use strict';
   var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
-  var ATTR = 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors';
+  var ATTR = 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>'; // ghi nguon ca nen ban do lan dia diem quanh toa lay tu OSM (viec 80)
   var lang = document.body.getAttribute('data-lang') || 'en';
   var T = function (vi, en, ja) { return lang === 'vi' ? vi : lang === 'ja' ? ja : en; };
 

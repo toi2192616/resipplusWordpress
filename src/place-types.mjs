@@ -11,9 +11,9 @@ export const PLACE_TYPES = {
   50: ['Khu vực nổi tiếng', 'Popular area', '人気エリア'], 51: ['Khu vực gợi ý', 'Suggested area', 'おすすめエリア'],
   [VET]: ['Thú y', 'Veterinary clinic', '動物病院'],
 };
-/** Nhan trong khoi "Quanh toa nha": ba loai viet ngan hon trang dia diem (giu chu dang hien). Loai khong co o day (17, 18, 50, 51) thi khoi nay khong hien. */
+/** Nhan trong khoi "Quanh toa nha": ba loai viet ngan hon trang dia diem (giu chu dang hien). Loai khong co o day (17, 50, 51) thi khoi nay khong hien; hien bao nhieu noi: nearPlaces. */
 export const FACILITY = {
-  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, VET].map((k) => [k, PLACE_TYPES[k]])),
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, VET].map((k) => [k, PLACE_TYPES[k]])),
   9: ['Cắt tóc', 'Barber', '理容室'], 15: ['Phòng gym', 'Gym', 'ジム'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ＆サウナ'],
 };
 
@@ -35,6 +35,27 @@ const pick = (type, place) => (place ? { place, type: type || place.type } : und
 export const nearestShop = (list) => pick(12, closest(list, (x) => x.type === 12)) || pick(13, closest(list, (x) => x.type === 13 && !has(FLOWER, nameOf(x))));
 /** Benh vien / phong kham gan nhat; khong co thi nha khoa. */
 export const nearestCare = (list) => pick(0, closest(list, (x) => [1, 2].includes(x.type) && !isDental(x))) || pick(7, closest(list, isDental));
+// ---------- Khoi "Quanh toa nha": toi da 10 noi (viec 80, Loi 29/12/2026); y te va truong tinh rieng, moi thu toi da 3 ----------
+// Lay noi gan nhat trong km; nhom thieu thi de thieu, khong lay noi xa hon cho du. Loai khong co o day (shop nho 5, giat la 11, khach san 14, thu y)
+// khong hien trong khoi, trang rieng van chay. each: moi loai mot noi truoc, con cho moi lay them. Thu tu nhom = thu tu trong danh sach.
+const NEAR_GROUPS = [
+  { types: [12, 13], max: 3, km: 1 },
+  { types: [1, 2, 7], max: 3 },
+  { types: [16], max: 3 }, // schools.mjs da gioi han 5 km
+  { types: [3, 6, 8, 4], max: 3, km: 1 },
+  { types: [15, 19, 18], max: 2, km: 1 },
+  { types: [9, 10], max: 2, km: 1, each: true },
+];
+/** list: ket qua models.nearby(). Tra danh sach da chon, DUNG CHUNG cho danh sach, ban do, ba dong "gan nhat" va cau hoi thuong gap.
+ *  rest: toa doi chung (resting.mjs) giu danh sach nhu truoc viec 80 (luc do khoi khong co loai 18). */
+export function nearPlaces(list, rest = false) {
+  if (rest) return list.filter((x) => x.type !== 18);
+  return NEAR_GROUPS.flatMap(({ types, max, km = Infinity, each }) => {
+    const all = list.filter((x) => types.includes(x.type) && x.km <= km).sort((a, b) => a.km - b.km);
+    const first = each ? types.map((t) => all.find((x) => x.type === t)).filter(Boolean) : [];
+    return [...new Set([...first, ...all])].slice(0, max).sort((a, b) => types.indexOf(a.type) - types.indexOf(b.type) || a.km - b.km);
+  });
+}
 /** Nhan cua dong noi bat, theo type ma nearestShop / nearestCare tra ve. */
 export const NEAREST = {
   12: ['Siêu thị gần nhất', 'Nearest supermarket', '最寄りのスーパー'], 13: ['Chợ gần nhất', 'Nearest market', '最寄りの市場'],

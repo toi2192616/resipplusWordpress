@@ -100,7 +100,7 @@ export default async function project({ lang, params, rawPath, url }) {
   const SHOW_PRICE_INFO = false;
   const priceInfo = SHOW_PRICE_INFO && f.priceInfo ? `<details class="pinfo"><summary>${t('Bảng giá tham khảo của tòa nhà', 'Building price notes', '建物の賃料の目安')}</summary><p>${esc(f.priceInfo).replace(/\n/g, '<br>')}</p></details>` : '';
   const svc = servicesHtml(lang, m, m.id);
-  const near = nearbyHtml(lang, m.near, { lat: m.lat, lng: m.lng, name: m.name }), far = keyPlacesHtml(lang, m); // far: bang 5 diem, co ca khi toa chua co dia diem quanh (viec 76)
+  const near = nearbyHtml(lang, m.near, { id: m.id, lat: m.lat, lng: m.lng, name: m.name }), far = keyPlacesHtml(lang, m); // far: bang 5 diem, co ca khi toa chua co dia diem quanh (viec 76)
   // Bai viet: muc luc + neo tieu de; tieu de bai ha mot cap (nam duoi H2 "Ve ..." cua muc).
   const art = m.article && !wrongLang(lang, m.article) ? structureArticle(m.article, { lang, base: 3, reserve: PAGE_IDS }) : { html: '', toc: '' };
   art.html = await fixLinks(art.html, lang); // src/link-fix.mjs

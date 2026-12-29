@@ -17,8 +17,8 @@ const admin = (q, s) => {
 before(async () => { site = await testSite(admin, { PP_INDEX: '0' }); await site.start(); });
 after(() => site?.close());
 
-test('bang: 99 cap, ma giu khong nam trong nhom bi tat, khong tep nao con dung ma bi tat', () => {
-  assert.equal(M.length, 99); assert.equal(off.size, 99);
+test('bang: 100 cap, ma giu khong nam trong nhom bi tat, khong tep nao con dung ma bi tat', () => {
+  assert.equal(M.length, 100); assert.equal(off.size, 100);
   for (const [a, b] of M) { assert.ok(Number.isInteger(a) && Number.isInteger(b) && a > 0 && b > 0, `${a}`); assert.ok(!off.has(b), `${a} > ${b}`); }
   const posts = read('place-posts.json'); for (const [post, ids] of Object.entries(posts)) for (const i of ids) assert.ok(!off.has(i), `place-posts ${post}: ${i}`);
   assert.ok(posts[229].includes(255)); for (const i of [49, 50, 51, 56, 347]) assert.ok(posts[298].includes(i), `${i}`); // ma giu van dan toi bai cu

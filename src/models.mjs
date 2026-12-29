@@ -16,7 +16,7 @@ import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
 import { photoTexts } from './photo-text.mjs';
 import { isDelisted, delistedOutcome, publicDescription } from './unit-listing.mjs';
-import { FACILITY, VET, realType } from './place-types.mjs';
+import { FACILITY, VET, realType, nearPlaces } from './place-types.mjs';
 import { withSchools } from './schools.mjs';
 
 // Loai tien ich quanh nha (Easy Living). typeDisp cua API chi co tieng Viet; nhan EN cua API sai chinh ta ("Hopital").
@@ -114,7 +114,7 @@ export async function apartmentModel(lang, { province, district, project, id }, 
     bathtub: !!a.hasBathtub, type: isResting(pid) ? Number(a.apartmentType) || 0 : unitType(id, pid), furnished: Number(a.funitureType) || 0, feeIncluded: !!a.isManagerFee,
     photos: photosOf(a.photoList, a.photoList2, name, lang, unitAlts(lang, { beds: Number(a.bedRoomQty) || 0, area: Number(a.area) || 0, project: name, district: dname }, a.photoList, texts), texts),
     ...splitServices(services(a.serviceIncludedList), services(a.serviceNotIncludedList), pid), amenities: services(a.utilityList),
-    near: nearby(withSchools(a.specialLocationList, lat, lng, lang), lat, lng, lang),
+    near: nearPlaces(nearby(withSchools(a.specialLocationList, lat, lng, lang), lat, lng, lang), isResting(pid)),
     // description cua can chi cong khai khi biet chac can dang dang web (voi can khac do la ghi chu noi bo) - publicDescription, src/unit-listing.mjs
     about: cleanHtml(a.projectDesc || publicDescription(a, { ticked, inIndex: !!it }) || ''),
     video: String(a.videoUrl || '').trim(),
@@ -208,7 +208,7 @@ export async function projectModel(lang, { province, district, seg }, rawPath) {
     },
     photos: photosOf(pd.photoList, null, name, lang, buildingAlts(lang, { name, district: dname }, pd.photoList, texts), texts),
     ...splitServices(services(pd.serviceIncludedList), services(pd.serviceNotIncludedList), id), amenities: services(pd.utilityList),
-    near: nearby(withSchools(pd.specialLocationList, lat, lng, lang), lat, lng, lang),
+    near: nearPlaces(nearby(withSchools(pd.specialLocationList, lat, lng, lang), lat, lng, lang), isResting(id)),
     faq: (d.questionList || []).map((q) => ({ q: String(q.title || '').trim(), a: cleanHtml(q.content || '') })).filter((q) => q.q && q.a),
     // heading (H1): Title Admin chi lap lai ten toa (sai dau) -> ten toa da chuan theo ngon ngu (seo-auto.mjs projectHeading, 23/12/2026).
     article, intro: String(ds.description || '').trim(), heading: street && heading === name ? `${name}, ${street}` : heading,
