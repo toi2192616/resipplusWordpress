@@ -62,6 +62,8 @@ const OWN = [
   [null, "Sự cố khẩn cấp ban đêm", "Urgent problems at night", "夜間の緊急対応"],
   [null, "Hotline nghe máy 24/7. Việc không thể đợi đến sáng, như vỡ ống nước trên trần hay nước ngập vào nhà, chúng tôi sắp xếp nhân viên đến trong đêm. Các việc sửa chữa khác làm trong giờ làm việc.", "Our hotline answers 24/7. If it cannot wait until morning, such as a burst pipe in the ceiling or water flooding your home, we arrange for staff to come that night. Other repairs are done during office hours.", "ホットラインは24時間承っております。天井の水道管の破裂や室内への浸水など、朝までお待ちいただけない緊急時には、夜間でもスタッフの訪問を手配いたします。その他の修理は営業時間内に対応いたします。"],
   ["Chuyên viên sẽ liên hệ ngay với bạn khi nhận thông tin", "Trong giờ làm việc, chuyên viên thường gọi lại trong vòng 2 giờ.", "During office hours, a consultant usually calls back within 2 hours.", "営業時間内は、通常2時間以内に担当者よりお電話を差し上げます。"],
+  // viec 79 (29/12/2026): ten muc owner-1 noi ro la quan ly can ho; duong dan (loi-ich-chu-nha) giu nguyen
+  ["Lợi ích của chủ nhà", "Quản lý căn hộ cho chủ nhà", "Property Management", "賃貸管理"],
 ];
 for (const [old] of OWN) keys.delete(old);
 

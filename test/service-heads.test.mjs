@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 globalThis.fetch = async (u) => new Response(JSON.stringify({ result: /ServiceType/.test(String(u)) ? [] : {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const service = (await import('../src/pages/service.mjs')).default;
-const { svcHref, svcDesc, svcMenu, SERVICES, OWNERS } = await import('../src/svc-data.mjs');
+const { svcHref, svcDesc, svcMenu, ownerPage, SERVICES, OWNERS } = await import('../src/svc-data.mjs');
 
 const un = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const read = async (lang, kind, n) => {
@@ -17,9 +17,9 @@ const read = async (lang, kind, n) => {
 };
 
 const WANT = {
-  'owner vi': ['/vi/owner/loi-ich-chu-nha', 'Quản lý căn hộ cho thuê tại Hà Nội, dành cho chủ nhà | Property Plus', 'Cho thuê căn hộ tại Hà Nội: chúng tôi làm gì cho chủ nhà', 'Lợi ích của chủ nhà'],
-  'owner en': ['/en/owner/owner-benefit', 'Apartment Management in Hanoi for Owners | Property Plus', 'Letting your apartment in Hanoi: what we do for owners', 'Owner Benefits'],
-  'owner ja': ['/ja/owner/owner-benefit', 'ハノイの賃貸管理｜オーナー様向けサービス | Property Plus', 'ハノイのお部屋を貸し出すオーナー様へ', 'オーナー様のメリット'],
+  'owner vi': ['/vi/owner/loi-ich-chu-nha', ownerPage('vi').title, ownerPage('vi').h1.replaceAll('/', ''), 'Quản lý căn hộ cho chủ nhà'],
+  'owner en': ['/en/owner/owner-benefit', ownerPage('en').title, ownerPage('en').h1.replaceAll('/', ''), 'Property Management'],
+  'owner ja': ['/ja/owner/owner-benefit', ownerPage('ja').title, ownerPage('ja').h1.replaceAll('/', ''), '賃貸管理'],
   'service vi': ['/vi/service/dich-vu-quan-ly-cua-property-plus-1', 'Hỗ trợ khách thuê: hotline 24/7, thủ tục, hóa đơn | Property Plus', 'Chăm sóc khách thuê, từ thủ tục đến hóa đơn', 'Dịch vụ Quản lý của Property Plus'],
   'service en': [null, 'Tenant Support: 24/7 Hotline, Paperwork and Bills | Property Plus', 'Support for tenants, from paperwork to bills', 'The management of Property Plus'],
   'service ja': [null, 'ご入居者様サポート｜24時間ホットライン・手続き・お支払い | Property Plus', 'ご入居者様へのサポート', 'プロパティプラスのマネジメントサービス'],
@@ -42,8 +42,8 @@ test('mo ta chu nha: noi ro Ha Noi, khong qua dai', () => {
   for (const [l, re, max] of [['vi', /Hà Nội/, 160], ['en', /Hanoi/, 160], ['ja', /ハノイ/, 90]]) { const d = svcDesc(l, 'owner', 1); assert.match(d, re); assert.ok(d.length <= max, `${l} ${d.length}`); }
 });
 
-test('tieng Nhat: H1 chi xuong dong giua cac cum tu, khong ngat giua chu 貸し出す', async () => {
-  assert.match((await read('ja', 'owner', 1)).html, /<h1 class="phead__h1 phead__h1--cum">ハノイの<wbr>お部屋を<wbr>貸し出す<wbr>オーナー様へ<\/h1>/);
+test('tieng Nhat: H1 chi xuong dong giua cac cum tu, khong ngat giua chu', async () => {
+  assert.ok((await read('ja', 'owner', 1)).html.includes(`<h1 class="phead__h1 phead__h1--cum">${ownerPage('ja').h1.replaceAll('/', '<wbr>')}</h1>`)); assert.ok(ownerPage('ja').h1.split('/').every((x) => x && [...x].length <= 10));
   for (const l of ['vi', 'en']) assert.doesNotMatch((await read(l, 'owner', 1)).html, /phead__h1--cum/);
 });
 

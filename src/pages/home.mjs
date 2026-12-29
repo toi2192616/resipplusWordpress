@@ -210,7 +210,7 @@ function careBlocks(lang, t, p) {
   </div>
 </section>`;
   const cards = [
-    [1, 'quan-ly', CARE_ICONS.key, t('Dịch vụ quản lý', 'Property management', '管理サービス'),
+    [1, 'quan-ly', CARE_ICONS.key, t('Dịch vụ quản lý', 'Management service', '管理サービス'),
       t('Quy trình quản lý được tối ưu, một đầu mối chăm sóc bạn suốt thời gian ở, bằng tiếng Nhật, tiếng Anh hoặc tiếng Việt.', 'A streamlined management process and one point of contact for your whole stay, in Japanese, English or Vietnamese.', '最適化した管理体制のもと、ご入居中は専任の担当者が日本語・英語・ベトナム語でお世話いたします。')],
     [3, 'ky-thuat', CARE_ICONS.tool, t('Kỹ thuật – bảo dưỡng', 'Maintenance', 'メンテナンスサービス'),
       t('Kiểm tra, bảo dưỡng toàn bộ căn hộ trước ngày bạn nhận nhà. Khi bạn đang ở, hotline nghe máy 24/7, việc khẩn cấp có người đến cả ban đêm.', 'A full inspection and service of the apartment before you move in. During your stay the hotline is open 24/7, and in an emergency we send someone even at night.', 'ご入居前に室内設備を念入りに点検・整備いたします。ご入居後は24時間ホットラインで承り、緊急時は夜間でもスタッフがお伺いいたします。')],

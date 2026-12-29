@@ -8,7 +8,7 @@ import { layout } from '../layout.mjs';
 import { ROBOTS_INDEX, ldBreadcrumb, crumbsHtml, ldService } from '../seo.mjs';
 import { apiGet } from '../api.mjs';
 import { icon } from '../page-parts.mjs';
-import { L as Lf, join, SERVICES, OWNERS, svcHref, resolveSvc, svcDesc, svcHead } from '../svc-data.mjs';
+import { L as Lf, join, SERVICES, OWNERS, svcHref, resolveSvc, svcDesc, svcHead, ownerPage } from '../svc-data.mjs';
 import { consultants, telHref, fmtTel } from '../concierge.mjs';
 
 // Chuoi IN HOA cua ban goc -> viet thuong dau cau (tieng Nhat khong doi).
@@ -198,22 +198,12 @@ function body4(lang, L, list, termsHref) {
   </form>`;
 }
 
-function owner1(lang, L, p) {
-  // 23/12/2026: link ngu canh toi bai #286 (alias tung ngon ngu theo API, bai Nhat dung chung alias voi bai Anh).
-  const guide = lang === 'vi'
-    ? `Khai báo tạm trú cho khách, thuế cho thuê nhà năm 2026 và các điều khoản nên có trong hợp đồng được trình bày trong bài <a href="${p.blog('cho-nguoi-nuoc-ngoai-thue-can-ho-tai-ha-noi-chu-nha-can-lam-gi', 286)}">Cho người nước ngoài thuê căn hộ tại Hà Nội: chủ nhà cần làm gì?</a>`
-    : lang === 'en'
-      ? `If you are a foreign owner, our guide to <a href="${p.blog('renting-out-your-apartment-in-hanoi-as-a-foreign-owner', 286)}">renting out your apartment in Hanoi</a> covers the ward notice, the 2026 tax rules and sending the rent home.`
-      : `人民委員会への届出、2026年の税金、日本への送金につきましては、<a href="${p.blog('renting-out-your-apartment-in-hanoi-as-a-foreign-owner', 286)}">外国人オーナー様の手続きと税金</a>の記事で詳しくご案内しております。`;
-  const qa = [
-    [L('Làm sao để đảm bảo chất lượng căn hộ sau thời gian thuê?'), `<p>${esc(L('Ngay khi nhận bàn giao căn hộ, Property Plus tiến hành xử lý căn hộ chuẩn kỹ thuật đầu vào từ hệ thống điện, nước, điều hòa, máy móc trang thiết bị đến tường sàn... Hơn nữa, lịch bảo dưỡng định kì giúp duy trì chất lượng căn hộ, tránh tình trạng xuống cấp, hỏng hóc sau thời gian thuê.'))}</p><p>${esc(L('Cùng với đó, căn hộ của bạn sẽ luôn được vệ sinh hàng tuần bởi đội ngũ dọn phòng tiêu chuẩn 05 sao.'))}</p><p>${esc(L('Sử dụng dịch vụ của Property Plus, bạn sẽ hoàn toàn yên tâm rằng căn hộ của mình luôn ở trình trạng tốt nhất.'))}</p>`],
-    [L('Giá cho thuê bao nhiêu là hợp lý?'), `<p>${esc(L('Dựa trên việc phân tích vị trí dự án, nội thất và loại hình căn hộ, Property Plus sẽ tư vấn cho chủ nhà mức giá thuê tốt nhất phù hợp với ngân sách khách hàng.'))}</p>`],
-    [L('Các thủ tục hành chính, thuế khi cho thuê?'), `<p>${esc(L('Các vấn đề hành chính sẽ không còn là mối bận tâm, vì Property Plus sẽ hỗ trợ'))}${lang === 'ja' ? '：' : ':'}</p><ul class="ticks">${[L('Đăng ký thủ tục làm đăng ký kinh doanh, kê khai và nộp thuế'), L('Thanh toán đúng hạn tiền thuê nhà và mọi chi phí phát sinh với ban quản lý tòa nhà và nhà cung cấp'), L('Làm việc với cơ quan chức năng để hoàn thiện các thủ tục nhập cảnh, đăng kí tạm trú')].map((s) => `<li>${icon.check}<span>${esc(s)}</span></li>`).join('')}</ul><p>${guide}</p>`],
-    [L('Làm sao để khách gia hạn hợp đồng?'), `<p>${esc(L('Với việc cung cấp giải pháp toàn diện phục vụ nhu cầu khách hàng, chúng tôi tự tin khả năng gia hạn hợp đồng của khách hàng là cao nhất, giúp ổn định thời gian thuê với chủ nhà.'))}</p>`],
-  ];
-  const t = tFor(lang);
-  return `<section class="svc__sec"><ol class="qa">${qa.map(([q, a], i) => `<li class="qa__i"><span class="qa__n num">${String(i + 1).padStart(2, '0')}</span><div><h2 class="qa__q">${esc(q)}</h2><div class="qa__a">${a}</div></div></li>`).join('')}</ol></section>
-  <section class="svc__sec svc__promise"><h2 class="svc__h2">${t('Sẵn sàng cho thuê căn hộ của bạn?', 'Ready to let your apartment?', 'お部屋の賃貸をご検討中ですか？')}</h2><p>${t('Gửi thông tin ngắn gọn, chuyên viên sẽ liên hệ để khảo sát và tư vấn giá thuê.', 'Send a few details and a consultant will contact you to view the apartment and advise on rent.', '簡単な情報をお送りいただければ、担当者よりご連絡し、物件の確認と賃料のご提案をいたします。')}</p><a class="btn btn--gold" href="${esc(svcHref(lang, 'owner', 2))}">${esc(L('Đăng ký cho thuê nhà'))} ${icon.arrow}</a></section>`;
+// Chu lay tu data/owner-page.json; cau tra loi la HTML chi co <p>, <ul><li>, <a> (test/owner-page.test.mjs giu dieu nay).
+const ownerAnswer = (a) => a.replace(/<ul>/g, '<ul class="ticks">').replace(/<li>([\s\S]*?)<\/li>/g, (_, x) => `<li>${icon.check}<span>${x}</span></li>`);
+function owner1(lang, L) {
+  const o = ownerPage(lang);
+  return `<section class="svc__sec"><ol class="qa">${o.qa.map(({ q, a }, i) => `<li class="qa__i"><span class="qa__n num">${String(i + 1).padStart(2, '0')}</span><div><h2 class="qa__q">${esc(q)}</h2><div class="qa__a">${ownerAnswer(a)}</div></div></li>`).join('')}</ol></section>
+  <section class="svc__sec svc__promise"><h2 class="svc__h2">${esc(o.cta_h2)}</h2><p>${esc(o.cta_p)}</p><a class="btn btn--gold" href="${esc(svcHref(lang, 'owner', 2))}">${esc(L('Đăng ký cho thuê nhà'))} ${icon.arrow}</a></section>`;
 }
 
 function owner2(lang, L, termsHref) {
@@ -290,11 +280,7 @@ export default async function service({ lang, params }) {
     if (n === 3) { lead = L('Bộ phận kỹ thuật sẽ tiến hành kiểm tra và bảo dưỡng tổng thể căn hộ trước khi khách check-in, đảm bảo các trang thiết bị trong căn hộ hoạt động trong tình trang tốt nhất').replace('tình trang', 'tình trạng'); content = body3(L); }
     if (n === 4) { lead = join(lang, L('Bạn muốn sử dụng dịch vụ của Property Plus cho căn hộ hiện tại của mình?'), L('Chúng tôi rất vui khi được phục vụ bạn đến từng chi tiết!')); content = body4(lang, L, reg?.result?.servicePrice || [], termsHref); }
   } else {
-    if (n === 1) {
-      const q = L('Bạn đang băn khoăn'), q2 = L('Property Plus sẽ làm được gì cho bạn?');
-      lead = (lang === 'ja' ? q + q2 : `${q}? ${q2}`) + ' ' + L('Với chính sách thuê và quản lý đa đạng nhằm tối ưu hóa thời gian cho thuê và lợi nhuận đem đến cho chủ nhà, Property Plus tự tin giải quyết mọi trở ngại của các chủ nhà cá nhân bận rộn.');
-      content = owner1(lang, L, p);
-    }
+    if (n === 1) { lead = ownerPage(lang).intro; content = owner1(lang, L); }
     if (n === 2) { lead = L('Đăng cho thuê nhanh với với những thông tin ngắn gọn tại đây.').replace('với với', 'với'); content = owner2(lang, L, termsHref); }
   }
 
