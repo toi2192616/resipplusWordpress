@@ -132,6 +132,11 @@ test('trang ket qua: khong cho lap chi muc, canonical khong co q, doi ngon ngu g
     const full = (await site.get(`/${l}/buildings`)).body; assert.match(full, /<meta name="robots" content="index, follow/); assert.match(full, /hreflang="x-default"/); assert.match(full, /data-qf/);
   }
   assert.match((await site.get('/vi/buildings?q=')).body, /<meta name="robots" content="index, follow/);
+  // Viec 81 (29/12/2026): title, mo ta ban Anh; so toa trong mo ta = so toa liet ke; Viet, Nhat giu cu.
+  const head = async (l) => { const b = (await site.get(`/${l}/buildings`)).body; return [/<title>([^<]*)<\/title>/.exec(b)[1], /<meta name="description" content="([^"]*)"/.exec(b)[1], (b.match(/<li data-name=/g) || []).length]; };
+  const [title, desc, n] = await head('en'); assert.equal(title, 'Apartment Buildings for Rent in Hanoi, New and Established');
+  assert.ok(n > 0); assert.equal(desc, `Compare ${n} apartment buildings with homes for rent in Hanoi, from new builds to long-established ones. See rents by district and every free apartment.`); assert.ok(desc.length <= 160);
+  assert.equal((await head('vi'))[0], 'Danh Sách Tòa Nhà Cho Thuê Căn Hộ Tại Hà Nội | Property Plus'); assert.equal((await head('ja'))[0], 'ハノイの賃貸アパート・マンション建物一覧｜Property Plus');
 });
 
 test('tat JS: form trang chu va bo loc gui q thi sang trang ket qua; khong co q thi trang nhu cu', async () => {
