@@ -12,7 +12,7 @@ const read = async (lang, kind, n) => {
   const { html } = await service({ lang, params: { kind, seg: svcHref(lang, kind, n).split('/').pop() } });
   const one = (re) => { const m = [...html.matchAll(re)]; assert.equal(m.length, 1, `${lang} ${kind}-${n} ${re}: ${m.length}`); return un(m[0][1]); };
   const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => [JSON.parse(m[1])].flat()).flatMap((x) => x['@graph'] || [x]);
-  return { html, title: one(/<title>([^<]*)<\/title>/g), h1: one(/<h1[^>]*>((?:[^<]|<wbr>)*)<\/h1>/g).replaceAll('<wbr>', ''), desc: one(/<meta name="description" content="([^"]*)"/g), canonical: one(/<link rel="canonical" href="([^"]*)"/g),
+  return { html, title: one(/<title>([^<]*)<\/title>/g), h1: one(/<h1[^>]*>((?:[^<]|<wbr>)*)<\/h1>/g).replaceAll('<wbr>', '').replaceAll('\u00a0', ' '), desc: one(/<meta name="description" content="([^"]*)"/g), canonical: one(/<link rel="canonical" href="([^"]*)"/g),
     svc: ld.find((x) => x['@type'] === 'Service'), crumbs: ld.find((x) => x['@type'] === 'BreadcrumbList') };
 };
 

@@ -200,9 +200,11 @@ function body4(lang, L, list, termsHref) {
 
 // Chu lay tu data/owner-page.json; cau tra loi la HTML chi co <p>, <ul><li>, <a> (test/owner-page.test.mjs giu dieu nay).
 const ownerAnswer = (a) => a.replace(/<ul>/g, '<ul class="ticks">').replace(/<li>([\s\S]*?)<\/li>/g, (_, x) => `<li>${icon.check}<span>${x}</span></li>`);
+// Ten rieng khong bi ngat doi khi xuong dong o H1 va cau hoi (chi luc hien, tep chu giu nguyen).
+const whole = (s) => s.replace(/Hà Nội|Property Plus/g, (x) => x.replace(' ', '\u00a0'));
 function owner1(lang, L) {
   const o = ownerPage(lang);
-  return `<section class="svc__sec"><ol class="qa">${o.qa.map(({ q, a }, i) => `<li class="qa__i"><span class="qa__n num">${String(i + 1).padStart(2, '0')}</span><div><h2 class="qa__q">${esc(q)}</h2><div class="qa__a">${ownerAnswer(a)}</div></div></li>`).join('')}</ol></section>
+  return `<section class="svc__sec"><ol class="qa">${o.qa.map(({ q, a }, i) => `<li class="qa__i"><span class="qa__n num">${String(i + 1).padStart(2, '0')}</span><div><h2 class="qa__q">${esc(whole(q))}</h2><div class="qa__a">${ownerAnswer(a)}</div></div></li>`).join('')}</ol></section>
   <section class="svc__sec svc__promise"><h2 class="svc__h2">${esc(o.cta_h2)}</h2><p>${esc(o.cta_p)}</p><a class="btn btn--gold" href="${esc(svcHref(lang, 'owner', 2))}">${esc(L('Đăng ký cho thuê nhà'))} ${icon.arrow}</a></section>`;
 }
 
@@ -292,7 +294,7 @@ export default async function service({ lang, params }) {
     <header class="phead">
       ${crumbsHtml(lang, crumbs)}
       <p class="svc__eyebrow">${esc(L(kind === 'service' ? 'Dịch vụ' : 'Chủ nhà'))}</p>
-      <h1 class="phead__h1${head.h1[1] ? ' phead__h1--cum' : ''}">${head.h1.map(esc).join('<wbr>')}</h1>
+      <h1 class="phead__h1${head.h1[1] ? ' phead__h1--cum' : ''}">${head.h1.map((x) => esc(kind === 'owner' && n === 1 ? whole(x) : x)).join('<wbr>')}</h1>
       ${lead ? `<p class="phead__lead">${esc(lead)}</p>` : ''}
     </header>
     ${tabs}

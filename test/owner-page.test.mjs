@@ -7,7 +7,7 @@ globalThis.fetch = async (u) => new Response(JSON.stringify({ result: /ServiceTy
 const service = (await import('../src/pages/service.mjs')).default;
 const { svcHref, ownerPage } = await import('../src/svc-data.mjs');
 const LANGS = ['vi', 'en', 'ja'], page = async (l) => (await service({ lang: l, params: { kind: 'owner', seg: svcHref(l, 'owner', 1).split('/').pop() } })).html;
-const un = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const un = (s) => s.replace(/\u00a0/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 test('tep chu trang chu nha: du ba thu tieng, dung khuon, chi the p / ul / li / a, link trong web dung thu tieng', () => {
   const d = JSON.parse(fs.readFileSync(new URL('../data/owner-page.json', import.meta.url), 'utf8'));
@@ -37,6 +37,7 @@ test('trang chu nha hien dung chu trong tep: tieu de, H1, doan mo, tung cau hoi 
     assert.ok(raw.includes(`<title>${o.title}</title>`)); assert.ok(raw.includes(`<meta name="description" content="${o.description}"`));
     assert.ok(raw.includes(`>${o.h1.replaceAll('/', '<wbr>')}</h1>`), l); assert.ok(raw.includes(`<p class="phead__lead">${o.intro}</p>`), l);
     assert.deepEqual([...raw.matchAll(/<span class="qa__n num">(\d+)<\/span><div><h2 class="qa__q">([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]), o.qa.map(({ q }, i) => [String(i + 1).padStart(2, '0'), q]));
+    assert.doesNotMatch((h.match(/<h1[^>]*>[^<]*(?:<wbr>[^<]*)*<\/h1>|<h2 class="qa__q">[^<]*/g) || []).join(), /Hà Nội|Property Plus/, 'ten rieng trong H1 va cau hoi phai dinh lien');
     const li = o.qa.reduce((n, { a }) => n + a.split('<li>').length - 1, 0);
     assert.equal((h.match(/<ul class="ticks">[\s\S]*?<\/ul>/g) || []).join('').split('<li><svg').length - 1, li, l);
     for (const { a } of o.qa) for (const [link] of a.matchAll(/<a href="[^"]+">[^<]+<\/a>/g)) assert.ok(raw.includes(link), link);
