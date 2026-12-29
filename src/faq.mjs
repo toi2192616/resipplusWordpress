@@ -10,7 +10,7 @@
 import { esc, usd, rangeArea, roomsUnknown } from './util.mjs';
 import { tFor } from './i18n.mjs';
 import { num } from './page-parts.mjs';
-import { FACILITY, nearestShop, nearestCare } from './place-types.mjs';
+import { PLACE_TYPES, nearestShop, nearestCare } from './place-types.mjs';
 import { serviceItems, svcFlag } from './detail-parts.mjs';
 import { vndText } from './fx.mjs';
 
@@ -80,8 +80,8 @@ function serviceText({ name, value }, lang) {
   return wrap(m[1], [m[2].trim(), tail].join(sep));
 }
 
-/** Cau hoi tu sinh cho 1 toa. data: { name, units[{price,priceTo,area,beds}], included[], near[] (models.nearby) }. */
-export function buildingFaq(lang, { name, units = [], included = [], near = [] }, { now = new Date() } = {}) {
+/** Cau hoi tu sinh cho 1 toa. data: { name, units[{price,priceTo,area,beds}], included[], near[] (models.nearby), rest: toa doi chung (nearestShop) }. */
+export function buildingFaq(lang, { name, units = [], included = [], near = [], rest = false }, { now = new Date() } = {}) {
   const t = tFor(lang);
   const out = [];
   if (!name) return out;
@@ -130,9 +130,9 @@ export function buildingFaq(lang, { name, units = [], included = [], near = [] }
   }
 
   // 4) Sieu thi + co so y te gan nhat: cung quy tac voi ba dong noi bat cua khoi "Quanh toa nha" (src/place-types.mjs, viec 57)
-  const around = near.filter((x) => x.name && x.km > 0), shop = nearestShop(around), med = nearestCare(around);
+  const around = near.filter((x) => x.name && x.km > 0), shop = nearestShop(around, rest), med = nearestCare(around);
   if (shop || med) {
-    const label = (x) => FACILITY[x.type][L[lang]];
+    const label = (x) => PLACE_TYPES[x.type][L[lang]];
     const what = [shop, med].filter(Boolean).map((x) => (lang === 'en' ? label(x).toLowerCase() : label(x)));
     const say = (x) => {
       const { d, note } = distance(x.place.km, lang), who = x.place.name;

@@ -2,6 +2,7 @@
 // 27/12/2026 (viec 54): truoc do hai noi hai bang, khoi "Quanh toa nha" ghi loai 5 (shop nho) la truong hoc, loai 10 (tiem mong) la ngan hang va bo loai 16.
 // [vi, en, ja]. Them loai moi o backend thi them o day.
 export const VET = 101; // thu y: backend khong co loai nay, web tu tach theo ten (realType)
+export const MALL = 102; // trung tam thuong mai: backend xep chung loai 12, web tach theo ten (isMall), chi de dat nhan
 export const PLACE_TYPES = {
   1: ['Bệnh viện', 'Hospital', '病院'], 2: ['Phòng khám', 'Clinic', 'クリニック'], 3: ['Nhà hàng', 'Restaurant', 'レストラン'], 4: ['Nhà hàng & bar', 'Restaurant & bar', 'レストラン・バー'],
   5: ['Cửa hàng nhỏ', 'Small shop', '小さなお店'], 6: ['Quán mì', 'Noodle shop', '麺料理店'], 7: ['Nha khoa', 'Dental clinic', '歯科クリニック'], 8: ['Cà phê', 'Café', 'カフェ'],
@@ -9,13 +10,15 @@ export const PLACE_TYPES = {
   13: ['Chợ', 'Market', '市場'], 14: ['Khách sạn', 'Hotel', 'ホテル'], 15: ['Phòng gym', 'Gym', 'フィットネスジム'], 16: ['Trường học', 'School', '学校'],
   17: ['Cơm trưa văn phòng', 'Office lunch', 'ランチ・定食'], 18: ['Karaoke', 'Karaoke', 'カラオケ'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ・サウナ'],
   50: ['Khu vực nổi tiếng', 'Popular area', '人気エリア'], 51: ['Khu vực gợi ý', 'Suggested area', 'おすすめエリア'],
-  [VET]: ['Thú y', 'Veterinary clinic', '動物病院'],
+  [VET]: ['Thú y', 'Veterinary clinic', '動物病院'], [MALL]: ['Trung tâm thương mại', 'Shopping mall', 'ショッピングモール'],
 };
-/** Nhan trong khoi "Quanh toa nha": ba loai viet ngan hon trang dia diem (giu chu dang hien). Loai khong co o day (17, 50, 51) thi khoi nay khong hien; hien bao nhieu noi: nearPlaces. */
+/** Nhan nhom trong khoi "Quanh toa nha": loai 15, 19 viet ngan hon trang dia diem; loai 12 gom ca trung tam thuong mai (Web Resi 29/12/2026). Loai khong co o day (17, 50, 51) thi khoi nay khong hien; hien bao nhieu noi: nearPlaces. */
 export const FACILITY = {
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, VET].map((k) => [k, PLACE_TYPES[k]])),
-  9: ['Cắt tóc', 'Barber', '理容室'], 15: ['Phòng gym', 'Gym', 'ジム'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ＆サウナ'],
+  12: ['Siêu thị, trung tâm thương mại', 'Supermarkets & malls', 'スーパー・ショッピングモール'], 15: ['Phòng gym', 'Gym', 'ジム'], 19: ['Massage & xông hơi', 'Massage & sauna', 'マッサージ＆サウナ'],
 };
+/** Hai nhan truoc 29/12/2026, chi con dung cho toa doi chung (resting.mjs) toi het ngay giu. */
+export const OLD_LABEL = { 9: ['Cắt tóc', 'Barber', '理容室'], 12: PLACE_TYPES[12] };
 
 // ---------- Loai that va "diem gan nhat" (viec 57, 27/12/2026): MOT quy tac cho khoi "Quanh toa nha", cau hoi thuong gap, the tren ban do, trang dia diem ----------
 // Admin xep nham loai (phong kham thu y = benh vien, nha khoa = phong kham) nen phai xet them ten, o ca ba thu tieng.
@@ -31,8 +34,13 @@ const isDental = (x) => x.type === 7 || ([1, 2].includes(x.type) && has(DENTAL, 
 const closest = (list, ok) => list.filter(ok).sort((a, b) => a.km - b.km)[0];
 // list: ket qua models.nearby() (type da qua realType). Tra { place, type }: type = loai de lay nhan; undefined = khong co.
 const pick = (type, place) => (place ? { place, type: type || place.type } : undefined);
-/** Sieu thi gan nhat; khong co thi cho (khong tinh cho hoa). */
-export const nearestShop = (list) => pick(12, closest(list, (x) => x.type === 12)) || pick(13, closest(list, (x) => x.type === 13 && !has(FLOWER, nameOf(x))));
+// Trung tam thuong mai theo ten, ca ba thu tieng phai ra nhu nhau (test/nearest-place.test.mjs). "Thang Long Big C Shopping Center" la sieu thi (ban Viet: Sieu Thi Big C).
+const MALL_NAME = /vincom|megamall|(?<!\p{L})mall(?!\p{L})|plaza|shopping cent(?:er|re)|trung tâm thương mại|モール|ショッピングセンター/iu, NOT_MALL = /(?<!s)mart|siêu thị|supermarket|スーパー|thang long big c/iu;
+export const isMall = (x) => x.type === 12 && has(MALL_NAME, nameOf(x)) && !has(NOT_MALL, nameOf(x));
+/** Sieu thi, cua hang tien ich gan nhat; khong co thi cho (khong tinh cho hoa); khong co nua moi toi trung tam thuong mai.
+ *  rest: toa doi chung giu cach cu (trung tam thuong mai tinh nhu sieu thi). */
+export const nearestShop = (list, rest = false) => pick(12, closest(list, (x) => x.type === 12 && (rest || !isMall(x))))
+  || pick(13, closest(list, (x) => x.type === 13 && !has(FLOWER, nameOf(x)))) || pick(MALL, closest(list, isMall));
 /** Benh vien / phong kham gan nhat; khong co thi nha khoa. */
 export const nearestCare = (list) => pick(0, closest(list, (x) => [1, 2].includes(x.type) && !isDental(x))) || pick(7, closest(list, isDental));
 // ---------- Khoi "Quanh toa nha": toi da 10 noi (viec 80, Loi 29/12/2026); y te va truong tinh rieng, moi thu toi da 3 ----------
@@ -59,6 +67,7 @@ export function nearPlaces(list, rest = false) {
 /** Nhan cua dong noi bat, theo type ma nearestShop / nearestCare tra ve. */
 export const NEAREST = {
   12: ['Siêu thị gần nhất', 'Nearest supermarket', '最寄りのスーパー'], 13: ['Chợ gần nhất', 'Nearest market', '最寄りの市場'],
+  [MALL]: ['Trung tâm thương mại gần nhất', 'Nearest shopping mall', '最寄りのショッピングモール'],
   1: ['Cơ sở y tế gần nhất', 'Nearest clinic or hospital', '最寄りの医療機関'], 2: ['Cơ sở y tế gần nhất', 'Nearest clinic or hospital', '最寄りの医療機関'],
   7: ['Nha khoa gần nhất', 'Nearest dental clinic', '最寄りの歯科クリニック'],
 };

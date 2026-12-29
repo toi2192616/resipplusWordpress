@@ -7,7 +7,7 @@ import path from 'node:path';
 import { nearby } from '../src/models.mjs';
 import { nearbyHtml } from '../src/detail-parts.mjs';
 import { buildingFaq } from '../src/faq.mjs';
-import { FACILITY, VET, nearPlaces } from '../src/place-types.mjs';
+import { FACILITY, OLD_LABEL, VET, nearPlaces } from '../src/place-types.mjs';
 import { isResting } from '../src/resting.mjs';
 import { testSite } from '../tools/test-site.mjs';
 
@@ -65,7 +65,7 @@ test('khoi va cau hoi thuong gap: cung mot danh sach; chu giai theo nhom con lai
 });
 
 test('trang toa, trang can: da loc; toa doi chung nhu cu toi het ngay giu; nguon OpenStreetMap ghi mot lan, o ban do', async () => {
-  const at = (l, pid) => `${l === 'vi' ? 'cho-thue-can-ho/ha-noi/quan-ba-dinh' : 'rental-apartment/ha-noi/ba-dinh-district'}/toa-${pid}`, spots = [5, 14, 12, 3].flatMap(many);
+  const at = (l, pid) => `${l === 'vi' ? 'cho-thue-can-ho/ha-noi/quan-ba-dinh' : 'rental-apartment/ha-noi/ba-dinh-district'}/toa-${pid}`, spots = [...[5, 14, 12, 3, 9].flatMap(many), spot(12, 50, 'Trang Tien Plaza')];
   const site = await testSite((q, s) => {
     const u = new URL(q.url, 'http://x'), l = /^\/(vi|en|ja)\//.exec(q.url)?.[1] || 'en', pid = /_GetDetail/.test(q.url) ? Number(u.searchParams.get('id')) - 5000 : Number(u.searchParams.get('id'));
     const base = { projectId: pid, projectName: `Toa ${pid}`, address: 'Ba Dinh, Ha Noi', districtName: 'Ba Dinh District', districtNameEn: 'Ba Dinh District', provinceName: 'Hanoi', ...ME, specialLocationList: spots, photoList: [{ url: '/a.webp' }] };
@@ -80,9 +80,12 @@ test('trang toa, trang can: da loc; toa doi chung nhu cu toi het ngay giu; nguon
       let r = await site.get(p); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname);
       assert.equal(r.status, 200, p);
       const types = JSON.parse(/id="near-data">([\s\S]*?)<\/script>/.exec(r.body)[1]).near.map((x) => /^N(\d+)-/.exec(x.n)?.[1]).filter(Boolean), n = (t) => types.filter((x) => x === t).length;
-      assert.deepEqual([n('12'), n('3'), n('5'), n('14')], isResting(pid) ? [5, 5, 5, 5] : [3, 3, 0, 0], p);
+      assert.deepEqual([n('12'), n('3'), n('5'), n('14')], isResting(pid) ? [5, 5, 5, 5] : [2, 3, 0, 0], p); // toa thuong: Trang Tien Plaza + 2 sieu thi
+      const i = LANGS.indexOf(l), h3 = (x) => r.body.includes(`</span>${x[i]}</h3>`), box = /class="near__kn"[^>]*>(.*?)<\/button>/.exec(r.body)[1];
+      assert.deepEqual([h3(OLD_LABEL[9]), h3(OLD_LABEL[12]), h3([0, 1, 2].map((k) => FACILITY[12][k].replace('&', '&amp;'))), box], isResting(pid) ? [true, true, false, 'Trang Tien Plaza'] : [i === 0, false, true, 'N12-100'], p); // nhan loai 9 ban Viet khong doi
       assert.ok(!r.body.includes('OpenStreetMap'), p); // ban do da ghi (map-core.js), khong ghi lan nua o dong ghi chu
     }
+    for (const pid of [1022, 3]) { const { market } = JSON.parse((await site.get(`/api/near?lang=en&pid=${pid}`)).body); assert.equal(market.name, isResting(pid) ? 'Trang Tien Plaza' : 'N12-100'); assert.equal(market.type, 12); } // the noi tren ban do
   } finally { await site.close(); }
   assert.match(fs.readFileSync(new URL('../public/js/map-core.js', import.meta.url), 'utf8'), /<a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>&copy; OpenStreetMap contributors<\/a>/);
 });

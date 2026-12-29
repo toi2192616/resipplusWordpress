@@ -108,7 +108,7 @@ window.PPMap = (function () {
   function fillNear(pid, root, done) {
     var put = function (m) {
       var el = root && root.querySelector('[data-near-for="' + pid + '"]');
-      if (el && m) { el.innerHTML = '<span class="lift__nk">' + (m.type === 13 ? T('Chợ gần nhất', 'Nearest market', '最寄りの市場') : T('Siêu thị gần nhất', 'Nearest supermarket', '最寄りのスーパー')) + '</span>' + esc(m.name) + ' · ' + esc(m.walk); if (done) done(); }
+      if (el && m) { el.innerHTML = '<span class="lift__nk">' + (m.type === 13 ? T('Chợ gần nhất', 'Nearest market', '最寄りの市場') : m.type === 102 ? T('Trung tâm thương mại gần nhất', 'Nearest shopping mall', '最寄りのショッピングモール') : T('Siêu thị gần nhất', 'Nearest supermarket', '最寄りのスーパー')) + '</span>' + esc(m.name) + ' · ' + esc(m.walk); if (done) done(); }
     };
     if (pid in nearCache) { put(nearCache[pid]); return; }
     fetch('/api/near?lang=' + lang + '&pid=' + pid, { credentials: 'same-origin' })

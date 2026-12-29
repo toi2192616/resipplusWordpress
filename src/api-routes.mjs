@@ -72,15 +72,15 @@ async function pins({ lang }) {
 async function near({ url, lang }) {
   const pid = parseInt(url.searchParams.get('pid') || '', 10);
   if (!(pid > 0)) return { status: 400, json: { error: 'pid' } };
-  const [{ getProject }, { nearby }, { nearestShop }, { walkText }] = await Promise.all([import('./api.mjs'), import('./models.mjs'), import('./place-types.mjs'), import('./page-parts.mjs')]);
+  const [{ getProject }, { nearby }, { nearestShop, nearPlaces }, { walkText }, { isResting }] = await Promise.all([import('./api.mjs'), import('./models.mjs'), import('./place-types.mjs'), import('./page-parts.mjs'), import('./resting.mjs')]);
   const d = await getProject(lang, pid);
   const pd = d?.projectDetail;
   if (d === undefined) return { status: 503, json: { market: null } };
   if (!pd) return { json: { market: null }, cache: 3600 };
   const lat = Number(pd.lat) || 0, lng = Number(pd.lng) || 0;
-  // Uu tien sieu thi (loai 12) - khach Nhat hoi sieu thi truoc; khong co moi lay cho (loai 13, khong tinh cho hoa). API khong phan biet sieu thi Nhat.
-  const m = nearestShop(nearby(d.specialLocationList || pd.specialLocationList, lat, lng, lang))?.place;
-  return { json: { market: m && lat ? { name: m.name, walk: walkText(m.km, lang), type: m.type } : null }, cache: 86400 };
+  // Cung danh sach va cung cach chon voi khoi "Quanh toa nha" (src/place-types.mjs): sieu thi, roi cho, roi trung tam thuong mai. API khong phan biet sieu thi Nhat.
+  const rest = isResting(pid), got = nearestShop(nearPlaces(nearby(d.specialLocationList || pd.specialLocationList, lat, lng, lang), rest), rest), m = got?.place;
+  return { json: { market: m && lat ? { name: m.name, walk: walkText(m.km, lang), type: got.type } : null }, cache: 86400 };
 }
 
 /** Form Dang ky dich vu / Dang ky cho thue nha (src/svc-forms.mjs - mac dinh chay thu). */

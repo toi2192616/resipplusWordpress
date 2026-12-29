@@ -5,7 +5,7 @@ import { nearby } from '../src/models.mjs';
 import { nearbyHtml } from '../src/detail-parts.mjs';
 import { buildingFaq } from '../src/faq.mjs';
 import { placeType } from '../src/place-parts.mjs';
-import { FACILITY, VET, realType, nearestShop, nearestCare } from '../src/place-types.mjs';
+import { FACILITY, PLACE_TYPES, VET, MALL, realType, isMall, nearestShop, nearestCare } from '../src/place-types.mjs';
 import { testSite } from '../tools/test-site.mjs';
 
 const LANGS = ['vi', 'en', 'ja'], ME = { lat: 21.06, lng: 105.82, name: 'Toa' };
@@ -92,13 +92,13 @@ test('AEON MaxValu ghi loai cho: tinh la sieu thi o dong noi bat, danh sach nhom
   for (const [i, l] of LANGS.entries()) for (const type of [13, 12]) {
     for (const n of MAXVALU) {
       assert.equal(realType(type, n), 12, n); assert.equal(realType(String(type), n), 12, n);
-      for (const d of [{ type, name: n }, { type, typeDisp: type === 13 ? '13.Chợ' : '12.Siêu thị', name: n }, { typeDisp: type === 13 ? '13.Chợ' : '12.Siêu thị', name: n }]) if (d.typeDisp || l !== 'vi') assert.equal(placeType(d, l), FACILITY[12][i], `${l} ${type} ${n}`);
+      for (const d of [{ type, name: n }, { type, typeDisp: type === 13 ? '13.Chợ' : '12.Siêu thị', name: n }, { typeDisp: type === 13 ? '13.Chợ' : '12.Siêu thị', name: n }]) if (d.typeDisp || l !== 'vi') assert.equal(placeType(d, l), PLACE_TYPES[12][i], `${l} ${type} ${n}`);
     }
     // gan hon sieu thi khac thi duoc chon; cho gan hon khong thang sieu thi
     const spots = [spot(13, HOM, 1), spot(type, MAXVALU[0], 2), spot(12, 'Home Food', 5)];
     assert.deepEqual(keys(l, spots), [[SUPER[i], MAXVALU[0]]], `${l} ${type}`);
-    assert.deepEqual(groups(l, spots), { [FACILITY[12][i]]: ['shop', MAXVALU[0], 'Home Food'], [FACILITY[13][i]]: ['shop', HOM[i]] }, `${l} ${type}`);
-    const f = buildingFaq(l, { name: 'Toa', near: list(l, spots) })[0]; assert.ok(f.text.includes(MAXVALU[0]) && !f.text.includes(HOM[i]) && f.q.toLowerCase().includes(FACILITY[12][i].toLowerCase()), f.text);
+    assert.deepEqual(groups(l, spots), { [FACILITY[12][i].replace('&', '&amp;')]: ['shop', MAXVALU[0], 'Home Food'], [FACILITY[13][i]]: ['shop', HOM[i]] }, `${l} ${type}`);
+    const f = buildingFaq(l, { name: 'Toa', near: list(l, spots) })[0]; assert.ok(f.text.includes(MAXVALU[0]) && !f.text.includes(HOM[i]) && f.q.toLowerCase().includes(PLACE_TYPES[12][i].toLowerCase()), f.text);
   }
   // cho that va loai khac khong doi
   for (const [t, n] of [[13, 'Chợ Hôm'], [13, 'Maximark'], [13, 'Value Market'], [3, 'MaxValu Food Court'], [5, 'MaxValu']]) assert.equal(realType(t, n), t, n);
@@ -112,11 +112,34 @@ test('trang dia diem AEON MaxValu: nhan va mo ta tu sinh la sieu thi, khong con 
     await site.start();
     for (const [i, l] of LANGS.entries()) {
       const { status, body } = await site.get(`/${l}/easy-living/465`), main = /<main[\s\S]*<\/main>/.exec(body)[0];
-      assert.equal(status, 200); assert.ok(main.includes(FACILITY[12][i]), l);
-      assert.ok(/<meta name="description" content="([^"]*)"/.exec(body)[1].startsWith(FACILITY[12][i]), l);
+      assert.equal(status, 200); assert.ok(main.includes(PLACE_TYPES[12][i]), l);
+      assert.ok(/<meta name="description" content="([^"]*)"/.exec(body)[1].startsWith(PLACE_TYPES[12][i]), l);
       assert.doesNotMatch(main, />\s*(?:Chợ|Market|市場)\s*[<·]/u, l);
     }
   } finally { await site.close(); }
+});
+
+// Ten that trong Admin (loai 12), ban Viet, Anh, Nhat; cung mot noi thi ba thu tieng phai ra nhu nhau.
+const MALLS = [['Tràng Tiền Plaza', 'Trang Tien Plaza', 'Trang Tien Plaza'], ['Vincom Mega Mall Royal City', 'Vincom Mega Mall Royal City', 'Vincom Mega Mall Royal City'], ['Vincom Center Metropolis Liễu Giai', 'Vincom Center Metropolis Lieu Giai', 'Vincom Center Metropolis Lieu Giai'],
+  ['Aeon Mall Long Biên', 'Long Bien Aeon Mall', 'イオンモールロンビエン'], ['Trung Tâm Thương Mại The Garden', 'The Garden shopping center', 'The Garden Big C ショッピングセンター'], ['Syrena Shopping Center', 'Syrena Shopping Center', 'Syrena ショッピングセンター'], ['Vincom Mega Mall Smart City', 'Vincom Mega Mall Smart City', 'Vincom Mega Mall Smart City']];
+const SHOPS = [['Siêu Thị Big C Thăng Long', 'Thang Long Big C Shopping Center', 'Thang Long Big C ショッピングセンター'], ['Shop Akuruhi', 'Shop Akuruhi - Japanese Minh Nhat Food Shop', 'アクルヒスーパーマーケット'], ['LOTTE Mart', 'LOTTE Mart', 'LOTTE Mart'], ['Aeon Citimart', 'Aeon Citimart', 'Aeon Citimart'], ['WinMart Vincom Nguyễn Chí Thanh', 'WinMart Vincom Nguyen Chi Thanh', 'WinMart Vincom Nguyen Chi Thanh店'], ['Smallmart', 'Small Shop', 'Small Shop']];
+test('trung tam thuong mai: chi vao dong noi bat khi khong co sieu thi, khong co cho; nhan rieng, cau hoi cung chu; toa doi chung cach cu', () => {
+  const NEAR_MALL = ['Trung tâm thương mại gần nhất', 'Nearest shopping mall', '最寄りのショッピングモール'];
+  for (const [i, l] of LANGS.entries()) {
+    for (const m of MALLS) assert.ok(isMall({ type: 12, name: m[i] }), m[i]);
+    for (const s of SHOPS) assert.ok(!isMall({ type: 12, name: s[i] }), s[i]);
+    const mall = spot(12, MALLS[0], 1), more = [spot(12, 'WinMart+', 5), spot(13, HOM, 3), spot(13, FLOWERS, 2)];
+    assert.deepEqual(keys(l, [mall, ...more]), [[SUPER[i], 'WinMart+']], l);
+    assert.deepEqual(keys(l, [mall, ...more.slice(1)]), [[MARKET[i], HOM[i]]], l);
+    assert.deepEqual(keys(l, [mall, more[2]]), [[NEAR_MALL[i], MALLS[0][i]]], l); // cho hoa khong tinh
+    const f = buildingFaq(l, { name: 'Toa', near: list(l, [mall]) })[0]; assert.ok(f.q.includes(['trung tâm thương mại', 'shopping mall', 'ショッピングモール'][i]) && f.text.includes(MALLS[0][i]) && !/siêu thị|supermarket|スーパー/i.test(f.q + f.text), f.text);
+    // danh sach: mot nhom chung; the tren ban do noi ve tung noi
+    const h = html(l, [mall, more[0]]), map = JSON.parse(/id="near-data">([\s\S]*?)<\/script>/.exec(h)[1]).near;
+    assert.deepEqual(groups(l, [mall, more[0]]), { [['Siêu thị, trung tâm thương mại', 'Supermarkets & malls', 'スーパー・ショッピングモール'][i].replace('&', '&amp;')]: ['shop', MALLS[0][i], 'WinMart+'] }, l);
+    assert.deepEqual(map.map((x) => x.l), [PLACE_TYPES[MALL][i], PLACE_TYPES[12][i]], l);
+    const old = nearestShop(list(l, [mall, ...more]), true); assert.deepEqual([old.type, old.place.name], [12, MALLS[0][i]], l);
+    assert.equal(buildingFaq(l, { name: 'Toa', near: list(l, [mall, ...more]), rest: true })[0].text.includes(MALLS[0][i]), true, l);
+  }
 });
 
 test('danh sach rong hoac thieu loai: khong co dong nao', () => {

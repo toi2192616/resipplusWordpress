@@ -108,7 +108,7 @@ export default async function project({ lang, params, rawPath, url }) {
   for (const q of m.faq) q.a = await fixLinks(q.a, lang);
   // 12/12: FAQ tu sinh tu du lieu cua chinh toa (gia + so can, dien tich + phong ngu, dich vu da gom, sieu thi / y te gan nhat) - src/faq.mjs.
   // Cau Admin (questionList) dat truoc; cau tu sinh chi them chu de Admin chua hoi; thieu du lieu thi bo cau.
-  m.faq = mergeFaq(m.faq, buildingFaq(lang, { name: m.name, units: m.units, included: m.included, near: m.near }));
+  m.faq = mergeFaq(m.faq, buildingFaq(lang, { name: m.name, units: m.units, included: m.included, near: m.near, rest: isResting(m.id) }));
   const faq = m.faq.length ? `<section class="dsec" aria-labelledby="s-faq"><h2 id="s-faq" class="dsec__h">${t('Câu hỏi thường gặp', 'Questions about this building', 'よくあるご質問')}</h2><div class="faq">${m.faq.map((q) => `<details class="faq__i"><summary>${esc(q.q)}</summary><div class="prose">${q.a}</div></details>`).join('')}</div></section>` : '';
 
   // 23/12 (viec 29): dong link chu sang trang khu vuc trum len toa, trang so phong ngu cua can dang trong, trang loai hinh.

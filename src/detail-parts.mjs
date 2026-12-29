@@ -9,7 +9,7 @@ import { getFooter } from './api.mjs';
 import { teamHtml } from './concierge.mjs';
 import { vndHtml } from './fx.mjs';
 import { unitAlt, unitPhotoAlts } from './image-alt.mjs';
-import { VET, NEAREST, nearestShop, nearestCare } from './place-types.mjs';
+import { VET, MALL, NEAREST, PLACE_TYPES, OLD_LABEL, isMall, nearestShop, nearestCare } from './place-types.mjs';
 import { isResting } from './resting.mjs';
 import { saysNo } from './service-split.mjs';
 import { svcHref } from './svc-data.mjs';
@@ -238,15 +238,17 @@ export function nearbyHtml(lang, nearAll, me) {
   if (!nearAll.length || !me.lat) return '';
   const cnt = new Map();
   const keep = new Set(nearAll.slice().sort((a, b) => a.km - b.km).filter((n) => { const k = cnt.get(n.label) || 0; cnt.set(n.label, k + 1); return k < NEAR_PER; }));
-  const near = nearAll.filter((n) => keep.has(n)); // giu thu tu uu tien cua nearby()
+  const rest = isResting(me.id), li = lang === 'vi' ? 0 : lang === 'ja' ? 2 : 1; // rest: toa doi chung, giu chu cu
+  const near = nearAll.filter((n) => keep.has(n)).map((n) => (rest && OLD_LABEL[n.type] ? { ...n, label: OLD_LABEL[n.type][li] } : n)); // giu thu tu uu tien cua nearby()
+  const kind = (n) => (!rest && n.type === 12 ? PLACE_TYPES[isMall(n) ? MALL : 12][li] : n.label); // the tren ban do noi ve MOT noi: "Sieu thi", khong phai ten nhom
   const food = near.filter((n) => [3, 6, 8, 4].includes(n.type)).sort((a, b) => a.km - b.km)[0];
-  const keys = [nearestShop(near), nearestCare(near)].filter(Boolean).map(({ place, type }) => [place, t(...NEAREST[type])]); // chon va dat nhan: src/place-types.mjs (viec 57)
+  const keys = [nearestShop(near, rest), nearestCare(near)].filter(Boolean).map(({ place, type }) => [place, t(...NEAREST[type])]); // chon va dat nhan: src/place-types.mjs (viec 57)
   if (food) keys.push([food, t('Ăn uống gần nhất', 'Nearest place to eat', '最寄りの飲食店')]);
   const groups = new Map();
   near.forEach((n, i) => { if (!groups.has(n.label)) groups.set(n.label, []); groups.get(n.label).push({ ...n, i }); });
   const used = new Set(near.map((n) => catOf(n.type)));
-  const legend = NEAR_CAT.filter(([c]) => used.has(c)).map(([c, , now, old]) => [c, (isResting(me.id) && old) || now]).map(([c, lab]) => `<li><span class="near__dot near__dot--${c}"></span>${esc(lab[lang === 'vi' ? 0 : lang === 'ja' ? 2 : 1])}</li>`).join('');
-  const data = { me: { lat: me.lat, lng: me.lng, name: me.name }, near: near.map((n) => ({ n: n.name, l: n.label, c: catOf(n.type), w: walkText(n.km, lang), a: n.address, lat: n.lat, lng: n.lng, ...(n.type === 16 && n.km > 1.6 ? { far: 1 } : {}) })) }; // far: truong xa qua di bo, ban do khong thu nho lai vi no (detail.js)
+  const legend = NEAR_CAT.filter(([c]) => used.has(c)).map(([c, , now, old]) => [c, (rest && old) || now]).map(([c, lab]) => `<li><span class="near__dot near__dot--${c}"></span>${esc(lab[li])}</li>`).join('');
+  const data = { me: { lat: me.lat, lng: me.lng, name: me.name }, near: near.map((n) => ({ n: n.name, l: kind(n), c: catOf(n.type), w: walkText(n.km, lang), a: n.address, lat: n.lat, lng: n.lng, ...(n.type === 16 && n.km > 1.6 ? { far: 1 } : {}) })) }; // far: truong xa qua di bo, ban do khong thu nho lai vi no (detail.js)
   return `<div class="near">
   ${keys.length ? `<ul class="near__keys">${keys.map(([n, label]) => `<li><span class="near__k">${esc(label)}</span><button type="button" class="near__kn" data-near="${near.indexOf(n)}">${esc(n.name)}</button><span class="near__w">${icon.walk}${esc(walkText(n.km, lang))}</span></li>`).join('')}</ul>` : ''}
   <div class="near__body">

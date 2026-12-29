@@ -45,8 +45,8 @@ test('bang loai: 5 = shop nho, 10 = tiem mong, 16 = truong hoc; khong loai nao k
     for (const T of [FACILITY, PLACE_TYPES]) for (const [k, v] of Object.entries(T)) if (k !== '16') assert.ok(!/trường học|school|学校/i.test(v[i]), `${k} ${v[i]}`);
     if (l !== 'vi') assert.equal(placeType({ type: 5, typeDisp: '5.Shop nhỏ' }, l), FACILITY[5][i]);
   }
-  // chu dang hien o cac loai khac giu nguyen
-  assert.deepEqual([4, 9, 15, 19].map((k) => FACILITY[k][1] + FACILITY[k][2]), ['Restaurant & barレストラン・バー', 'Barber理容室', 'Gymジム', 'Massage & saunaマッサージ＆サウナ']);
+  // chu dang hien o cac loai khac; loai 9 hai noi cung mot nhan (Web Resi 29/12/2026)
+  assert.deepEqual([4, 9, 15, 19].map((k) => FACILITY[k][1] + FACILITY[k][2]), ['Restaurant & barレストラン・バー', 'Hair salonヘアサロン', 'Gymジム', 'Massage & saunaマッサージ＆サウナ']);
   assert.deepEqual([4, 9, 15, 19].map((k) => placeType({ type: k }, 'en') + placeType({ type: k }, 'ja')), ['Restaurant & barレストラン・バー', 'Hair salonヘアサロン', 'Gymフィットネスジム', 'Massage & saunaマッサージ・サウナ']);
 });
 
