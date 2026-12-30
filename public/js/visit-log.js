@@ -44,25 +44,21 @@
     try { fetch('/api/visit', { method: 'POST', body: body, keepalive: true }).catch(function () {}); } catch (e) { /* bo qua */ }
   }
 
-  // ---- Xem trang: khach nhin trang du 5 giay, hoac cuon, cham, bam phim. Trang mo ngam thi cho toi luc khach nhin.
-  var left = V.h || document.hidden ? 5000 : Math.max(0, 5000 - (window.performance ? performance.now() : 0)), since = 0, timer = 0, touched = now();
-  function view() { if (seen || document.hidden) return; seen = 1; clearTimeout(timer); send(['View']); }
-  function watch() {
-    clearTimeout(timer);
-    if (seen) return;
-    if (document.hidden) { if (since) left = Math.max(0, left - (now() - since)); since = 0; }
-    else { since = now(); timer = setTimeout(view, left); }
+  // ---- Xem trang: ghi o thao tac that dau tien, moi lan mo trang mot lan (30/12: bo cach "nhin 5 giay", khong tinh cuon dung mot minh; may tu dong
+  // mo trang roi de yen hoac cuon bang ma). Chuot: hai lan o hai cho khac nhau, vi trinh duyet tu bao mot lan khi trang hien ra duoi con tro dung yen.
+  var at = '', wait = 0, touched = now();
+  function view() { if (!seen) { seen = 1; send(['View']); } }
+  function act(e) {
+    if (!e.isTrusted) return;
+    if (e.type === 'mousemove') { var was = at; at = e.screenX + ',' + e.screenY; if (!was || was === at) return; }
+    var a = !seen && e.target && e.target.closest && e.target.closest('a[href]');
+    if (a && kind(a)) wait = wait || setTimeout(view, 700); // sap bam lien he: cho de View va lien he di chung mot goi
+    else view();
+    if (now() - touched > 6e4) { touched = now(); visit(); } // con dang doc thi luot chua nghi
   }
-  document.addEventListener('visibilitychange', watch);
-  ['scroll', 'wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) {
-    window.addEventListener(t, function () {
-      if (document.hidden) return;
-      view();
-      if (now() - touched > 6e4) { touched = now(); visit(); } // con dang doc thi luot chua nghi
-    }, { passive: true });
-  });
-  // Quay lai trang con giu trong bo nho dem cua trinh duyet = mo lai trang mot lan nua.
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { seen = 0; left = 5000; since = 0; watch(); } });
+  ['mousemove', 'wheel', 'touchstart', 'keydown', 'mousedown', 'click'].forEach(function (t) { window.addEventListener(t, act, { capture: true, passive: true }); });
+  // Quay lai trang con giu trong bo nho dem cua trinh duyet = mo lai trang mot lan nua, cho thao tac moi.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { seen = 0; at = ''; clearTimeout(wait); wait = 0; } });
 
   // ---- Lien he. So trong bai viet hoac trang dia diem co the la cua benh vien, quan an: chi tinh khi trung mot so cua Property Plus o phan chung cua trang.
   var FOREIGN = '.prose,.el__info';
@@ -77,10 +73,9 @@
     var k = x === 'Form' ? x : kind(x);
     if (!k || now() - (last[k] || 0) < 3000) return; // bam dup
     last[k] = now();
-    var first = !seen; seen = 1; clearTimeout(timer);
+    var first = !seen; seen = 1; clearTimeout(wait);
     send(first ? ['View', k] : [k]);
   };
   V.q.splice(0).forEach(function (x) { V.add(x); }); // truoc view(): bam lien he ngay thi View va lien he di chung mot goi
   if (V.e) view();
-  watch();
 })();

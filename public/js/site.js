@@ -17,7 +17,7 @@
     // 1 giay sau "load" hoac lan dau nguoi dung cuon/cham/bam phim. Chay truoc LCP thi Lighthouse tinh ca vao LCP.
     var later = [], fired = 0;
     window.ppAfterLoad = function (cb) { if (fired) cb(); else later.push(cb); };
-    function fire(e) { if (fired) return; fired = 1; later.splice(0).forEach(function (cb) { try { cb(e); } catch (x) { /* bo qua */ } }); } // e = khach vua cuon, cham, bam phim
+    function fire() { if (fired) return; fired = 1; later.splice(0).forEach(function (cb) { try { cb(); } catch (x) { /* bo qua */ } }); }
     if (document.readyState === 'complete') setTimeout(fire, 1000);
     else window.addEventListener('load', function () { setTimeout(fire, 1000); }, { once: true });
     ['scroll', 'wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, fire, { once: true, passive: true }); });
@@ -210,13 +210,15 @@
   window.ppLeadSource = function () { try { return JSON.parse(sessionStorage.getItem('pp-src') || 'null'); } catch (e) { return null; } };
 
   // ---- Viec 83 (30/12/2026): ghi luot xem trang va luot lien he cho Admin. <body data-visit-js> chi co tren web that (src/visit-log.mjs).
-  // js/visit-log.js tai sau khi trang xong 1 giay; link khach bam truoc luc do thi giu lai trong q.
+  // js/visit-log.js tai sau khi trang xong 1 giay; link khach bam truoc luc do thi giu lai trong q,
+  // e = da co thao tac that (isTrusted). Cuon khong tinh: ma cung cuon duoc.
   (function () {
     var js = document.body.getAttribute('data-visit-js'), v;
     if (!js || window.top !== window) return;
-    v = window.ppVisit = { p: location.pathname, h: document.hidden, q: [], add: function (x) { v.q.push(x); } };
-    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) v.add(a); }, true);
-    window.ppAfterLoad(function (e) { v.e = !!e; var s = document.createElement('script'); s.src = js; document.head.appendChild(s); });
+    v = window.ppVisit = { p: location.pathname, q: [], add: function (x) { v.q.push(x); } };
+    document.addEventListener('click', function (e) { var a = e.isTrusted && e.target.closest && e.target.closest('a[href]'); if (a) v.add(a); }, true);
+    ['wheel', 'touchstart', 'keydown', 'mousedown', 'click'].forEach(function (t) { window.addEventListener(t, function (e) { if (e.isTrusted) v.e = 1; }, { capture: true, passive: true }); });
+    window.ppAfterLoad(function () { var s = document.createElement('script'); s.src = js; document.head.appendChild(s); });
   })();
 
   // ---- Do chuyen doi (12/12, port pplusTrackFormSuccess cua theme WP Resi): form gui THANH CONG -> nap an trang cam on

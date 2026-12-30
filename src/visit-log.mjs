@@ -1,7 +1,7 @@
 // Viec 83 (Loi duyet 30/12/2026): ghi luot xem trang va luot lien he, gui sang man "Do khach" cua Admin Resi (POST {Admin}/Visit/SaveBatch).
 // Trinh duyet (public/js/visit-log.js) bao ve /api/visit; o day kiem lai tung o, xep hang trong bo nho, 15 giay gui Admin mot lan.
 // Chi chay tren web that: PP_LIVE_FORMS=1 va khong co PP_NOINDEX. Tat: PP_VISIT_LOG=0. Tat thi trang khong them mot chu nao, /api/visit tra 404.
-// KHONG luu: ten, email, so dien thoai, noi dung khach viet, ma bam quang cao, chuoi ten trinh duyet. IP chi gui kem luot vao tu quang cao Google.
+// KHONG luu: ten, email, so dien thoai, noi dung khach viet, ma bam quang cao, nguyen chuoi ten trinh duyet (chi gui he dieu hanh, trinh duyet, so phien ban lon). IP chi gui kem luot vao tu quang cao Google.
 // Loi o day khong duoc cham toi trang hay form cua khach. Khoa PP_VISIT_KEY (neu co) chi nam o dau yeu cau gui Admin: khong ra trang, /healthz, nhat ky.
 import crypto from 'node:crypto';
 import net from 'node:net';
@@ -49,7 +49,7 @@ const utm = (s) => (String(s ?? '').includes('@') ? '' : cleanText(s, 60));
 const stamp = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
 
 /** Goi trinh duyet { k: ['View', 'Phone'], c, v, p, n: 'Unit|Ten', l, ref, us, um, uc, ad, d } -> cac dong theo bang "Goi du lieu"; sai -> []. */
-export function rowsOf(raw, { ip = '', now = Date.now(), id = crypto.randomUUID } = {}) {
+export function rowsOf(raw, { ip = '', b = '', now = Date.now(), id = crypto.randomUUID } = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.k)) return [];
   const ks = [...new Set(raw.k)].slice(0, 2).filter((k) => KINDS.includes(k)), c = uuid(raw.c), v = uuid(raw.v), p = cleanPath(raw.p);
   const s = String(raw.n ?? ''), i = s.indexOf('|'), pk = s.slice(0, Math.max(0, i));
@@ -57,7 +57,7 @@ export function rowsOf(raw, { ip = '', now = Date.now(), id = crypto.randomUUID 
   const ad = raw.ad === 1 || raw.ad === true, from = net.isIP(ip) ? ip.slice(0, 45) : '';
   const base = {
     c, v, p, pk, n: cleanText(s.slice(i + 1), 160), l: raw.l, ref: host(raw.ref),
-    us: utm(raw.us), um: utm(raw.um), uc: utm(raw.uc), ad, d: DEVICES.includes(raw.d) ? raw.d : 'Desktop', ...(ad && from ? { ip: from } : {}),
+    us: utm(raw.us), um: utm(raw.um), uc: utm(raw.uc), ad, d: DEVICES.includes(raw.d) ? raw.d : 'Desktop', b, ...(ad && from ? { ip: from } : {}),
   };
   // Gio lay cua may chu (dong ho may khach hay sai). Goi co nhieu dong (View + bam lien he): dong truoc som hon 1 giay de giu dung thu tu.
   return ks.map((k, j) => ({ id: id(), t: stamp(now - (ks.length - 1 - j) * 1000), k, ...base }));
@@ -66,6 +66,18 @@ export function rowsOf(raw, { ip = '', now = Date.now(), id = crypto.randomUUID 
 // May tu dong nhan ra qua ten trinh duyet. "CUBOT" la hang dien thoai, khong phai may.
 const BOT = /(?<!cu)bot(?:\b|[\/_-])|crawl|spider|slurp|headless|lighthouse|page ?speed|inspectiontool|googleother|google-(?:extended|read|safety)|mediapartners|bingpreview|facebookexternalhit|meta-external|(?:chatgpt|claude|perplexity|mistralai)-user|gtmetrix|pingdom|uptime|monitor|phantomjs|puppeteer|playwright|selenium|prerender|scrap|archiver|validator|curl|wget|python|java\/|go-http|okhttp|axios|node-fetch|undici|postman/i;
 export const isBot = (ua) => { const s = String(ua || ''); return s.length < 20 || BOT.test(s); };
+
+// O "b": he dieu hanh + trinh duyet, chi so phien ban lon, de sau nay loc nhom may tu dong. Phan nao khong nhan ra thi bo phan do.
+const WIN = { '10.0': '10', '6.3': '8', '6.2': '8', '6.1': '7', '6.0': 'Vista' };
+const OS = [['iPhone', /\biP(?:hone|od)\b(?:.*? OS (\d+))?/], ['iPad', /\biPad\b(?:.*? OS (\d+))?/], ['Android', /\bAndroid(?: (\d+))?/], ['Windows', /\bWindows NT (\d+\.\d+)/], ['ChromeOS', /\bCrOS\b/], ['macOS', /\bMacintosh\b(?:.*? Mac OS X (\d+))?/], ['Linux', /\bLinux\b/]];
+// Thu tu: trinh duyet trong ung dung, trinh duyet dung nhan Chrome, roi moi toi Chrome va Safari.
+const BROWSERS = [['Facebook', /\bFBAV\/(\d+)/], ['Instagram', /\bInstagram (\d+)/], ['Zalo', /\bZalo\b/], ['LINE', /\bLine\/(\d+)/], ['TikTok', /\b(?:musical_ly|trill|BytedanceWebview)/], ['Google App', /\bGSA\/(\d+)/],
+  ['Edge', /\bEdg(?:e|A|iOS)?\/(\d+)/], ['Opera', /\b(?:OPR|OPT|OPiOS)\/(\d+)/], ['Samsung Internet', /\bSamsungBrowser\/(\d+)/], ['Coc Coc', /\bcoc_coc_browser\/(\d+)/], ['UC', /\bUCBrowser\/(\d+)/], ['Yandex', /\bYaBrowser\/(\d+)/],
+  ['Firefox', /\b(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /\b(?:Chrome|CriOS)\/(\d+)/], ['Safari', /\bVersion\/(\d+)[\d.]* .*\bSafari\//]];
+export function agentOf(ua) {
+  const s = String(ua || '').slice(0, 1000), pick = (list) => { for (const [name, re] of list) { const m = re.exec(s); if (m) return [name, name === 'Windows' ? WIN[m[1]] : m[1]?.slice(0, 4)]; } return []; };
+  return [...pick(OS), ...pick(BROWSERS)].filter(Boolean).join(' ').slice(0, 40);
+}
 
 /** Yeu cau den tu chinh trang cua web? Trinh duyet moi: Sec-Fetch-Site; trinh duyet cu: Origin. */
 export function fromOwnPage(req, origin = ORIGIN) {
@@ -123,7 +135,7 @@ export function takeVisit(req, body) {
   try {
     const ip = clientIp(req).replace(/^::ffff:(?=\d+\.)/i, ''); // IPv4 di qua cong IPv6
     if (isBot(req.headers['user-agent']) || tooMany(ip)) return 0;
-    const rows = rowsOf(JSON.parse(body), { ip });
+    const rows = rowsOf(JSON.parse(body), { ip, b: agentOf(req.headers['user-agent']) });
     queue.add(rows);
     return rows.length;
   } catch { return 0; }

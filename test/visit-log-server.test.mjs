@@ -49,7 +49,7 @@ test('goi hop le: tra 204 rong, Admin nhan dung dang, kem khoa; khoa khong co o 
   assert.equal(r.status, 204); assert.equal(await r.text(), ''); assert.match(r.headers.get('cache-control'), /no-store/);
   const g = await until(() => got[n]);
   assert.equal(g.method, 'POST'); assert.match(g.type, /application\/json; charset=utf-8/); assert.equal(g.key, KEY);
-  assert.deepEqual(g.rows.map((x) => [x.k, x.c, x.v, x.p, x.pk, x.n, x.l, x.ref, x.ad, x.d, x.ip]), ['View', 'Zalo'].map((k) => [k, C, V, '/en', 'Other', 'Trang chủ', 'en', 'google.com', true, 'Mobile', '203.0.113.9']));
+  assert.deepEqual(g.rows.map((x) => [x.k, x.c, x.v, x.p, x.pk, x.n, x.l, x.ref, x.ad, x.d, x.b, x.ip]), ['View', 'Zalo'].map((k) => [k, C, V, '/en', 'Other', 'Trang chủ', 'en', 'google.com', true, 'Mobile', 'iPhone 18 Safari 18', '203.0.113.9']));
   assert.ok(Math.abs(Date.parse(g.rows[1].t) - Date.now()) < 5000); assert.match(g.rows[0].t, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   await idle(); const h = await site.get('/healthz'); assert.ok(!h.body.includes(KEY)); assert.equal((await stats()).state, 'on'); assert.ok(!(await site.get('/')).body.includes(KEY));
 });

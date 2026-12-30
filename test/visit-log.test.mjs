@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 process.env.PP_API = 'http://127.0.0.1:9';
-const { settings, rowsOf, cleanPath, cleanText, isBot, fromOwnPage, createQueue, visitAttrs, EVERY, BATCH, KEEP, REST_MAX } = await import('../src/visit-log.mjs');
+const { settings, rowsOf, cleanPath, cleanText, isBot, fromOwnPage, createQueue, visitAttrs, agentOf, EVERY, BATCH, KEEP, REST_MAX } = await import('../src/visit-log.mjs');
 const { projectVisit, unitVisit, blogVisit, listVisit } = await import('../src/visit-names.mjs');
 
 const C = '11111111-2222-4333-8444-555555555555', V = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', T = Date.parse('2026-12-30T02:12:05.678Z');
@@ -18,9 +18,10 @@ test('cong tac: chi chay khi PP_LIVE_FORMS=1 va khong PP_NOINDEX; PP_VISIT_LOG=0
 
 test('mot dong dung bang "Goi du lieu": du o, gio UTC khong co phan nghin giay, ma dong rieng', () => {
   const r = one();
-  assert.deepEqual(Object.keys(r).sort(), ['ad', 'c', 'd', 'id', 'k', 'l', 'n', 'p', 'pk', 'ref', 't', 'uc', 'um', 'us', 'v'].sort());
+  assert.deepEqual(Object.keys(r).sort(), ['ad', 'b', 'c', 'd', 'id', 'k', 'l', 'n', 'p', 'pk', 'ref', 't', 'uc', 'um', 'us', 'v'].sort());
   assert.match(r.id, /^[0-9a-f-]{36}$/); assert.equal(r.t, '2026-12-30T02:12:05Z');
-  assert.deepEqual({ ...r, id: 0, t: 0 }, { id: 0, t: 0, k: 'View', c: C, v: V, p: '/en/rental-apartment/ha-noi', pk: 'List', n: 'Danh sách căn hộ Hà Nội', l: 'en', ref: 'google.com', us: '', um: '', uc: '', ad: false, d: 'Mobile' });
+  assert.deepEqual({ ...r, id: 0, t: 0 }, { id: 0, t: 0, k: 'View', c: C, v: V, p: '/en/rental-apartment/ha-noi', pk: 'List', n: 'Danh sách căn hộ Hà Nội', l: 'en', ref: 'google.com', us: '', um: '', uc: '', ad: false, d: 'Mobile', b: '' });
+  assert.equal(one({ b: 'trinh duyet tu khai' }, { b: 'Windows 10 Chrome 142' }).b, 'Windows 10 Chrome 142');
   assert.notEqual(one().id, one().id);
 });
 
@@ -66,6 +67,15 @@ test('may tu dong: bo; trinh duyet that, ke ca trong ung dung va dien thoai CUBO
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15']) assert.equal(isBot(u), false, u);
 });
 
+test('o b: he dieu hanh, trinh duyet, so phien ban lon; khong nhan ra thi trong; khong bao gio dai qua 40 hay kem ten may', () => {
+  const W = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36', I = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)', A = 'Mozilla/5.0 (Linux; Android 16; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko)', M = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+  for (const [u, want] of [[W, 'Windows 10 Chrome 142'], [`${W} Edg/142.0.0.0`, 'Windows 10 Edge 142'], [`${W} OPR/120.0`, 'Windows 10 Opera 120'], [W.replace('Chrome/', 'coc_coc_browser/140.0.1 Chrome/'), 'Windows 10 Coc Coc 140'], [W.replace('10.0;', '6.1;'), 'Windows 7 Chrome 142'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0', 'Windows 10 Firefox 145'], [`${I} Version/19.1 Mobile/15E148 Safari/604.1`, 'iPhone 19 Safari 19'], [`${I} CriOS/142.0.7444.46 Mobile/15E148 Safari/604.1`, 'iPhone 19 Chrome 142'],
+    [`${I} Mobile/15E148 Safari Line/15.2.0`, 'iPhone 19 LINE 15'], [`${I} GSA/343.0 Mobile/15E148 Safari/604.1`, 'iPhone 19 Google App 343'], [`${I} Mobile/22B83 [FBAN/FBIOS;FBAV/490.0.0.1;FBDV/iPhone17,1]`, 'iPhone 19 Facebook 490'], [`${I} Mobile/22B83`, 'iPhone 19'],
+    [`${A} Chrome/142.0.0.0 Mobile Safari/537.36`, 'Android 16 Chrome 142'], [`${A} SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36`, 'Android 16 Samsung Internet 28'], [`${A} Version/4.0 Chrome/142.0.0.0 Mobile Safari/537.36 Zalo android/12121065`, 'Android 16 Zalo'],
+    [`${M} Version/19.0 Safari/605.1.15`, 'macOS 10 Safari 19'], ['Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', 'iPad 18 Safari 18'], ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36', 'Linux Chrome 142'],
+    ['', ''], [undefined, ''], ['la'.repeat(5000), '']]) { assert.equal(agentOf(u), want, u); assert.ok(want.length <= 40); }
+});
 test('chi nhan tu trang cua chinh web', () => {
   const q = (h) => ({ headers: { host: 'propertyplus.com.vn', ...h } }), O = 'https://propertyplus.com.vn';
   assert.ok(fromOwnPage(q({ 'sec-fetch-site': 'same-origin', origin: O }), O)); assert.ok(fromOwnPage(q({}), O)); assert.ok(fromOwnPage(q({ host: '127.0.0.1:3100', origin: O }), O));
