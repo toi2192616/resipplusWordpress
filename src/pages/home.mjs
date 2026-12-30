@@ -21,6 +21,7 @@ import { diffItems, vmmItems } from '../brand-copy.mjs';
 import { vndHtml, vndOn, fxNoteText } from '../fx.mjs';
 import { latinName } from '../seo-auto.mjs';
 import { unitAlt } from '../image-alt.mjs';
+import { cleanTitle, newestOf, newestPosts } from '../post-list.mjs';
 
 // Logo khach hang (anh tinh copy tu theme WP Resi, assets/Content/ImgHome/ImgKhachHang).
 // 11/12: anh da cat sat vien trang; [file, ten cong ty (alt), rong, cao hien thi] - kich thuoc chia theo cung "dien tich thi giac"
@@ -245,6 +246,7 @@ function careBlocks(lang, t, p) {
 
 export default async function home({ lang }) {
   const t = tFor(lang), p = paths(lang);
+  const latest = newestPosts(lang); // chay song song, lay ket qua o khoi blog cuoi trang
   const [h, nav] = await Promise.all([getHome(lang), getNav(lang)]);
   const inv = inventory(lang);
   const total = inv?.total || 0;
@@ -389,10 +391,10 @@ export default async function home({ lang }) {
   </div>
 </section>`;
 
-  // ---- Blog
-  const cleanT = (s) => String(s || '').replace(/s*[|｜]s*(propertys*plus|プロパティプラス)s*$/i, '').trim();
-  const posts = (h?.khamPhaVietNamList || []).filter((x) => x.alias && x.id && x.title).slice(0, 6)
-    .map((x) => ({ ...x, title: cleanT(x.title), subTitle: cleanT(x.subTitle) === cleanT(x.title) ? '' : x.subTitle }));
+  // ---- Blog: sau bai moi nhat cua moi chuyen muc (viec 82); Admin loi, tra rong hoac cham -> danh sach chuyen muc 14 trong Home/GetIndex nhu truoc
+  const fresh = await latest();
+  const posts = (fresh.length ? fresh : newestOf(lang, h?.khamPhaVietNamList))
+    .map((x) => ({ ...x, title: cleanTitle(x.title), subTitle: cleanTitle(x.subTitle) === cleanTitle(x.title) ? '' : x.subTitle }));
   const blogHtml = posts.length ? `<section class="hsec paper hsec--blog" aria-labelledby="h-blog">
   <div class="wrap hsec__in">
     <div class="hsec__head">
@@ -400,7 +402,7 @@ export default async function home({ lang }) {
       <a class="hsec__all" href="${esc(p.blogs)}">${t('Tất cả bài viết', 'All articles', 'すべての記事')} ${icon.arrow}</a>
     </div>
     <ul class="posts">${posts.map((x, i) => `<li class="posts__i${i < 3 ? ' has-ph' : ''}"><a href="${esc(p.blog(x.alias, x.id))}">
-      ${i < 3 ? `<span class="posts__ph" aria-hidden="true"><img src="${esc(img(x.img))}" alt="${esc(x.title)}" width="480" height="320" loading="lazy" decoding="async"></span>` : ''}
+      ${i < 3 ? `<span class="posts__ph" aria-hidden="true">${x.img ? `<img src="${esc(img(x.img))}" alt="${esc(x.title)}" width="480" height="320" loading="lazy" decoding="async">` : ''}</span>` : ''}
       <span class="posts__t">${esc(x.title)}</span>
       ${i < 3 && x.subTitle ? `<span class="posts__s">${esc(x.subTitle)}</span>` : ''}
     </a></li>`).join('')}</ul>

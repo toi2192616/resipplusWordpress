@@ -14,6 +14,27 @@ const lists = {}; // lang -> { map: Map(id -> dong API) | null, at: luc doc xong
 /** Bo duoi ten thuong hieu trong tieu de Admin. */
 export const cleanTitle = (s) => String(s || '').replace(/\s*[|｜]\s*(property\s*plus|プロパティプラス)\s*$/i, '').trim();
 
+// ---------- Khoi "Living in Hanoi" o trang chu (30/12/2026, viec 82)
+// Truoc do khoi lay khamPhaVietNamList cua Home/GetIndex = chi chuyen muc 14, nen bai moi cua chuyen muc khac khong bao gio len trang chu.
+/** Bai viet cho chu nha: khong hien trong khoi danh cho nguoi thue. Co bai moi cho chu nha thi them ma vao day. */
+export const OWNER_POSTS = new Set([286]);
+/** Danh sach API -> cac bai moi nhat cho nguoi thue, giu thu tu Admin; bo dong ban dich, bai da chuyen huong. */
+export const newestOf = (lang, list, n = 6) => (Array.isArray(list) ? list : []).filter((x) => !isTranslationRow(x) && !OWNER_POSTS.has(Number(x?.id)) && postOf(lang, x)).slice(0, n);
+const newest = {}; // lang -> cac bai cua lan doc gan nhat
+/**
+ * Goi NGAY dau trang (chay song song voi cac luot goi khac), tra ve ham lay ket qua, goi khi phan con lai cua trang da xong:
+ * da co danh sach -> dung luon; Admin loi hoac chua tra loi -> dung lan doc truoc, chua doc duoc lan nao thi cho them toi da ms.
+ * [] = chua co gi hoac Admin tra danh sach rong: noi goi dung danh sach cu.
+ */
+export function newestPosts(lang, ms = 300) {
+  let done = false;
+  const asked = getBlogs(lang, '', 1).catch(() => undefined).then((r) => { if (r !== undefined) newest[lang] = newestOf(lang, r?.listBlog); done = true; }); // undefined = Admin loi: giu lan doc truoc
+  return async () => {
+    if (!done && !newest[lang]?.length) { let timer; await Promise.race([asked, new Promise((go) => { timer = setTimeout(go, ms); })]); clearTimeout(timer); }
+    return newest[lang] || [];
+  };
+}
+
 /** Doc het cac trang; null = Admin loi hoac danh sach rong. */
 export async function readPosts(lang, get = getBlogs) {
   const first = await get(lang, '', 1);
