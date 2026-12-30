@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+process.env.PP_API = 'http://127.0.0.1:9';
+const { rowsOf } = await import('../src/visit-log.mjs');
 
 const read = (f) => fs.readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
 const LOG = read('visit-log.js'), SITE = read('site.js');
@@ -75,6 +77,10 @@ test('luot moi: nghi qua 30 phut, vao lai tu ten mien khac, tu quang cao; cung m
   p.open('/vi/a', { ref: 'https://chatgpt.com/' }).fire('scroll'); p.open('/vi/a?gbraid=x').fire('scroll'); p.wait(31 * MIN); p.open('/vi/b').fire('scroll');
   assert.deepEqual(p.sent.map(src), [['google.com', '', '', '', 0], ['chatgpt.com', '', '', '', 0], ['', '', '', '', 1], ['', '', '', '', 0]]);
   assert.equal(new Set(p.sent.map((x) => x.v)).size, 4); assert.equal(new Set(p.sent.map((x) => x.c)).size, 1);
+});
+test('ung dung Google tren Android: giu nguyen ten ung dung o o ref (Admin xep vao "Tim tren Google"), sang trang sau van giu', () => {
+  const APP = 'com.google.android.googlequicksearchbox', p = phone(); p.open('/en/a', { ref: `android-app://${APP}/` }).fire('scroll'); p.open('/en/b', { ref: 'https://propertyplus.com.vn/en/a' }).fire('scroll');
+  assert.deepEqual(p.sent.map((x) => x.ref), [APP, APP]); assert.equal(rowsOf(p.sent[0])[0].ref, APP); assert.equal(rowsOf(p.sent[1])[0].ref, APP);
 });
 test('tai lai trang, bam nut quay lai: van luot cu; www va khong www la mot web', () => {
   const p = phone(); p.open('/vi/a', { ref: 'https://www.google.com/' }).fire('scroll');
