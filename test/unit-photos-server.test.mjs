@@ -7,6 +7,8 @@ import path from 'node:path';
 import { testSite } from '../tools/test-site.mjs';
 import { unitPhotos } from '../src/detail-parts.mjs';
 import { restingTowers } from '../src/resting.mjs';
+import { paths } from '../src/i18n.mjs';
+import { ORIGIN, LOGO } from '../src/seo.mjs';
 
 const P = 'https://app.propertyplus.com.vn/back4resi/Photos/', ROOT = { vi: 'cho-thue-can-ho', en: 'rental-apartment', ja: 'rental-apartment' };
 const ALONE = 4901, OWN = 4902, ONE = 4903, NONE = 4904, SMALL = 4905, TWO = 4906, REST = 283; // REST: toa doi chung
@@ -91,6 +93,25 @@ test('JSON-LD bai viet: tac gia va nha xuat ban ghi du ten, link, logo', async (
   for (const l of ['vi', 'en', 'ja']) {
     const b = (await site.get(`/${l}/blog/bai-5`)).body, o = [...b.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((x) => x['@type'] === 'BlogPosting');
     for (const k of ['author', 'publisher']) { assert.equal(o[k]['@type'], 'Organization'); assert.match(o[k]['@id'], /\/#organization$/); assert.equal(o[k].name, 'Property Plus'); assert.match(o[k].url, /^https:.*\/$/); }
-    assert.match(o.publisher.logo.url, /\/assets\/img\/logo\.png$/); assert.equal(o.author.logo, undefined);
+    assert.equal(o.publisher.logo.url, LOGO); assert.equal(o.author.logo, undefined);
   }
+});
+// Viec 84: logo.png tung duoc khai ma khong co tep (404). Moi anh cua chinh web trong JSON-LD phai mo duoc; logo du co cho Google (112 x 112).
+test('JSON-LD: moi dia chi anh cua chinh web (logo, image) deu co tep trong public', async () => {
+  const KEYS = ['logo', 'image', 'photo', 'thumbnailUrl', 'contentUrl'], seen = new Map();
+  const urls = (x) => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(urls) : x ? urls(x.url || x.contentUrl) : []);
+  const walk = (o, at) => { if (!o || typeof o !== 'object') return; for (const [k, v] of Object.entries(o)) { if (KEYS.includes(k)) for (const u of urls(v)) if (!/^https?:/.test(u) || u.startsWith(ORIGIN + '/')) seen.set(u, [...(seen.get(u) || []), `${k} ${at}`]); walk(v, at); } };
+  const read = (b, at) => { const l = [...b.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]; assert.ok(l.length, at); for (const m of l) walk(JSON.parse(m[1]), at); };
+  for (const l of ['vi', 'en', 'ja']) {
+    const p = paths(l);
+    for (const u of [p.home, p.about, p.contact, p.ours, p.list, p.blogs, `/${l}/blog/bai-5`]) { const r = await site.get(u); assert.equal(r.status, 200, u); read(r.body, u); }
+    for (const pid of [ALONE, OWN]) read(await page(l, pid), `${l} ${pid}`);
+  }
+  for (const [u, at] of seen) {
+    assert.ok(u.startsWith(ORIGIN + '/assets/'), `${u}: ${at}`); const rel = u.slice(ORIGIN.length).split('?')[0];
+    assert.ok(fs.existsSync(new URL(`../public/${rel.slice('/assets/'.length)}`, import.meta.url)), `khong co tep ${u}: ${at}`);
+    const r = await site.get(rel); assert.equal(r.status, 200, u); assert.match(r.h.get('content-type'), /^image\//);
+  }
+  assert.equal(seen.get(LOGO).length, 15); // 4 trang co nut cong ty + bai viet, ba thu tieng
+  const png = fs.readFileSync(new URL('../public' + LOGO.slice((ORIGIN + '/assets').length), import.meta.url)); assert.ok(png.readUInt32BE(16) >= 112 && png.readUInt32BE(20) >= 112);
 });

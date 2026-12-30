@@ -6,6 +6,8 @@ import { isResting } from './resting.mjs';
 
 export const ORIGIN = String(process.env.PP_ORIGIN || 'https://propertyplus.com.vn').replace(/\/+$/, '');
 export const SITE_NAME = 'Property Plus';
+/** Logo khai trong JSON-LD (viec 84, 30/12/2026): Google can toi thieu 112 x 112; tep nay 147 x 134. Truoc do khai logo.png, tep khong co -> 404. */
+export const LOGO = ORIGIN + '/assets/img/logo-gold-text.png';
 // Server TEST (vd. cho phong marketing): PP_NOINDEX=1 -> moi trang noindex (meta + header X-Robots-Tag), robots.txt chan het.
 export const SITE_NOINDEX = process.env.PP_NOINDEX === '1';
 
@@ -103,7 +105,7 @@ export function ldOrganization(lang) {
     '@graph': [
       {
         '@type': ['Organization', 'RealEstateAgent'], '@id': ORIGIN + '/#organization', name: b.name, url: ORIGIN + '/',
-        logo: ORIGIN + '/assets/img/logo.png',
+        logo: LOGO,
         // GEO 11/12/2026: mo ta theo ngon ngu trang (truoc: 1 cau EN cho ca 3), chi su that co tren site.
         description: {
           vi: 'Property Plus (thành lập năm 2011) tư vấn và quản lý căn hộ cho thuê tại Hà Nội cho người nước ngoài: căn hộ dịch vụ 5 sao, chung cư cao cấp và các căn do Property Plus vận hành. Người thuê không mất phí môi giới; tư vấn bằng tiếng Nhật, tiếng Anh, tiếng Việt.',
@@ -130,7 +132,7 @@ export function ldOrganization(lang) {
 // GEO 11/12/2026: cac trang tinh truoc chi co BreadcrumbList. Nay noi vao thuc the Property Plus de AI/Google biet trang thuoc ai.
 export const ORG_REF = () => ({ '@type': 'Organization', '@id': ORIGIN + '/#organization', name: SITE_NAME, url: ORIGIN + '/' });
 /** Tac gia / nha xuat ban cua bai viet (viec 69): trang bai khong in nut cong ty nen phai ghi du ten, link, logo, khong chi @id. */
-export const ldPublisher = () => ({ ...ORG_REF(), logo: { '@type': 'ImageObject', url: ORIGIN + '/assets/img/logo.png' } });
+export const ldPublisher = () => ({ ...ORG_REF(), logo: { '@type': 'ImageObject', url: LOGO } });
 /** Ten thanh pho trong dia chi JSON-LD theo ngon ngu trang; toa doi chung giu nhu cu toi het 20/01/2027. */
 export const ldCity = (lang, pid) => (lang === 'vi' || isResting(pid) ? 'Hà Nội' : lang === 'ja' ? 'ハノイ' : 'Hanoi');
 
