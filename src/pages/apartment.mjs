@@ -12,7 +12,7 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldApartment, crumbsHtml } f
 import { apartmentModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
 import { icon, num, typeText, unavailableBody } from '../page-parts.mjs';
-import { gallery, factList, unitH1Html, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine, mobileBar } from '../detail-parts.mjs';
+import { gallery, factList, unitH1Html, rentH1Html, rentH1Long, servicesHtml, nearbyHtml, priceCard, viewingBlock, unitRows, districtHref, contactPhone, wrongLang, placeLine, mobileBar } from '../detail-parts.mjs';
 import { consultants } from '../concierge.mjs';
 import { fxNote } from '../fx.mjs';
 
@@ -70,7 +70,7 @@ export default async function apartment({ lang, params, rawPath, url }) {
     <div class="dmain">
       <header class="dhead">
         ${crumbsHtml(lang, crumbs)}
-        <h1 class="dhead__h1">${unitH1Html(m.h1)}</h1>
+        ${m.h1Rent ? `<h1 class="dhead__h1${rentH1Long(m.h1Rent, lang) ? ' dhead__h1--long' : ''}">${rentH1Html(m.h1Rent)}</h1>` : `<h1 class="dhead__h1">${unitH1Html(m.h1)}</h1>`}
         <p class="dhead__sub">${icon.pin}<span>${esc(placeLine(m.address, m.district))}</span></p>
         <ul class="dstrip">${strip.map(([ic, s]) => `<li>${ic}<span>${esc(s)}</span></li>`).join('')}</ul>
         ${m.ours ? `<p class="dhead__pp"><span class="u__pp">PP</span><span>${t('Căn do Property Plus vận hành: các dịch vụ bạn chọn được gộp vào giá thuê mỗi tháng.', 'A home run by Property Plus: the services you choose go into one monthly rent.', 'プロパティプラスが運営するお部屋です。お選びいただいたサービスを毎月の賃料にまとめてご提供いたします。')} <a href="${esc(p.ours)}">${t('Dự án của chúng tôi', 'Our residences', '自社運営物件')}</a></span></p>` : ''}

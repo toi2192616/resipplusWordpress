@@ -36,6 +36,33 @@ export function unitHeading(disp, building, lang, floor = '', keep = false) {
   if (at < 0) return s;
   return (no ? s.slice(0, at) + as(no) : s.slice(0, at).trimEnd()) + s.slice(at + cum.length);
 }
+/** Viec 85 (30/12/2026): H1 trang can co chu "can ho ... cho thue" (truoc chi co ten toa, tang, ma). heading = cau H1 cu (unitHeading) nen ten du an, ten thap,
+ *  so tang giu dung nhu cu; chu loai can lay theo title (unitKind). Tra cac doan [chu, loai] de giao dien khong cat doi cum: loai 'keep' | 'id' | ''.
+ *  Ban Viet: Admin ghep "Toa " + ten thap nen co "Toa Toa B", "Toa Thap Centro" -> "toa B", "thap Centro".
+ *  Cau khong co "(ID: n)" o cuoi: dung ten du an, so tang, ma cua can (fb). */
+export function unitRentParts(heading, d, lang, fb = {}) {
+  let head = String(heading ?? '').normalize('NFC').trim(), floor = '', tower = '';
+  const idm = /\s*\(ID:\s*(\d+)\s*\)$/.exec(head);
+  const cut = (re) => { const m = re.exec(head); if (m) head = head.slice(0, m.index).trim(); return m ? String(m[1] || '').trim() : ''; };
+  if (idm) {
+    head = head.slice(0, idm.index).trim();
+    floor = cut(lang === 'ja' ? /\s+-\s+((?:(?!\s-\s).)*?)\s*階$/ : lang === 'en' ? /\s+-\s+Floor(?:\s+((?:(?!\s-\s).)*))?$/i : /\s+-\s+Tầng(?:\s+((?:(?!\s-\s).)*))?$/i);
+    tower = cut(lang === 'ja' ? /\s+-\s+((?:(?!\s-\s).)*?\S\s*ビル)$/ : lang === 'en' ? /\s+-\s+Building\s+((?:(?!\s-\s).)+)$/i : /\s+-\s+(?:Tòa|Toà)\s+((?:(?!\s-\s).)+)$/i);
+  } else { head = String(fb.name ?? '').trim(); floor = String(fb.floor ?? '').trim(); }
+  const id = idm ? idm[1] : Number(fb.id) || '';
+  if (!head) return null;
+  const kind = unitKind(d, lang), bed = lang === 'en' ? kind.replace(/-Bedroom$/, '-bedroom') : lang === 'vi' ? kind.replace(/ Phòng Ngủ$/, ' phòng ngủ') : kind;
+  const end = id ? [[' '], [`(ID: ${id})`, 'id']] : [];
+  if (lang === 'ja') {
+    return [[head], ...(tower ? [[' '], [tower, 'keep']] : []), [' '], ...(bed ? [[bed, 'keep'], [' '], ['賃貸', 'keep']] : [['賃貸アパート', 'keep']]), ...(floor ? [[' '], [`${floor}階`, 'keep']] : []), ...end];
+  }
+  if (lang === 'en') {
+    return [...(bed ? [[bed, 'keep'], [' apartment for rent at ']] : [['Apartment for rent at ']]), [head], ...(tower ? [[', '], [`Building ${tower}`, 'keep']] : []), ...(floor ? [[', '], [`floor ${floor}`, 'keep']] : []), ...end];
+  }
+  const t = /^(tháp|tòa nhà|toà nhà|tòa|toà)\s+(\S.*)$/i.exec(tower), thap = t ? `${t[1].toLowerCase()} ${t[2]}` : tower && `tòa ${tower}`;
+  return [['Căn hộ '], ...(bed ? [[bed, 'keep'], [' ']] : []), ['cho thuê tại '], [head], ...(thap ? [[', '], [thap, 'keep']] : []), ...(floor ? [[', '], [`tầng ${floor}`, 'keep']] : []), ...end];
+}
+
 function towerHeading(disp, building, lang) {
   if (lang === 'vi') return latinName(disp, lang);
   const s = latinName(disp, lang).normalize('NFC'), b = latinName(building, lang).normalize('NFC');

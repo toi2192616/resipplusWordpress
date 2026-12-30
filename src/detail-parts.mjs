@@ -137,6 +137,30 @@ export const unitH1Html = (h1) => String(h1 ?? '').split(/(\s+-\s+|\s+(?=\(ID:))
   const m = /^(.*\s)([\u3040-\u30ff\u4e00-\u9fff]{1,6})$/s.exec(s);
   return m ? `${esc(m[1])}<span class="keep">${esc(m[2])}</span>` : esc(s);
 }).join('');
+/** Viec 85: H1 "can ho ... cho thue" tu cac doan cua unitRentParts. Cum ngan khong xuong dong giua chung (nhu viec 65); "(ID: n)" mang lop rieng de
+ *  dien thoai dua xuong dong nho khi cau dai (lop dhead__h1--long, css/detail.css). */
+export const rentH1Html = (parts) => parts.map(([s, kind]) => (kind === 'id' ? `<span class="keep dhead__id">${esc(s)}</span>` : kind === 'keep' && factWidth(s) <= KEEP ? `<span class="keep">${esc(s)}</span>` : esc(s))).join('');
+/** Do rong 95 ky tu ASCII (32..126) cua chu tieu de, phan nghin co chu; do bang Chrome (viec 85, 30/12/2026): vi/en la Prata, ja la Shippori Mincho 600. */
+const H1_ADV = {
+  vi: [239,262,276,585,653,829,821,166,346,346,456,529,232,349,219,440,696,345,613,620,585,606,649,500,648,649,249,274,491,611,491,526,887,719,745,745,854,721,672,813,865,374,448,738,675,1012,814,862,684,862,727,666,700,809,681,1081,760,657,685,315,440,315,580,459,224,567,641,547,642,561,340,535,629,289,278,565,286,946,635,604,642,642,442,476,347,632,530,822,577,535,517,315,219,315,535],
+  ja: [254,314,423,679,599,978,892,222,383,383,449,611,236,300,268,472,587,543,580,584,575,564,586,611,614,586,247,248,756,634,757,481,915,785,745,730,796,745,708,765,885,424,471,830,732,993,811,790,691,809,782,659,770,821,778,1054,775,761,625,434,472,433,652,625,600,563,604,521,608,551,385,610,641,333,271,613,336,957,641,582,621,592,457,505,361,627,562,811,590,568,495,381,277,380,704],
+};
+// Khung H1 o dien thoai 375px: 335px, chu 28px = 11,96 co chu; chua le 2% (ja 4%) de khong sot can nao phai tach "(ID)".
+const H1_MAX = { vi: 11720, ja: 11480 };
+/** So dong H1 (moi doan cua unitRentParts) o 375px: xep tung tu nhu trinh duyet. Chu co dau tinh nhu chu goc. */
+export function h1Lines(parts, lang) {
+  const font = lang === 'ja' ? 'ja' : 'vi', adv = H1_ADV[font];
+  const wide = (s) => [...s].reduce((n, c) => n + (c.codePointAt(0) >= 0x2e80 ? 1000 : adv[(c === 'đ' ? 'd' : c === 'Đ' ? 'D' : c.normalize('NFD')[0]).charCodeAt(0) - 32] ?? 600), 0);
+  let lines = 1, used = 0, space = false;
+  const put = (s) => { const w = wide(s), gap = used && space ? adv[0] : 0; if (used && used + gap + w > H1_MAX[font]) { lines++; used = w; } else used += gap + w; space = false; };
+  for (const [s, kind] of parts) {
+    if (kind === 'id' || (kind === 'keep' && factWidth(s) <= KEEP)) { put(s); continue; } // cum khong xuong dong giua chung
+    // cat duoc o: dau cach, sau gach noi, giua hai chu Nhat (dau cau, kana nho di theo chu truoc)
+    for (const [w, sp] of s.matchAll(/( +)|[\u2e80-\uffff][、。ー々ァィゥェォッャュョぁぃぅぇぉっゃゅょ）]*|[^ \u2e80-\uffff-]*-|[^ \u2e80-\uffff-]+/g)) { if (sp) space = true; else put(w); }
+  }
+  return lines;
+}
+export const rentH1Long = (parts, lang) => h1Lines(parts, lang) > 3;
 export const factList = (rows, cls = '') => {
   const r = rows.filter((x) => x && x[1]).map(([k, v]) => [k, String(v).trim().replace(/\r\n?/g, '\n').replace(/\n{2,}/g, '\n')]);
   if (!r.length) return '';

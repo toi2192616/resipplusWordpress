@@ -54,9 +54,9 @@ const FLOOR = { 5001: '06', 5002: '08-11', 5003: '12A', 5004: '20-PP', 5005: '0'
 let site;
 before(async () => {
   site = await testSite((q, s) => {
-    const l = /^\/(vi|en|ja)\//.exec(q.url)?.[1] || 'en', id = Number(new URL(q.url, 'http://x').searchParams.get('id')), base = { projectId: 1022, projectName: 'Hannari Apartment', address: '1 Van Phuc', districtName: 'Ba Dinh District', districtNameEn: 'Ba Dinh District', provinceName: 'Hanoi', ...ME };
+    const l = /^\/(vi|en|ja)\//.exec(q.url)?.[1] || 'en', id = Number(new URL(q.url, 'http://x').searchParams.get('id')), base = { projectId: id === 5006 ? 35 : 1022, projectName: 'Hannari Apartment', address: '1 Van Phuc', districtName: 'Ba Dinh District', districtNameEn: 'Ba Dinh District', provinceName: 'Hanoi', ...ME };
     const r = /GetLogUrlSite/.test(q.url) ? [] : /Project\/Detail/i.test(q.url) ? { projectDetail: { ...base, projectResiType: 1, urlHerf: at(l), photoList: [{ url: '/a.webp' }] }, dataSelected: {} }
-      : /_GetDetail/.test(q.url) ? { apartmentDetail: { ...base, apartmentId: id, floorNo: FLOOR[id], buildingName: 'W3', apartmentNameDisp: H[l](FLOOR[id]).replace('4830', id), apartmentType: 1, price: 1200, area: 80, bedRoomQty: 2, bathRoomQty: 1, photoList: [{ url: '/a.webp' }] } } : {};
+      : /_GetDetail/.test(q.url) ? { apartmentDetail: { ...base, apartmentId: id, floorNo: FLOOR[id] || '06', buildingName: 'W3', apartmentNameDisp: H[l](FLOOR[id] || '06').replace('4830', id), apartmentType: 1, price: 1200, area: 80, bedRoomQty: 2, bathRoomQty: 1, photoList: [{ url: '/a.webp' }] } } : {};
     s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify({ result: r }));
   }, { PP_INDEX: '' });
   const items = Object.entries(FLOOR).map(([id, floor], i) => ({ id: Number(id), pid: 1022, order: i, project: 'Hannari Apartment', building: 'W3', floor, dslug: 'ba-dinh-district', dname: 'Ba Dinh District', price: 1200 + (i || 9), priceTo: 0, area: 80, beds: 2, baths: 1, type: 1, ...ME, photo: '/x.webp', photoSmall: '/x-s.webp', href: `${HREF}/${id}` }));
@@ -73,10 +73,13 @@ test('trang can, trang toa, danh sach can, danh sach yeu thich: khong noi nao co
     const open = async (p) => { let r = await site.get(p); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname); assert.equal(r.status, 200, p); clean(r.body, p); return r.body; };
     const unit = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5001`);
     assert.ok(unit.includes(WANT[l][0]) && unit.includes(WANT[l][1]), l); // duong dan trang + can khac cung toa
-    const h1 = h1Of(unit); assert.match(h1, { vi: /- Tầng 6 \(/, en: /- Floor 6 \(/, ja: /- 6 階 \(/ }[l]);
+    const h1 = h1Of(unit); assert.match(h1, { vi: /^Căn hộ 2 phòng ngủ cho thuê tại .*, tòa W3, tầng 6 \(ID: 5001\)$/, en: /^2-bedroom apartment for rent at .*, Building W3, floor 6 \(ID: 5001\)$/, ja: /W3 ビル 2ベッドルーム 賃貸 6階 \(ID: 5001\)$/ }[l]);
+    // viec 85 chi doi chu H1: JSON-LD giu ten cu
+    const ld = [...unit.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((o) => o['@type'] === 'Apartment'); assert.match(ld.name, { vi: / - Tầng 6 \(ID: 5001\)$/, en: / - Floor 6 \(ID: 5001\)$/, ja: / - 6 階 \(ID: 5001\)$/ }[l]);
     assert.ok((await open(`/${l}/${at(l)}`)).includes(WANT[l][1]), l);
-    const pp = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5004`), h2 = h1Of(pp); assert.match(h2, { vi: /- Tầng 20 \(/, en: /- Floor 20 \(/, ja: /- 20 階 \(/ }[l]);
-    const zero = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5005`), h3 = h1Of(zero); assert.match(h3, { vi: /Tòa W3 \(ID/, en: /Building W3 \(ID/, ja: /W3 ビル \(ID/ }[l]);
+    const pp = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5004`), h2 = h1Of(pp); assert.match(h2, { vi: /, tầng 20 \(/, en: /, floor 20 \(/, ja: / 20階 \(/ }[l]);
+    const zero = await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5005`), h3 = h1Of(zero); assert.match(h3, { vi: /, tòa W3 \(ID/, en: /, Building W3 \(ID/, ja: /W3 ビル 2ベッドルーム 賃貸 \(ID/ }[l]);
+    if (isResting(35)) assert.match(h1Of(await open(`/${l}/${at(l).replace('toa-1022', 'toa')}/5006`)), { vi: / - Tòa W3 - Tầng 6 \(ID: 5006\)$/, en: / - Building W3 - Floor 6 \(ID: 5006\)$/, ja: / - W3 ビル - 6 階 \(ID: 5006\)$/ }[l]); // toa doi chung: H1 cu
     assert.doesNotMatch(zero, /<dt>(Tầng|Floor|階)<\/dt>/, l); assert.match(zero, /ID 5005/, l);
     assert.ok((await open(`/${l}/${at(l).split('/').slice(0, 2).join('/')}`)).includes(WANT[l][0]), l); // the toa: ba can gia cao nhat = 5001, 5005 (tang 0), 5004 (20-PP)
     const fav = await site.get(`/api/units?ids=5001,5002,5003,5004,5005&lang=${l}`); assert.deepEqual(JSON.parse(fav.body).items.map((x) => x.floor), ['6', '8-11', '12A', '20', '']);

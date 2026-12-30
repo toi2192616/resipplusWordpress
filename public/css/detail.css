@@ -68,6 +68,7 @@
 .dhead { padding: 28px 0 8px; }
 .dhead__h1 { margin-top: 14px; font: 400 var(--fs-h1)/1.2 var(--f-display); color: var(--ink); }
 .dhead__h1 .keep { white-space: nowrap; }
+@media (max-width: 480px) { .dhead__h1--long .dhead__id { display: block; margin-top: 6px; font-size: .6em; } } /* viec 85: lop --long gan khi ca cau qua 3 dong o 375px (rentH1Long) */
 .dhead__tail { display: block; margin-top: 8px; font: 500 var(--fs-small)/1.4 var(--f-ui); color: var(--ink-2); letter-spacing: 0; }
 .dhead__sub { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: var(--ink-2); }
 .dhead__sub svg { flex: none; margin-top: 3px; color: var(--brass); }

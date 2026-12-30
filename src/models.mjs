@@ -11,7 +11,7 @@ import { noteBuilding } from './new-buildings.mjs';
 import { ROOT, parseAliasId } from './i18n.mjs';
 import { cleanHtml } from './html-clean.mjs';
 import { ldLatest } from './seo.mjs';
-import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading, unitHeading, streetBeside } from './seo-auto.mjs';
+import { apartmentTitle, apartmentDescription, projectTitle, projectDescription, addressFor, bedsList, trimValue, latinName, ownTitle, ownDescription, projectHeading, unitHeading, unitRentParts, streetBeside } from './seo-auto.mjs';
 import { unitView } from './finder-query.mjs';
 import { ourUnit, ourProjectUnits, ourProjectPath } from './our-projects.mjs';
 import { unitAlts, buildingAlts } from './image-alt.mjs';
@@ -104,9 +104,12 @@ export async function apartmentModel(lang, { province, district, project, id }, 
   const siblings = pool.filter((x) => x.id !== id).sort((p, q) => Math.abs(p.beds - a.bedRoomQty) - Math.abs(q.beds - a.bedRoomQty) || q.price - p.price).slice(0, 6);
   const projPath = it ? (ours ? ourProjectPath(it, lang) : projectPath(it, lang)) : '';
   const texts = photoTexts(lang, 0, a.photoList);
+  const h1 = unitHeading(a.apartmentNameDisp || a.title || name, a.buildingName, lang, a.floorNo, isResting(pid));
   return {
     status: 200, canonical, alts,
-    id, pid, name, h1: unitHeading(a.apartmentNameDisp || a.title || name, a.buildingName, lang, a.floorNo, isResting(pid)), building: latinName(a.buildingName, lang), floor: floorNo(a.floorNo, isResting(pid)),
+    // h1 di vao JSON-LD nhu cu; h1Rent la chu hien tren trang (viec 85). Toa doi chung giu nguyen toi het 20/01/2027.
+    h1Rent: isResting(pid) ? null : unitRentParts(h1, a, lang, { name, floor: floorNo(a.floorNo), id }),
+    id, pid, name, h1, building: latinName(a.buildingName, lang), floor: floorNo(a.floorNo, isResting(pid)),
     district: dname, dslug: it?.dslug || '',
     address, lat, lng,
     // Gia den: API chi tiet truoc, chua co thi lay tu chi muc (API danh sach).

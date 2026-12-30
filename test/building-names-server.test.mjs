@@ -52,13 +52,14 @@ test('trang toa va trang can: alt, chu thich anh nhap trong Admin cung khong dau
 });
 
 test('trang can (viec 53): H1 va ten trong JSON-LD ban EN / JA khong con chu "Toa" thua; VI giu nguyen', async () => {
+  const h1Moi = { vi: `Căn hộ 2 phòng ngủ cho thuê tại ${VI}, tòa Đông, tầng 3 (ID: 5001)`, en: `2-bedroom apartment for rent at ${LA}, Building Dong, floor 3 (ID: 5001)`, ja: `${LA} Dong ビル 2ベッドルーム 賃貸 3階 (ID: 5001)` }; // viec 85: H1 la cau moi, JSON-LD giu cau cu
   const want = { vi: `${VI} - Tòa Đông - Tầng 3 (ID: 5001)`, en: `${LA} - Building Dong - Floor 3 (ID: 5001)`, ja: `${LA} - Dong ビル - 3 階 (ID: 5001)` };
   for (const l of ['vi', 'en', 'ja']) {
     const path5001 = `/${l}/${l === 'vi' ? 'cho-thue-can-ho/ha-noi/quan-tay-ho' : 'rental-apartment/ha-noi/tay-ho-district'}/toa/5001`;
     let r = await site.get(path5001); if (r.status === 301) r = await site.get(new URL(r.h.get('location'), 'http://x').pathname);
     assert.equal(r.status, 200, `${l} ${r.h.get('location')}`);
     const body = r.body.normalize('NFC');
-    assert.equal(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(body)?.[1].replace(/<\/?span[^>]*>/g, ''), want[l], l); assert.ok(body.includes(`"name":"${want[l]}"`), `${l}: JSON-LD`);
+    assert.equal(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(body)?.[1].replace(/<\/?span[^>]*>/g, ''), h1Moi[l], l); assert.ok(body.includes(`"name":"${want[l]}"`), `${l}: JSON-LD`);
     if (l !== 'vi') assert.doesNotMatch(body, /\bToa Dong\b/, l);
   }
 });
