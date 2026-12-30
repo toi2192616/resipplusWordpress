@@ -56,3 +56,5 @@ html { scrollbar-color: #C5D0D9 #F5F8FA; }
 /* Ban do trang tim can tram hon 1 bac (nen xam-xanh) de tuong phan voi khung danh sach trang ben trai. */
 .finder__map .day.leaflet-container { background: #DCE3E9; }
 .finder__map .day .leaflet-tile-pane { filter: contrast(1.1) saturate(1.4) brightness(.92); }
+/* Viec 86 (30/12/2026): anh hong / chua co anh -> o nen xam nhu cac danh sach khac, khong de o trang (--land cua giao dien sang la trang) */
+.style-day .plate__ph.is-noimg, .gal__i:empty { background: var(--paper-2); }

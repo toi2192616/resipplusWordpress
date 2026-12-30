@@ -13,9 +13,59 @@
 
   /* ---------------- Hop xem anh */
   var gal = document.querySelector('[data-gallery]');
-  if (gal && typeof HTMLDialogElement === 'function') {
+  if (gal) {
     var photos = JSON.parse((gal.querySelector('[data-gal-data]') || {}).textContent || '[]');
-    var dlg = null, cur = 0, img, cap, n, opener = null;
+    var dlg = null, cur = 0, img, cap, n, opener = null, onScreen = null;
+
+    /* Anh tai loi: bo khoi bo anh, don o, so "Xem n anh" va thu tu khi phong to theo so anh con lai; o lon lay anh ke tiep; het anh
+       thi con o nen (viec 86, 30/12/2026). Chi biet anh loi khi trinh duyet tai no, khong goi them yeu cau de do. */
+    var grid = gal.querySelector('.gal__grid'), vbase = gal.querySelector('.gal__vbase img'), baseP = vbase ? photos[0] : null;
+    Array.prototype.forEach.call(grid.querySelectorAll('.gal__a'), function (a) { a.parentNode.ppP = photos[Number(a.getAttribute('data-i'))]; });
+    function tile(p) {
+      var li = document.createElement('li'); li.className = 'gal__i'; li.ppP = p;
+      li.innerHTML = '<a class="gal__a"><img width="400" height="300" loading="lazy" decoding="async"></a>';
+      li.firstChild.href = p.s; var im = li.querySelector('img'); im.alt = p.a || ''; im.src = p.s;
+      return li;
+    }
+    function paint() {
+      var video = grid.querySelector('.gal__i--video');
+      var have = Array.prototype.slice.call(grid.querySelectorAll('.gal__i:not(.gal__i--video)'));
+      var keep = photos.slice(0, video ? 4 : 5).map(function (p) { return have.filter(function (li) { return li.ppP === p; })[0] || tile(p); });
+      have.forEach(function (li) { if (keep.indexOf(li) < 0) li.remove(); });
+      keep.forEach(function (li, i) {
+        if (!li.parentNode) grid.appendChild(li);
+        var a = li.querySelector('.gal__a'), im = a.querySelector('img');
+        a.setAttribute('data-i', i);
+        a.setAttribute('aria-label', T('Mở ảnh ' + (i + 1), 'Open photo ' + (i + 1), '写真' + (i + 1) + 'を開く'));
+        if (!i && !video && im.getAttribute('src') !== li.ppP.s) { im.loading = 'eager'; im.src = li.ppP.s; } // len o lon thi dung ban lon
+      });
+      var count = keep.length + (video ? 1 : 0);
+      if (!count) grid.innerHTML = '<li class="gal__i"></li>';
+      grid.className = 'gal__grid gal__grid--' + (count || 1);
+      var all = gal.querySelector('[data-gal-open]');
+      if (all && photos.length > 1) all.querySelector('span').textContent = T('Xem ' + photos.length + ' ảnh', 'All ' + photos.length + ' photos', '写真' + photos.length + '枚');
+      else if (all) all.remove();
+      if (vbase && photos.indexOf(baseP) < 0) { // anh nen duoi o video
+        baseP = photos[0];
+        var source = vbase.parentNode.querySelector('source'); if (source) source.remove();
+        if (baseP) { vbase.alt = baseP.a || ''; vbase.src = baseP.s; } else { vbase.closest('.gal__v').classList.remove('has-base'); vbase.parentNode.remove(); vbase = null; }
+      }
+    }
+    function drop(p) {
+      var k = photos.indexOf(p); if (k < 0) return;
+      photos.splice(k, 1);
+      paint();
+      if (!dlg || !dlg.open) return;
+      if (!photos.length) dlg.close();
+      else if (p === onScreen) show(k);
+      else { cur = photos.indexOf(onScreen); n.textContent = (cur + 1) + ' / ' + photos.length; }
+    }
+    function broken(im) {
+      var a = im.tagName === 'IMG' && im.closest('.gal__a'), p = a ? a.parentNode.ppP : im === vbase ? baseP : null;
+      if (p) drop(p);
+    }
+    gal.addEventListener('error', function (e) { broken(e.target); }, true);
+    Array.prototype.forEach.call(gal.querySelectorAll('.gal__a img, .gal__vbase img'), function (im) { if (im.complete && !im.naturalWidth && im.getAttribute('src')) broken(im); });
     function build() {
       dlg = document.createElement('dialog');
       dlg.className = 'lbx';
@@ -26,6 +76,7 @@
         '<button type="button" class="lbx__btn lbx__next" aria-label="' + T('Ảnh sau', 'Next photo', '次の写真') + '">' + ICON.next + '</button>';
       document.body.appendChild(dlg);
       img = dlg.querySelector('img'); cap = dlg.querySelector('.lbx__t'); n = dlg.querySelector('.lbx__n');
+      img.addEventListener('error', function () { drop(onScreen); });
       dlg.querySelector('.lbx__close').addEventListener('click', function () { dlg.close(); });
       dlg.querySelector('.lbx__prev').addEventListener('click', function () { show(cur - 1); });
       dlg.querySelector('.lbx__next').addEventListener('click', function () { show(cur + 1); });
@@ -38,14 +89,14 @@
     }
     function show(i) {
       cur = (i + photos.length) % photos.length;
-      var p = photos[cur];
+      var p = onScreen = photos[cur];
       img.src = p.s; img.alt = p.a || '';
       cap.textContent = p.c || p.a || '';
       n.textContent = (cur + 1) + ' / ' + photos.length;
-      [-1, 1].forEach(function (d) { var q = photos[(cur + d + photos.length) % photos.length]; if (q) { var im = new Image(); im.src = q.s; } });
+      [-1, 1].forEach(function (d) { var q = photos[(cur + d + photos.length) % photos.length]; if (q) { var im = new Image(); im.onerror = function () { drop(q); }; im.src = q.s; } });
     }
     function open(i, from) {
-      if (!photos.length) return;
+      if (!photos.length || typeof HTMLDialogElement !== 'function') return;
       if (!dlg) build();
       opener = from || null;
       show(i || 0);
@@ -54,7 +105,7 @@
     }
     gal.addEventListener('click', function (e) {
       var a = e.target.closest('.gal__a');
-      if (a) { e.preventDefault(); open(Number(a.getAttribute('data-i')) || 0, a); return; }
+      if (a) { if (typeof HTMLDialogElement !== 'function') return; e.preventDefault(); open(Number(a.getAttribute('data-i')) || 0, a); return; }
       var b = e.target.closest('[data-gal-open]');
       if (b) open(0, b);
     });
@@ -176,9 +227,6 @@
       });
     });
   }
-
-  /* ---------------- Toa nha gan day: anh hong -> con o nen tron */
-  document.querySelectorAll('.nearb__ph img').forEach(function (im) { im.addEventListener('error', function () { im.remove(); }); });
 
   /* ---------------- Thu gon bai viet dai */
   document.querySelectorAll('[data-clamp]').forEach(function (box) {

@@ -4,6 +4,23 @@
   document.documentElement.classList.add('js');
   // CSS khong chan hien thi (font tieu de tieng Nhat tu Google): tai voi media="print" roi bat len o day.
   document.querySelectorAll('link[data-async-css]').forEach(function (l) { l.media = 'all'; });
+  // Anh the (can, toa...) tai loi -> con o nen cua khung "..__ph", dung nhu can chua co anh (viec 86, 30/12/2026). Mot cho cho moi trang, ca the
+  // tao sau (can da luu, ban do). Anh da loi truoc khi tep nay chay: complete ma khong co be rong (bo qua anh hoan con o data-pp-src). Khong goi
+  // them yeu cau nao. Bo anh cua trang can, trang toa: public/js/detail.js.
+  (function () {
+    function box(im) { return im.tagName === 'IMG' && im.parentNode && /__ph(\s|$)/.test(im.parentNode.className); }
+    function bad(im) {
+      if (box(im)) { im.style.visibility = 'hidden'; im.parentNode.classList.add('is-noimg'); return; }
+      if (im.tagName !== 'IMG' || !im.parentNode || !im.closest('.el__list')) return;
+      var s = document.createElement('span'); s.className = 'el__ph'; s.setAttribute('aria-hidden', 'true'); // o nen cua noi chua co anh
+      im.parentNode.replaceChild(s, im);
+    }
+    document.addEventListener('error', function (e) { bad(e.target); }, true);
+    document.addEventListener('load', function (e) { if (box(e.target)) { e.target.style.visibility = ''; e.target.parentNode.classList.remove('is-noimg'); } }, true);
+    document.querySelectorAll('[class*="__ph"] > img, .el__list img').forEach(function (im) {
+      if (im.complete && !im.naturalWidth && im.hasAttribute('src') && !im.hasAttribute('data-pp-src')) bad(im); // ca src="" (can chua co anh)
+    });
+  })();
   // Anh hoan (layout.mjs deferImgs): nap 1 giay sau "load" hoac ngay lan dau nguoi dung cuon/cham/bam phim; sau do trinh duyet
   // van tu tai luoi theo vi tri cuon (anh giu loading="lazy"). window.ppLoadImgs(el) nap ngay anh trong 1 vung (vd. mo popup).
   (function () {
