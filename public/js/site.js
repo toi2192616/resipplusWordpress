@@ -17,7 +17,7 @@
     // 1 giay sau "load" hoac lan dau nguoi dung cuon/cham/bam phim. Chay truoc LCP thi Lighthouse tinh ca vao LCP.
     var later = [], fired = 0;
     window.ppAfterLoad = function (cb) { if (fired) cb(); else later.push(cb); };
-    function fire() { if (fired) return; fired = 1; later.splice(0).forEach(function (cb) { try { cb(); } catch (x) { /* bo qua */ } }); }
+    function fire(e) { if (fired) return; fired = 1; later.splice(0).forEach(function (cb) { try { cb(e); } catch (x) { /* bo qua */ } }); } // e = khach vua cuon, cham, bam phim
     if (document.readyState === 'complete') setTimeout(fire, 1000);
     else window.addEventListener('load', function () { setTimeout(fire, 1000); }, { once: true });
     ['scroll', 'wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, fire, { once: true, passive: true }); });
@@ -209,12 +209,23 @@
   })();
   window.ppLeadSource = function () { try { return JSON.parse(sessionStorage.getItem('pp-src') || 'null'); } catch (e) { return null; } };
 
+  // ---- Viec 83 (30/12/2026): ghi luot xem trang va luot lien he cho Admin. <body data-visit-js> chi co tren web that (src/visit-log.mjs).
+  // js/visit-log.js tai sau khi trang xong 1 giay; link khach bam truoc luc do thi giu lai trong q.
+  (function () {
+    var js = document.body.getAttribute('data-visit-js'), v;
+    if (!js || window.top !== window) return;
+    v = window.ppVisit = { p: location.pathname, h: document.hidden, q: [], add: function (x) { v.q.push(x); } };
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) v.add(a); }, true);
+    window.ppAfterLoad(function (e) { v.e = !!e; var s = document.createElement('script'); s.src = js; document.head.appendChild(s); });
+  })();
+
   // ---- Do chuyen doi (12/12, port pplusTrackFormSuccess cua theme WP Resi): form gui THANH CONG -> nap an trang cam on
   // /Apartment/IssueLeaseApartmentSuccses trong iframe = 1 luot xem trang that cung site; GTM trong iframe ban su kien GA4 + chuyen doi
   // Google Ads theo trigger cu (khong phai sua GTM). <body data-conv> chi co khi GTM bat -> server test/local khong dem gia.
   // Chi goi khi form GUI THAT (j.ok && !j.dryRun): PP_LIVE_FORMS chua bat thi lead khong toi Admin -> khong dem chuyen doi Google Ads.
   window.ppTrackConversion = function () {
     try {
+      if (window.ppVisit) window.ppVisit.add('Form'); // viec 83
       var u = document.body.getAttribute('data-conv');
       if (!u) return;
       var fr = document.createElement('iframe');

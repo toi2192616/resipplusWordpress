@@ -15,6 +15,6 @@ export default async function notFound({ lang = 'en', gone = false }) {
     : t('Đường dẫn này không còn hoặc chưa từng tồn tại. Căn hộ có thể đã được thuê.', 'This link no longer exists. The residence may already be let.', 'このリンクは現在ご利用いただけません。物件はすでに成約済みの可能性がございます。')}</p>
   <p class="state__actions"><a class="btn btn--gold" href="${p.list}">${t('Xem căn hộ trên bản đồ', 'Browse residences on the map', '地図で物件を探す')}</a> <a class="btn btn--line" href="${p.contact}">${t('Hỏi chuyên viên', 'Ask a consultant', '担当者に相談する')}</a></p>
 </section>`;
-  const html = await layout({ lang, title: `${h} | Property Plus`, robots: ROBOTS_NOINDEX, body, css: ['pages.css'] });
+  const html = await layout({ lang, title: `${h} | Property Plus`, robots: ROBOTS_NOINDEX, body, css: ['pages.css'], visit: ['Other', unit ? 'Căn hộ đã ngừng đăng' : gone ? 'Trang đã ngừng' : 'Trang không tìm thấy'] });
   return { status: gone ? 410 : 404, html };
 }

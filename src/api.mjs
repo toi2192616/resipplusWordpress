@@ -50,7 +50,7 @@ export const cacheStats = () => ({ entries: cache.size, max: CACHE_MAX, mb: Math
 // Icon base64 Admin nhung trong JSON (dia diem quanh toa nha "icon", ghim "markers[].icon", dich vu "iconOn/iconOff") chiem ~85%
 // chi tiet can ho (707/832 KB). Web khong dung (co icon rieng) -> bo truoc khi parse/luu. Base64 khong chua dau nhay nen regex an toan.
 const ICON_B64 = /"(icon|iconOn|iconOff)":"data:[^"]*"/g;
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
+export const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 PropertyPlusRedesign';
 
 // 23/12/2026: Admin nem loi (exception) thi tra 301 -> "/Error", con ban ghi khong ton tai -> 302 trang dang nhap. Truoc day ca hai deu bi coi la
 // "khong ton tai": sang 23/12 ban backend moi lam GetIndexProvince loi, trang Ha Noi mat tieu de + bai viet; neu loi roi vao trang quan / toa nha /

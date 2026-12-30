@@ -421,7 +421,7 @@ export default async function home({ lang }) {
       `Condominiums and serviced apartments for rent in Tay Ho, Ba Dinh, Hoan Kiem and Hai Ba Trung, updated ${mm}/${yy}. No brokerage fee; Japanese and English spoken.`,
       `タイホー、バーディン、ホアンキエム、ハイバーチュンの賃貸コンドミニアム・サービスアパートを${yy}年${Number(mm)}月に更新いたしました。仲介手数料無料、日本語でご案内いたします。`),
     canonical: p.home, alts: { vi: paths('vi').home, en: paths('en').home, ja: paths('ja').home }, robots: ROBOTS_INDEX,
-    nav: 'home', map: true, body, css: ['map.css', 'home.css', 'clients.css'], js: ['home.js'], bodyClass: 'pg-home',
+    nav: 'home', map: true, body, css: ['map.css', 'home.css', 'clients.css'], js: ['home.js'], bodyClass: 'pg-home', visit: ['Other', 'Trang chủ'],
     jsonld: [ldOrganization(lang)],
   });
   return { html };

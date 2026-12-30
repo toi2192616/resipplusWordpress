@@ -32,7 +32,7 @@ export default async function aboutSub({ lang, params }) {
 </div>`;
   const html = await layout({
     lang, title: String(m.metaTitle || '').trim() || m.title, desc: String(m.metaDescription || '').trim() || clip(stripHtml(content), 160),
-    canonical, alts, robots: m.isIndex === false ? ROBOTS_NOINDEX : ROBOTS_INDEX, nav: 'about', body, css: ['pages.css'], bodyClass: 'pg-aboutsub', jsonld: [ldBreadcrumb(crumbs)],
+    canonical, alts, robots: m.isIndex === false ? ROBOTS_NOINDEX : ROBOTS_INDEX, nav: 'about', body, css: ['pages.css'], bodyClass: 'pg-aboutsub', visit: ['Other', `Về chúng tôi: ${others.vi?.title || m.title}`], jsonld: [ldBreadcrumb(crumbs)],
   });
   return { html };
 }

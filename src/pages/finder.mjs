@@ -5,6 +5,7 @@
 import { esc, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, ROOT } from '../i18n.mjs';
 import { layout, siteFooter } from '../layout.mjs';
+import { listVisit } from '../visit-names.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldItemList, ldModified, crumbsHtml, safeJson } from '../seo.mjs';
 import { parseQuery, runFinder, landingScope, onlyDistrict, hasUserFilter, districtCounts, filterQs } from '../finder-query.mjs';
 import { filtersHtml, resultsHtml, summaryText, pageDescription } from '../finder-view.mjs';
@@ -192,6 +193,7 @@ export default async function finder({ lang, params, query, url, rawPath }) {
   const html = await layout({
     lang, title, desc, canonical, alts, hreflang: !pg, robots, nav: params.province ? 'areas' : 'finder', app: true, map: true, body,
     css: ['map.css'], js: ['finder.js'], bodyClass: 'pg-finder',
+    visit: listVisit({ province: params.province, alias: params.alias, id: ds?.id, district: oneDistrict, label: areaName || dsTitle }),
     jsonld: [ldBreadcrumb(crumbs), ldItemList(r.groups.map((g) => ({ path: g.path, name: g.project })), h1), ...(wp ? [wp] : []),
       ...(fq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: fq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.text } })) }] : [])],
   });

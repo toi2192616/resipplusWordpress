@@ -7,6 +7,7 @@ import { fixLinks } from '../link-fix.mjs';
 import { homeLinksHtml } from '../area-links.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
+import { unitVisit } from '../visit-names.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldApartment, crumbsHtml } from '../seo.mjs';
 import { apartmentModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
@@ -90,7 +91,7 @@ ${mobileBar(lang, { price: m.price, priceMax: m.priceTo, phone, fee: true })}`;
 
   const html = await layout({
     lang, title: m.title, desc: m.desc, canonical: m.canonical, alts: m.alts, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,
-    image: m.photos[0]?.big, ogType: 'website', nav: 'areas', map: near ? 'lazy' : false, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
+    image: m.photos[0]?.big, ogType: 'website', nav: 'areas', map: near ? 'lazy' : false, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail', visit: unitVisit(m),
     jsonld: [ldBreadcrumb(crumbs), ldApartment({ pid: m.pid, name: m.h1, beds: m.beds, baths: m.baths, area: m.area, address: m.address, lat: m.lat, lng: m.lng, photos: m.photos.map((x) => x.big), price: m.price, priceTo: m.priceTo }, lang, m.canonical)],
   });
   return { html };

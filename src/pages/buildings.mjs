@@ -81,7 +81,7 @@ async function results({ lang, q, total, crumbs }) {
     lang, title: `${head} | Property Plus`,
     desc: t('Kết quả tìm tòa nhà theo tên hoặc địa chỉ.', 'Buildings found by name or address.', '建物名・住所での検索結果です。'),
     canonical: p.buildings, robots: ROBOTS_NOINDEX, hreflang: false, alts: { vi: paths('vi').buildings + qs, en: paths('en').buildings + qs, ja: paths('ja').buildings + qs }, // doi ngon ngu giu chu da go
-    nav: 'buildings', body, css: ['pages.css', 'search.css'], js: ['pages.js'], bodyClass: 'pg-bdir', jsonld: [ldBreadcrumb(crumbs)],
+    nav: 'buildings', body, css: ['pages.css', 'search.css'], js: ['pages.js'], bodyClass: 'pg-bdir', visit: ['List', 'Tìm tòa nhà theo tên'], jsonld: [ldBreadcrumb(crumbs)],
   }) };
 }
 
@@ -122,7 +122,7 @@ export default async function buildings({ lang, query = {} }) {
       `Compare ${total} apartment buildings with homes for rent in Hanoi, from new builds to long-established ones. See rents by district and every free apartment.`,
       `${total}棟の賃貸アパート・マンションを区ごとにご紹介しております。建物名を選ぶと、家賃や空室のお部屋をご覧いただけます。`),
     canonical: p.buildings, alts: { vi: paths('vi').buildings, en: paths('en').buildings, ja: paths('ja').buildings }, robots: query.q ? ROBOTS_NOINDEX : ROBOTS_INDEX,
-    nav: 'buildings', body, css: ['pages.css'], js: ['pages.js'], bodyClass: 'pg-bdir', jsonld: [ldBreadcrumb(crumbs)],
+    nav: 'buildings', body, css: ['pages.css'], js: ['pages.js'], bodyClass: 'pg-bdir', visit: ['List', 'Danh sách tòa nhà'], jsonld: [ldBreadcrumb(crumbs)],
   });
   return { html };
 }

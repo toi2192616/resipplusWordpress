@@ -61,7 +61,7 @@ export default async function blogs({ lang, query }) {
   const [title, desc] = SEO[lang];
   const html = await layout({
     lang, title: page > 1 ? `${title} – ${t('Trang', 'Page', 'ページ')} ${page}` : title, desc, canonical,
-    alts: { vi: altQs('vi'), en: altQs('en'), ja: altQs('ja') }, robots: ROBOTS_INDEX, nav: 'blogs', body, css: ['pages.css'], bodyClass: 'pg-blogs',
+    alts: { vi: altQs('vi'), en: altQs('en'), ja: altQs('ja') }, robots: ROBOTS_INDEX, nav: 'blogs', body, css: ['pages.css'], bodyClass: 'pg-blogs', visit: ['Blog', 'Blog: danh sách bài viết'],
     jsonld: [ldBreadcrumb(crumbs), ldPage('CollectionPage', { url: canonical, name: page > 1 ? `${title} – ${page}` : title, desc, lang, items: [feature, ...list].filter(Boolean).map((x) => ({ path: p.blog(x.alias, x.id), name: x.title })) })],
   });
   return { html };

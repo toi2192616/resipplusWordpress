@@ -26,11 +26,12 @@ let retryAt = 0, buildFails = 0; // dung chi muc loi -> cho 2, 4, 8... toi da 60
 let dir = null;
 function directory() {
   if (dir) return dir;
-  dir = { viPath: new Map(), district: new Map(), viSlug: new Map(), enSlug: new Map(), names: {} };
+  dir = { viPath: new Map(), viName: new Map(), district: new Map(), viSlug: new Map(), enSlug: new Map(), names: {} };
   try {
     const j = JSON.parse(fs.readFileSync(path.join(DATA, 'building-directory.json'), 'utf8'));
     const by = (lang) => new Map((j[lang] || []).map((r) => [Number(r[0]), r]));
     const vi = by('vi'), en = by('en'), ja = by('ja');
+    for (const [id, r] of vi) dir.viName.set(id, String(r[1] || '').trim());
     for (const l of ['vi', 'en', 'ja']) dir.names[l] = (j[l] || []).map((r) => [Number(r[0]), normTitle(r[1])]);
     for (const [id, r] of en) {
       const enSlug = String(r[3]).split('/')[2];
@@ -127,6 +128,8 @@ async function sitemapProjectPaths() {
   }
   return out;
 }
+/** Ten tieng Viet cua toa theo danh ba trong goi web (viec 83); khong co -> ''. */
+export const viBuildingName = (pid) => directory().viName.get(Number(pid)) || '';
 /** Dia chi ban Viet co dinh cua toa trong danh ba, '' neu toa chua co trong danh ba. */
 export const viBuildingPath = (pid) => { const p = directory().viPath.get(Number(pid)); return p ? `/vi/${p}` : ''; };
 /** Duong dan du an trong sitemap Admin (cung URL web chinh dang dung), '' neu khong co. 28/12/2026 (viec 69): ban Viet cua toa co trong danh ba thi theo

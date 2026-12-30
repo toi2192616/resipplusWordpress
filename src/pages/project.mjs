@@ -5,6 +5,7 @@
 import { esc, usd, plainText, roomsUnknown } from '../util.mjs';
 import { tFor, paths } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
+import { projectVisit } from '../visit-names.mjs';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, ldBreadcrumb, ldModified, ldCity, crumbsHtml, abs, ORIGIN } from '../seo.mjs';
 import { projectModel } from '../models.mjs';
 import { getNav } from '../menu.mjs';
@@ -175,7 +176,7 @@ ${mobileBar(lang, { price: s.min, priceMax: s.max, phone, fee: true })}`;
     lang, title: m.title, desc: m.desc, canonical: m.canonical, robots: m.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX,
     // ?pp=1: doi ngon ngu van o che do nay; canonical = trang du an thuong
     alts: ours ? Object.fromEntries(Object.entries(m.alts).map(([l, v]) => [l, `${v}?pp=1`])) : m.alts,
-    image: m.photos[0]?.big, nav: ours ? 'ours' : 'areas', map: near ? 'lazy' : false, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail',
+    image: m.photos[0]?.big, nav: ours ? 'ours' : 'areas', map: near ? 'lazy' : false, body, css: ['map.css', 'detail.css'], js: ['detail.js'], bodyClass: 'pg-detail', visit: projectVisit(m.id, m.name),
     jsonld: ld,
   });
   return { html };

@@ -5,6 +5,7 @@
 import { esc, img, fmtDate, stripHtml, clip } from '../util.mjs';
 import { tFor, paths, parseAliasId } from '../i18n.mjs';
 import { layout } from '../layout.mjs';
+import { blogVisit } from '../visit-names.mjs';
 import { ROBOTS_NOINDEX, ldBreadcrumb, ldDate, ldLatest, crumbsHtml, abs, ORG_REF, ldPublisher } from '../seo.mjs';
 import { getBlog } from '../api.mjs';
 import { cleanArticle, structureArticle } from '../html-clean.mjs';
@@ -137,7 +138,7 @@ export default async function blog({ lang, params, url, req }) {
     lang, title: String(d.metaTitle || '').trim() || title, desc, canonical, alts,
     robots: d.isIndex === false ? 'noindex, nofollow' : undefined, image: d.img ? img(d.img) : '', ogType: 'article',
     photoBody: homes ? body.replace(homes, () => '') : undefined, // anh can trong khoi khong duoc thanh anh chia se cua bai
-    nav: 'blogs', body, css: ['detail.css', 'pages.css'], bodyClass: 'pg-blog', jsonld: [ldBreadcrumb(crumbs), ld],
+    nav: 'blogs', body, css: ['detail.css', 'pages.css'], bodyClass: 'pg-blog', visit: blogVisit(id, title), jsonld: [ldBreadcrumb(crumbs), ld],
   });
   return { html };
 }

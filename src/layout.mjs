@@ -14,6 +14,7 @@ import { asset, cssBundle } from './assets.mjs';
 import { LIGHT } from './theme.mjs';
 import { fx, vndOn } from './fx.mjs';
 import { gtmHead, gtmBody, GTM_ID, GSC_VERIFY, CONVERSION_PATH } from './tracking.mjs';
+import { visitAttrs } from './visit-log.mjs';
 
 // Leaflet 1.9.4 tu phuc vu (9/12/2026, truoc la cdnjs): bo 1 ket noi ra ngoai chan hien thi (~0,5-0,9 s tren dien thoai).
 // CSS nam trong file CSS gop cua trang (ten 'leaflet', xem src/assets.mjs); file goc + giay phep o public/vendor/leaflet-1.9.4/.
@@ -256,7 +257,7 @@ ${lang === 'ja' ? `<link rel="preconnect" href="https://fonts.googleapis.com"><l
 ${D.n ? '<noscript><style>img[data-pp-src]{display:none!important}</style></noscript>' : ''}
 ${head}
 </head>
-<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}${LIGHT ? ' theme-light' : ''}" data-lang="${lang}"${vndOn(lang) ? ` data-fx="${fx().rate}"` : ''}${LIGHT ? ' data-map-style="day"' : ''}${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}${GTM_ID ? ` data-conv="${CONVERSION_PATH}"` : '' /* site.js: form gui thanh cong -> iframe trang cam on */}>
+<body class="lang-${lang}${bodyClass ? ' ' + bodyClass : ''}${app ? ' is-app' : ''}${LIGHT ? ' theme-light' : ''}" data-lang="${lang}"${vndOn(lang) ? ` data-fx="${fx().rate}"` : ''}${LIGHT ? ' data-map-style="day"' : ''}${map === 'lazy' ? ` data-map-js="${asset(LEAFLET_JS)} ${asset('js/map-core.js')}"` : ''}${GTM_ID ? ` data-conv="${CONVERSION_PATH}"` : '' /* site.js: form gui thanh cong -> iframe trang cam on */}${visitAttrs(o.visit) /* viec 83: loai + ten trang cho Admin */}>
 ${gtmBody()}
 <!--email_off--><a class="skip" href="#main">${t('Bỏ qua điều hướng', 'Skip to content', '本文へ移動')}</a>
 ${header({ lang, nav, alts: altLinks, menu })}

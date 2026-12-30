@@ -33,7 +33,7 @@ export default async function favourite({ lang }) {
   const html = await layout({
     lang, title: t('Căn đã lưu | Property Plus', 'Saved homes | Property Plus', '保存した物件 | Property Plus'), canonical: p.favourite,
     desc: t('Các căn hộ bạn đã lưu khi xem trên Property Plus, để so sánh và đặt lịch xem nhà.', 'The apartments you saved while browsing Property Plus, ready to compare and book a viewing.', 'Property Plusで保存したアパートメントの一覧です。比較や内覧のご予約にご利用ください。'),
-    robots: ROBOTS_NOINDEX, nav: 'favourite', body, css: ['detail.css', 'pages.css'], js: ['pages.js'], bodyClass: 'pg-fav',
+    robots: ROBOTS_NOINDEX, nav: 'favourite', body, css: ['detail.css', 'pages.css'], js: ['pages.js'], bodyClass: 'pg-fav', visit: ['Other', 'Căn đã lưu'],
   });
   return { html };
 }

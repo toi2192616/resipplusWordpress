@@ -15,6 +15,7 @@ import { INLINE_DIR, INLINE_NAME } from './src/inline-img.mjs';
 import crypto from 'node:crypto';
 import { baseSecurityHeaders, cspHeader, clientIp, formLimited, apiLimited, crossSite } from './src/security.mjs';
 import { GTM_ID } from './src/tracking.mjs';
+import { visitOn, visitStats, takeVisit, fromOwnPage, startVisitLog, MAX_BODY } from './src/visit-log.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 // Chay sau IIS (web.config: ASP.NET Core Module V2 out-of-process, hoac HttpPlatformHandler): IIS tu bat node.exe va cap cong
@@ -223,6 +224,7 @@ const server = http.createServer(async (req, res) => {
       // 23/12: diskCopies = ban luu tren dia (src/disk-copy.mjs); used > 0 = tu luc khoi dong da phai dung vi Admin loi.
       // 25/12: early = luot tra ban luu ngay, hoi Admin o nen (src/api-early.mjs).
       // 28/12: indexNow = tu bao Bing (src/indexnow.mjs): bat / tat (ly do), so dia chi da gui hom nay, ma tra loi gan nhat.
+      // 30/12: visitLog = ghi luot khach gui Admin (src/visit-log.mjs): bat / tat (ly do), so dong dang cho, da gui, da bo.
       // 23/12: provinceTitle.default = ngon ngu ma Admin KHONG tra ban ghi trang tinh; fallback = trong so do, trang dang hien ban du phong di theo goi web
       //        (trang dep nhung Admin van hong); unseen = chua ai mo tu luc khoi dong.
       let built = ix ? ix.built : 0;
@@ -231,7 +233,7 @@ const server = http.createServer(async (req, res) => {
       const body = {
         ok: true, ready: !!ix, units: ix ? ix.items.length : 0, unitsBuilt: built ? new Date(built).toISOString() : null,
         indexAgeMin: built ? Math.round((Date.now() - built) / 60000) : null, uptimeS: Math.round(process.uptime()),
-        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), early: (await import('./src/api-early.mjs')).earlyStats(), photoText: (await import('./src/photo-text.mjs')).photoTextStats(), indexNow: indexNowStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
+        api: (await import('./src/api-health.mjs')).apiState(), provinceTitle: (await import('./src/hub-title.mjs')).hubTitles(), cache: (await import('./src/api.mjs')).cacheStats(), diskCopies: (await import('./src/disk-copy.mjs')).copyStats(), early: (await import('./src/api-early.mjs')).earlyStats(), photoText: (await import('./src/photo-text.mjs')).photoTextStats(), indexNow: indexNowStats(), visitLog: visitStats(), memoryMB: { rss: MB(mem.rss), heapUsed: MB(mem.heapUsed), heapTotal: MB(mem.heapTotal) }, version,
       };
       return send(req, res, 200, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
@@ -246,6 +248,17 @@ const server = http.createServer(async (req, res) => {
       const xml = await sitemapXml(pathname);
       if (xml) return send(req, res, 200, xml, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       return send(req, res, 503, 'Sitemap temporarily unavailable', { 'Content-Type': 'text/plain', 'Retry-After': '300' });
+    }
+
+    // Viec 83: luot xem trang, luot lien he (src/visit-log.mjs). Tra loi ngay, khong cho Admin; goi sai, may tu dong, qua gioi han: bo im lang.
+    if (pathname === '/api/visit' && visitOn) {
+      const quiet = (s, h = {}) => { res.writeHead(s, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...h }); res.end(); };
+      if (req.method !== 'POST') return quiet(405, { Allow: 'POST' });
+      if (!fromOwnPage(req)) return quiet(403);
+      let body = '';
+      try { body = await readBody(req, MAX_BODY); } catch (e) { return quiet(e.status === 413 ? 413 : 400, { Connection: 'close' }); }
+      takeVisit(req, body);
+      return quiet(204);
     }
 
     // API noi bo (JSON)
@@ -387,6 +400,7 @@ server.listen(...(IIS_PORT ? [PORT, '127.0.0.1'] : [PORT]), () => {
   import('./src/photo-text.mjs').then((m) => m.photoTextStats()).catch(() => {});
   // Ty gia USD/VND (gia VND quy doi tham khao): sang thang moi tu lay so ngay 1 cua Vietcombank, khong chan phuc vu (src/fx.mjs).
   import('./src/fx.mjs').then((m) => m.startFx()).catch(() => {});
+  startVisitLog(); // Ghi luot khach (viec 83): chi chay tren web that, dieu kien o src/visit-log.mjs
   // Tu bao Bing khi trang them / sua / go (viec 67). Mac dinh tat; dieu kien bat: src/indexnow.mjs.
   try { startIndexNow({ sitemap: sitemapXml, base: `http://127.0.0.1:${PORT}`, origin: ORIGIN, noindex: SITE_NOINDEX }); } catch (e) { console.warn('[indexnow]', e.message); }
 });

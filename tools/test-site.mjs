@@ -46,6 +46,9 @@ export async function testSite(admin, env = {}) {
       const body = await r.text();
       return { status: r.status, s: (performance.now() - t) / 1000, body, h: r.headers };
     },
+    /** Goi tu do (POST, dau yeu cau rieng): site.call('/api/visit', { method: 'POST', body }). Tra Response. */
+    call: (p, init = {}) => fetch(`http://127.0.0.1:${port}${p}`, { redirect: 'manual', signal: AbortSignal.timeout(20000), ...init }),
+    get url() { return `http://127.0.0.1:${port}`; },
     health: async () => JSON.parse((await site.get('/healthz')).body),
     jump: (ms) => new Promise((r) => { kid.once('message', r); kid.send({ jump: ms }); }),
     async start(more = {}) {

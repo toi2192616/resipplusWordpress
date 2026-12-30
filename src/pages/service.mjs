@@ -310,7 +310,7 @@ export default async function service({ lang, params }) {
   const html = await layout({
     lang, title: head.title, desc,
     canonical, alts, robots: ROBOTS_INDEX, nav: kind, body, css: ['pages.css', 'service.css'], js: ['service.js'],
-    bodyClass: `pg-${kind}`, jsonld: [ldBreadcrumb(crumbs), svcLd],
+    bodyClass: `pg-${kind}`, visit: ['Other', kind === 'owner' ? `Chủ nhà: ${page.title}` : page.title], jsonld: [ldBreadcrumb(crumbs), svcLd],
   });
   return { html };
 }

@@ -232,7 +232,7 @@ export default async function ours({ lang }) {
     canonical: p.ours, alts: { vi: paths('vi').ours, en: paths('en').ours, ja: paths('ja').ours }, robots: ROBOTS_INDEX,
     image: media.video ? `https://i.ytimg.com/vi/${media.video}/maxresdefault.jpg` : media.photos[0]?.big || shown.find((x) => x.photo)?.photo,
     nav: 'ours', map: pins.length > 0 ? 'lazy' : false, body,
-    css: ['detail.css', 'map.css', 'service.css', 'pages.css', 'clients.css'], js: ['detail.js', 'pages.js'], bodyClass: 'pg-ours pg-detail', jsonld: ld,
+    css: ['detail.css', 'map.css', 'service.css', 'pages.css', 'clients.css'], js: ['detail.js', 'pages.js'], bodyClass: 'pg-ours pg-detail', visit: ['Other', 'Dự án của chúng tôi'], jsonld: ld,
   });
   return { html };
 }

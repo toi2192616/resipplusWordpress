@@ -128,7 +128,7 @@ export default async function easyLiving({ lang, params }) {
   };
   const html = await layout({
     lang, title: placeTitle(lang, { name, address: d.address, hours }), desc, canonical, alts, robots: ROBOTS_INDEX, image: photos[0] || '',
-    nav: '', body, css: ['pages.css'], bodyClass: 'pg-easyliving', jsonld: [ld, ldBreadcrumb(crumbs)],
+    nav: '', body, css: ['pages.css'], bodyClass: 'pg-easyliving', visit: ['Other', `Địa điểm: ${name}`], jsonld: [ld, ldBreadcrumb(crumbs)],
   });
   return { html };
 }
