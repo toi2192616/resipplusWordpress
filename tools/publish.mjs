@@ -11,7 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'publish');
 const APP = path.join(OUT, 'resi-new');
 const KEEP = /^(server\.mjs|package\.json|src\/|public\/|data\/|seo\/)/;
-const SERVER_OWN = /^data\/(api-copy|inline-img)\//; // server tu ghi: khong bao gio dong goi, ke ca khi lo commit
+const SERVER_OWN = /^data\/((api-copy|inline-img)\/|landing-canon\.json)/; // server tu ghi: khong bao gio dong goi, ke ca khi lo commit
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' });
 // node.exe dong goi (9/12/2026): uu tien runtime/node.exe = ban va bao mat tai rieng tu nodejs.org (kiem SHA256 + chu ky
 // OpenJS Foundation; khong commit, xem .gitignore). Khong co thi dung node dang chay lenh nay. Cap nhat khi Node ra ban va:

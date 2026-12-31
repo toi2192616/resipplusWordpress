@@ -1,5 +1,5 @@
 // Viec 74 (28/12/2026): trang khu vuc dang noindex (Admin tat o Index, bai tin noi bo, trang quan chua gan quan va chua co bai) khong nam trong sitemap_quan /
-// sitemap_type. Chua biet thi giu; Admin loi hoac tra thieu thi khong ghi nham trang that. Web that ben canh Admin gia. Chay: node --test
+// sitemap_type. Chua biet thi chi giu trang chac la quan / loai can / khu vuc (viec 87); Admin loi hoac tra thieu thi khong ghi nham trang that. Web that ben canh Admin gia. Chay: node --test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,6 +22,8 @@ const P = {
   [`${V}da-go`]: null,
 };
 const HIDDEN = [RIVER, `${V}tin-noi-bo`, `${V}quan-ha-dong`], ALL = Object.keys(P), SHOWN = ALL.filter((p) => !HIDDEN.includes(p));
+// Lan dau chua biet gi: chi nhung dia chi dang trang quan.
+const FIRST = ALL.filter((p) => ![RIVER, `${V}tin-noi-bo`, `${V}da-go`].includes(p));
 let asked = [], broken = '', site;
 const admin = (q, s) => {
   const u = new URL(q.url, 'http://x'), O = (o) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
@@ -47,11 +49,11 @@ before(async () => { site = await testSite(admin, { PP_INDEX: '', PP_COPY_MB: '0
 after(() => site?.close());
 const inMap = async (n) => { const r = await site.get(`/sitemaps/sitemap_${n}.xml`); assert.equal(r.status, 200); return [...r.body.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => decodeURIComponent(m[1].slice(H.length))); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const settle = async (n, want) => { let got; for (let i = 0; i < 60; i++) { got = await inMap(n); if (got.length === want.length) break; await wait(50); } return got; };
+const settle = async (n, want) => { let got; for (let i = 0; i < 60; i++) { got = await inMap(n); if (got.join() === want.join()) break; await wait(50); } return got; };
 const robots = async (p) => { const r = await site.get(p); return r.status === 200 ? /name="robots" content="([^",]*)/.exec(r.body)[1] : r.status; };
 
-test('lan dau chua biet gi: giu nguyen; hoi xong thi chi bo cac trang noindex, ca hai tep; khong hoi Admin them lan nao', async () => {
-  assert.deepEqual(await inMap('quan'), ALL);
+test('lan dau chua biet gi: chi trang dang quan; hoi xong thi chi bo cac trang noindex, ca hai tep; khong hoi Admin them lan nao', async () => {
+  assert.deepEqual(await inMap('quan'), FIRST);
   assert.deepEqual(await settle('quan', SHOWN), SHOWN);
   assert.deepEqual(await inMap('type'), SHOWN);
   await wait(200); await inMap('quan'); await wait(200);

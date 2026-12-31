@@ -135,10 +135,11 @@ async function call(url, init, ttl, timeout = 15000, wait = false) {
   return c.v;
 }
 
-export const apiGet = (path, query = {}, ttl = 600, timeout, wait) => {
+const getUrl = (path, query) => {
   const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
-  return call(`${ADMIN}/${path.replace(/^\/+/, '')}${qs ? '?' + qs : ''}`, { method: 'GET' }, ttl, timeout, wait);
+  return `${ADMIN}/${path.replace(/^\/+/, '')}${qs ? '?' + qs : ''}`;
 };
+export const apiGet = (path, query = {}, ttl = 600, timeout, wait) => call(getUrl(path, query), { method: 'GET' }, ttl, timeout, wait);
 export const apiPost = (path, payload, ttl = 300, timeout) =>
   call(`${ADMIN}/${path.replace(/^\/+/, '')}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(payload) }, ttl, timeout);
 
@@ -174,6 +175,11 @@ export const getProjectLite = async (lang, id) => res(await apiGet(`${lang}/Proj
 export const getReference = async (lang, province, alias, wait) => alias
   ? res(await apiGet(`${lang}/Reference/GetIndex`, { province, alias }, 1800, undefined, wait))
   : res(await apiGet(`${lang}/Reference/GetIndexProvince`, { alias: province }, 1800));
+/** Ban ghi trang khu vuc vua doc co phai Admin moi tra loi (con trong han), khong phai ban luu cu dung tam luc Admin loi / cham (viec 87). */
+export function referenceFresh(lang, province, alias) {
+  const e = cache.get(getUrl(`${lang}/Reference/GetIndex`, { province, alias }));
+  return !!e && Date.now() - e.t < 1800 * 1000;
+}
 
 /** Khoa bang chuyen huong: giai ma %XX, chuan hoa Unicode NFC, chu thuong, bo "/" cuoi (giong pplus_legacy_redirect_key cua theme).
  *  23/12/2026 - NFC: Admin luu alias tieng Nhat o dang TACH dau (NFD: パ = ハ + U+309A) va sitemap cua Admin cung vay, con dong chuyen huong

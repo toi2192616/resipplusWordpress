@@ -12,7 +12,8 @@ import { guarded, checkStatus } from './api-health.mjs';
 import { ORIGIN, ldLatest } from './seo.mjs';
 import { index, unitsOfProject, aptPath, viBuildingPath } from './apt-index.mjs';
 import { projectNoindex, indexOff } from './project-robots.mjs';
-import { warmProjectRobots, landingCanonKnown, warmLandingCanon } from './models.mjs';
+import { warmProjectRobots, warmLandingCanon } from './models.mjs';
+import { landingCanonKnown, landingCanonStale, realLanding } from './landing-memory.mjs';
 import { isChildPost } from './blog-rows.mjs';
 
 const NAMES = new Set(['products', 'posts', 'pages', 'quan', 'type', 'villa']);
@@ -246,10 +247,13 @@ export async function tidy(name, xml, redirectOf) {
       // 16/12/2026: trang tong quan toa nha da canonical sang trang du an (src/models.mjs) -> URL du an da co trong sitemap_products, bo o day.
       // 28/12/2026 (viec 74): trang dang noindex cung bo. Ca hai lay tu mot so ghi, khong hoi Admin them.
       const lp = /^\/(vi|en|ja)\/[^/]+\/([^/]+)\/([^/]+?)\/?$/.exec(pathFromLoc(loc));
+      // 31/12/2026 (viec 87): so ghi luu qua lan khoi dong lai; muc cu van dung, hoi lai o nen. Trang chua biet chi giu khi chac la quan / loai can / khu vuc.
       if (lp) {
-        const known = landingCanonKnown(lp[1], lp[2], lp[3]);
-        if (known === true) continue;
-        if (known === null) landUnknown.push({ lang: lp[1], province: lp[2], alias: lp[3] });
+        const at = { lang: lp[1], province: lp[2], alias: lp[3] };
+        const known = landingCanonKnown(at.lang, at.province, at.alias);
+        if (known === null) landUnknown.push(at);
+        else if (landingCanonStale(at.lang, at.province, at.alias)) landUnknown.push({ ...at, slow: true });
+        if (known === true || (known === null && !realLanding(at.lang, at.alias))) continue;
       }
     }
     if (ready) {

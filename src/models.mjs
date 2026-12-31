@@ -1,10 +1,11 @@
 // Du lieu da chuan hoa cho trang can ho / toa nha / khu vuc (tach khoi phan hien thi). Moi ham tra { status } khi khong render duoc:
 // 404 = khong ton tai (API tra 3xx), 503 = API loi tam thoi (Retry-After), hoac { redirect } khi URL khong o dang chuan.
-import { getApartment, getProject, getProjectLite, getReference } from './api.mjs';
+import { getApartment, getProject, getProjectLite, getReference, referenceFresh } from './api.mjs';
 import { adminProvince, provinceFallback } from './province-fallback.mjs';
 import { splitServices } from './service-split.mjs';
 import { unitById, unitsOfProject, unitType, aptPath, projectPath, districtName, enSlugOf, index, sitemapProjectPath, nameTaken } from './apt-index.mjs';
 import { noteProjectRobots, noteIndexOff, projectNoindex } from './project-robots.mjs';
+import { noteLandingCanon, landingCanonKnown } from './landing-memory.mjs';
 import { img, imgSmall, haversine, stripHtml, junkAlias, priceTop, adminAlias, floorNo } from './util.mjs';
 import { isResting, h1OnHold } from './resting.mjs';
 import { noteBuilding } from './new-buildings.mjs';
@@ -249,12 +250,16 @@ export async function landingModel(lang, province, alias, wait = false) {
     const want = lang === 'en' ? vi?.dataSelected?.aliasEn : vi?.dataSelected?.aliasJa;
     if (want && want !== alias) return { redirect: `/${lang}/${ROOT[lang]}/${province}/${encodeURIComponent(want).replace(/%2F/gi, '/')}` };
   }
-  if (!ds) { if (alias && landingCanonKnown(lang, province, alias) === null) noteLandingCanon(lang, province, alias, false); return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' }; }
-  if (String(ds.loai) === '8') { noteLandingCanon(lang, province, alias, false); return { status: 410 }; }
+  if (!ds) return alias ? { status: 404 } : { status: 200, ds: {}, filter: r?.filter || null, alias: '' };
+  // Viec 87: so ghi nay luu 7 ngay -> chi ghi khi Admin vua tra loi that, khong ghi tu ban luu cu dung tam (Admin loi thi khong ghi).
+  const fresh = !!alias && referenceFresh(lang, province, alias);
+  if (String(ds.loai) === '8') { if (fresh) noteLandingCanon(lang, province, alias, false); return { status: 410 }; }
   const projectCanon = landingProjectCanon(lang, ds, r.filter);
   const closed = landingClosed(ds, r.filter, alias);
   // Ban ghi khong co ma, hoac thieu ca bo loc lan bai = Admin tra thieu: khong ghi, giu dieu da biet (viec 74).
-  if (!closed || (Number(ds.id) > 0 && (ds.isIndex === false || r.filter))) noteLandingCanon(lang, province, alias, !!projectCanon || closed);
+  // Viec 87: trang tong quan toa mo luc chua co chi muc can thi chua biet no dan ve du an nao -> khong ghi "giu" (so nay nay luu 7 ngay).
+  const blind = String(ds.loai) === '4' && !projectCanon && !closed && !index();
+  if (fresh && !blind && (!closed || (Number(ds.id) > 0 && (ds.isIndex === false || r.filter)))) noteLandingCanon(lang, province, alias, !!projectCanon || closed);
   return { status: 200, ds, filter: r.filter || null, alias, projectCanon };
 }
 
@@ -279,21 +284,25 @@ export function landingClosed(ds, filter, alias) {
  * -> canonical ve trang du an CUNG ngon ngu (khong redirect: link menu / URL cu van mo binh thuong). null = giu canonical cua chinh trang.
  * Bo qua khi: Admin tat index, bo loc cua trang gom du an khac, trang du an dang noindex (vo / Admin tat), URL du an rac.
  */
-// 16/12/2026: so do 'lang|tinh|alias' -> true khi trang tong quan da canonical sang trang du an -> src/sitemap.mjs bo URL do khoi sitemap quan/type
-// (sitemap chi nen liet ke URL chinh tac). 28/12/2026 (viec 74): trang dang noindex (landingClosed) cung ghi true.
-// Ghi khi trang duoc mo hoac khi sitemap cho lam nong (warmLandingCanon); chua biet -> giu URL.
-const landingCanon = new Map();
-const lcKey = (lang, province, alias) => `${lang}|${String(province || '').toLowerCase()}|${String(alias || '').toLowerCase()}`;
-function noteLandingCanon(lang, province, alias, toProject) { if (alias) landingCanon.set(lcKey(lang, province, alias), toProject); }
-/** true = khong dua vao sitemap (canonical sang trang du an, hoac dang noindex), false = dua vao, null = chua biet. */
-export function landingCanonKnown(lang, province, alias) { const v = landingCanon.get(lcKey(lang, province, alias)); return v === undefined ? null : v; }
+// 16/12/2026: trang tong quan da canonical sang trang du an -> src/sitemap.mjs bo URL do khoi sitemap quan/type (sitemap chi nen liet ke URL chinh tac).
+// 28/12/2026 (viec 74): trang dang noindex (landingClosed) cung bo. 31/12/2026 (viec 87): so ghi luu ra tep, xem src/landing-memory.mjs.
+// Ghi khi trang duoc mo hoac khi sitemap cho lam nong (warmLandingCanon).
 let landWarm = null;
-/** list: [{ lang, province, alias }] chua biet -> hoi Admin (2 luong, cache API dung chung), chay nen; moi lan chi 1 dot. */
+/** list: [{ lang, province, alias, slow }] chua biet hoac ghi da cu -> hoi Admin (cache API dung chung), chay nen; moi lan chi 1 dot.
+ *  Chua biet: 2 luong. slow = da biet, qua 7 ngay: hoi sau cung, tung trang mot. */
 export function warmLandingCanon(list) {
   if (landWarm || !list.length || !index()) return landWarm;
-  const q = list.slice();
-  const worker = async () => { for (let x = q.shift(); x; x = q.shift()) { try { await landingModel(x.lang, x.province, x.alias, true); } catch (e) { console.warn('[landing-canon]', x.lang, x.alias, e.message); } } };
-  landWarm = Promise.all([worker(), worker()]).finally(() => { landWarm = null; });
+  const first = list.filter((x) => !x.slow), later = list.filter((x) => x.slow);
+  const worker = async (q) => {
+    for (let x = q.shift(); x; x = q.shift()) {
+      try {
+        const r = await landingModel(x.lang, x.province, x.alias, true);
+        // Admin khong co ban ghi: ghi de khoi hoi lai moi lan; trang da biet thi giu dieu da biet (chi doi ngay). Chi ghi o day, khach mo dia chi la khong ghi.
+        if (r.status === 404 && referenceFresh(x.lang, x.province, x.alias)) noteLandingCanon(x.lang, x.province, x.alias, landingCanonKnown(x.lang, x.province, x.alias) === true);
+      } catch (e) { console.warn('[landing-canon]', x.lang, x.alias, e.message); }
+    }
+  };
+  landWarm = Promise.all([worker(first), worker(first)]).then(() => worker(later)).finally(() => { landWarm = null; });
   return landWarm;
 }
 

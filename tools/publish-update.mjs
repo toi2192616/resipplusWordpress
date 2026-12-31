@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'publish');
 const KEEP = /^(server\.mjs|package\.json|src\/|public\/|data\/|seo\/)/;
-const SERVER_OWN = /^data\/((api-copy|inline-img)\/|indexnow\.json)/; // server tu ghi: khong bao gio dong goi (va khong bao xoa), ke ca khi lo commit
+const SERVER_OWN = /^data\/((api-copy|inline-img)\/|indexnow\.json|landing-canon\.json)/; // server tu ghi: khong bao gio dong goi (va khong bao xoa), ke ca khi lo commit
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || '';
 const gitBuf = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 });
 const git = (...a) => gitBuf(...a).toString('utf8').trim();
