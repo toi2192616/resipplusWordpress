@@ -213,6 +213,11 @@ const server = http.createServer(async (req, res) => {
       try { return send(req, res, 200, fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'TONG-QUAN-LOCAL.html')), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' }); }
       catch { return send(req, res, 404, 'Chua co: chay node tools/local-review.mjs', { 'Content-Type': 'text/plain; charset=utf-8' }); }
     }
+    // Phan mo rong rieng, khong nam trong kho. Khong co thu muc hoac chua cau hinh thi dia chi nay nhu moi dia chi la.
+    if (pathname === '/bao-gia' || pathname.startsWith('/bao-gia/')) {
+      const mod = new URL('./noi-bo/bao-gia/index.mjs', import.meta.url);
+      if (fs.existsSync(mod) && await (await import(mod.href)).handle(req, res, url, { send })) return;
+    }
     // 12/12: kiem tra nhanh sau khi cai (Dev A / giam sat): tien trinh song, ban dong goi (PHIEN-BAN.txt), danh sach can da dung xong chua
     // (lan dau khoi dong mat 2-3 phut). Luon 200 khi node chay; ready=false = dang dung danh sach can, trang van chay.
     if (pathname === '/healthz') {
